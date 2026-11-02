@@ -1,0 +1,58 @@
+# Provider authentication
+
+How SageBox signs in to each AI provider, what the providers' terms allow for a third-party desktop app, and what the PoC does. Checked on 2026-11-02. Provider terms change, so each row says when to look again.
+
+## Rules SageBox follows
+
+1. API keys for every provider. Keys are stored only in the OS keychain and are never logged.
+2. A subscription sign-in is offered only where the provider officially allows it for third-party apps.
+3. SageBox never extracts, reuses or imitates the tokens of another client. It does not read the credential stores of the `copilot` CLI, `gh`, Claude Code or Codex. The Copilot SDK is configured with `use_logged_in_user=False`, so the runtime does not read them either. The user pastes or creates a token for SageBox itself.
+
+## Summary
+
+| Provider | API key | Subscription sign-in | PoC |
+|---|---|---|---|
+| GitHub Copilot | Not applicable (a GitHub token is the credential) | Yes, officially, through the Copilot SDK | Token pasted in Settings; "Sign in with GitHub" is the next step |
+| OpenAI | Yes (BYOK) | Possible for open-source and locally hosted apps (preview); not for paid or hosted apps without OpenAI's approval | API key only; ChatGPT sign-in documented as a next step |
+| Anthropic | Yes (BYOK) | No. Anthropic bars third-party apps from offering it | API key only |
+
+## GitHub Copilot
+
+- The Copilot SDK (`github-copilot-sdk`, generally available) is the official way for an app to use a Copilot subscription. A subscription is required unless the session uses BYOK. There is a free tier with limited usage.
+- Credentials the SDK accepts: the signed-in user of the `copilot` CLI (then `gh` credentials), a GitHub OAuth App or GitHub App user token, environment variables (`COPILOT_GITHUB_TOKEN`, `GH_TOKEN`, `GITHUB_TOKEN`), or BYOK. Token types: `gho_` (OAuth), `ghu_` (GitHub App user) and `github_pat_` (fine-grained personal access token) work; classic `ghp_` tokens do not.
+- **PoC:** the user pastes a fine-grained token (or an OAuth token) in Settings. It goes to the keychain and to the SDK as `github_token`, with `use_logged_in_user=False`, so SageBox never picks up a token that another tool created. Which permission the fine-grained token needs is confirmed in the agent slice.
+- **Next step:** a "Sign in with GitHub" button using the OAuth device flow. It needs a GitHub OAuth App or GitHub App owned by the `wiresage` organization (Settings, Developer settings), which only an owner can create. The SDK documentation describes the flow and says token storage and refresh are the app's job.
+- Sources: [authentication](https://github.com/github/copilot-sdk/blob/main/docs/auth/authenticate.md), [GitHub OAuth setup](https://github.com/github/copilot-sdk/blob/main/docs/setup/github-oauth.md), [BYOK](https://github.com/github/copilot-sdk/blob/main/docs/auth/byok.md).
+
+## OpenAI
+
+**API key.** Works through BYOK with `type: "openai"` and either the chat completions or the responses wire format. Usage is billed by OpenAI to the key owner.
+
+**"Sign in with ChatGPT".** OpenAI describes three uses: sign-in on a website, sign-in in a ChatGPT plugin, and ChatGPT plan usage for open-source and locally hosted apps.
+
+- Website and plugin sign-in are limited to a select group of commercial partners for now. Access is by an interest form (waitlist).
+- For open-source and locally hosted apps the documentation describes a direct flow with no client secret and no partner key. It is an OAuth authorization-code flow with PKCE in the browser and a loopback redirect on `127.0.0.1` (not `localhost`). A first sign-in registers the install with `client_id=dynamic_agent_client` and OpenAI returns a per-install client id. Scopes include `chatgpt.tokens.use.direct`, and the resource is `https://api.openai.com/v1`. The access token is used as a bearer credential for `POST /v1/responses` on the public API with `store: false` and `stream: true` on every request, and `GET /v1/models` lists the models. It must not be pointed at ChatGPT's internal `backend-api`. Plan limits surface as stream errors. A valid ID token alone does not authorize plan usage.
+- The same page sends anyone who wants to offer plan usage in a paid or remotely hosted app to the interest form instead.
+- The DevKit (`openai/sign-in-with-chatgpt-devkit`) is under the "Sign-in with ChatGPT DevKit Noncommercial License v1.0". SageBox must not copy DevKit code. It would implement the documented flow itself.
+
+**Is it open to SageBox?** On paper yes: SageBox is a locally hosted desktop app and the WireSage organization publishes open source. Three things stand in the way today: the repository is private, which is not "open-source" in practice; any paid or hosted offering would need OpenAI's approval; and the program is described as a preview (a "Preview limitations" page exists that could not be read). **PoC decision:** not implemented. Revisit when the repository is public. The implementation plan is a `chatgpt` provider (loopback OAuth, tokens in the keychain, handed to the Copilot SDK with `bearer_token_provider`, `base_url` `https://api.openai.com/v1` and `wire_api` `responses`). Whether the Copilot runtime sends `store: false` and `stream: true` as required is the open technical question.
+
+Sources: [overview](https://developers.openai.com/siwc), [request a client ID](https://developers.openai.com/siwc/request-client-id), [open-source and local apps](https://developers.openai.com/siwc/token-sharing-open-source), [sign-in](https://developers.openai.com/siwc/token-sharing-open-source/sign-in), [models and inference](https://developers.openai.com/siwc/token-sharing-open-source/models-and-inference), [DevKit](https://github.com/openai/sign-in-with-chatgpt-devkit).
+
+## Anthropic
+
+- **API key only.** Anthropic's legal page for Claude Code ("Authentication and credential use") says that developers who build products or services on Claude, including with the Agent SDK, should use API key authentication through the Claude Console or a supported cloud provider. It says Anthropic does not permit third-party developers to offer Claude.ai login in their own apps or to route requests through Free, Pro, Max or Ultra plan credentials for their users, and that developers may not collect, store or intermediate Claude.ai credentials or session tokens.
+- The page does allow an end user to sign in to the unmodified Claude Code binary with their own subscription. That is a different product from SageBox and is not used.
+- **PoC:** BYOK with `type: "anthropic"` and `https://api.anthropic.com`, key in the keychain. Amazon Bedrock, Google Cloud and Microsoft Foundry credentials are the supported alternatives for later.
+- Source: [Legal and compliance](https://code.claude.com/docs/en/legal-and-compliance).
+
+## Other endpoints
+
+OpenAI-compatible servers (Ollama, vLLM, LiteLLM, Foundry Local) work through BYOK with a base URL and, if the server wants one, a key. SageBox offers one generic entry for them.
+
+## When to look again
+
+| What | When |
+|---|---|
+| Anthropic terms, OpenAI sign-in program status, Copilot SDK auth options | Before every release, and when a provider announces a change |
+| Whether the Copilot runtime contacts only the chosen provider during a BYOK chat | In the agent slice, and after every SDK upgrade |
