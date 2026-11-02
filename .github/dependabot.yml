@@ -1,26 +1,27 @@
-# Monthly and capped, because every pull request starts a CI run and private-repository minutes are limited.
+# Monthly, patch and minor only, and capped: every pull request starts a CI run, and private-repository Actions minutes
+# are limited (Free plan: 2,000 a month, macOS counts ten times).
 version: 2
 updates:
   - package-ecosystem: "uv"
     directory: "/"
     schedule:
       interval: "monthly"
-    open-pull-requests-limit: 3
+    open-pull-requests-limit: 2
     ignore:
       # Pinned exactly on purpose (docs/adr/0002, docs/adr/0003). Bump these by hand after reading the changelogs.
       - dependency-name: "github-copilot-sdk"
       - dependency-name: "a2ui-core"
       - dependency-name: "a2ui-agent-sdk"
       - dependency-name: "ag-ui-protocol"
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "monthly"
-    open-pull-requests-limit: 3
-  - package-ecosystem: "npm"
-    directory: "/frontend"
-    schedule:
-      interval: "monthly"
-    open-pull-requests-limit: 3
+    open-pull-requests-limit: 2
     ignore:
-      - dependency-name: "@a2ui/*"
+      # The sibling repositories pin the same GitVersion action version.
+      - dependency-name: "gittools/actions"
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
