@@ -1,0 +1,40 @@
+name: Bug report
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please remove passwords, API keys, tokens and any address you do not want to share before you paste anything.
+        For a security problem do not open an issue; see SECURITY.md.
+  - type: input
+    id: version
+    attributes:
+      label: SageBox version
+      description: Output of `sagebox --version`, or the installer file name.
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options: [Windows, macOS, Linux]
+    validations:
+      required: true
+  - type: input
+    id: routeros
+    attributes:
+      label: RouterOS version and board
+      description: For example 7.25 on a CHR, or 7.23.8 on an RB5009.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what you saw.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots
+      render: shell
