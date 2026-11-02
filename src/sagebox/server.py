@@ -1,0 +1,69 @@
+"""Running the web server on a background thread (the desktop window, ``sagebox serve`` and the tests share it)."""
+
+from __future__ import annotations
+
+import asyncio
+import socket
+import threading
+import time
+from collections.abc import Sequence
+from dataclasses import dataclass
+
+import uvicorn
+
+from sagebox.app import create_app
+from sagebox.security import new_token
+from sagebox.state import AppState
+
+DEV_ORIGINS = ("http://127.0.0.1:5173", "http://localhost:5173")
+
+
+@dataclass
+class RunningServer:
+    port: int
+    token: str
+    state: AppState
+    _server: uvicorn.Server
+    _thread: threading.Thread
+
+    @property
+    def base_url(self) -> str:
+        return f"http://127.0.0.1:{self.port}"
+
+    @property
+    def url(self) -> str:
+        """The address to open: it carries the token once, which the server turns into a cookie."""
+        return f"{self.base_url}/?t={self.token}"
+
+    def stop(self, timeout: float = 5.0) -> None:
+        self._server.should_exit = True
+        self._thread.join(timeout)
+        self.state.close()
+
+
+def start_server(
+    state: AppState,
+    *,
+    port: int = 0,
+    token: str | None = None,
+    dev_origins: Sequence[str] = (),
+    log_level: str = "warning",
+) -> RunningServer:
+    """Listen on 127.0.0.1 (a free port when ``port`` is 0) and serve until ``stop``. Never binds another address."""
+    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    sock.bind(("127.0.0.1", port))
+    sock.listen(128)
+    actual = int(sock.getsockname()[1])
+    token = token or new_token()
+    app = create_app(state, token=token, port=actual, dev_origins=dev_origins)
+    config = uvicorn.Config(app, log_level=log_level, lifespan="off", ws="websockets-sansio")
+    server = uvicorn.Server(config)
+    thread = threading.Thread(target=lambda: asyncio.run(server.serve(sockets=[sock])), name="sagebox-server", daemon=True)
+    thread.start()
+    deadline = time.monotonic() + 15
+    while not server.started:
+        if not thread.is_alive() or time.monotonic() > deadline:
+            raise RuntimeError("The SageBox server did not start.")
+        time.sleep(0.02)
+    return RunningServer(port=actual, token=token, state=state, _server=server, _thread=thread)

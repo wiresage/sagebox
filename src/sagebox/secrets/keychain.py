@@ -27,6 +27,11 @@ class SecretStore(Protocol):
     def delete(self, name: str) -> None: ...
 
 
+def keychain_available() -> bool:
+    """Whether the OS offers a keychain that SageBox can use."""
+    return keyring.get_keyring().priority >= 1
+
+
 def router_password_name(router_id: str) -> str:
     return f"router:{router_id}"
 

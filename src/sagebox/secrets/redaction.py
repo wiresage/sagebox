@@ -75,6 +75,10 @@ class Redactor:
     def add(self, *secrets: str) -> None:
         self._secrets.update(s for s in secrets if s)
 
+    @property
+    def secrets(self) -> frozenset[str]:
+        return frozenset(self._secrets)
+
     def text(self, text: str) -> str:
         return redact_text(text, self._secrets)
 

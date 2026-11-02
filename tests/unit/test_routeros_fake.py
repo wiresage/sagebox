@@ -4,7 +4,7 @@ import pytest
 
 from sagebox.routeros.errors import CommandFailed
 from sagebox.routeros.fake import FakeRouter
-from sagebox.routeros.views import TABLES, menu_for_browser, table
+from sagebox.routeros.views import TABLES, UnknownView, menu_for_browser, table
 
 
 def test_every_table_view_has_data_with_its_columns() -> None:
@@ -134,7 +134,7 @@ def test_the_demo_terminal_echoes() -> None:
 
 def test_table_lookup_and_menu_validation() -> None:
     assert table("interfaces").menu == "/interface"
-    with pytest.raises(KeyError, match="Known views"):
+    with pytest.raises(UnknownView, match="Known views"):
         table("nope")
     assert menu_for_browser("/ip/pool") == "/ip/pool"
     with pytest.raises(ValueError):

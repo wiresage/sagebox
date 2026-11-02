@@ -169,11 +169,15 @@ _SPECS = (
 TABLES: dict[str, TableSpec] = {spec.name: spec for spec in _SPECS}
 
 
+class UnknownView(LookupError):
+    """No table view has that name."""
+
+
 def table(name: str) -> TableSpec:
     try:
         return TABLES[name]
     except KeyError:
-        raise KeyError(f"Unknown view {name!r}. Known views: {', '.join(TABLES)}.") from None
+        raise UnknownView(f"Unknown view {name!r}. Known views: {', '.join(TABLES)}.") from None
 
 
 def menu_for_browser(path: str) -> str:
