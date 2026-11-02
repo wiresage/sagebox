@@ -26,7 +26,7 @@ def _check_host(value: str) -> str:
     try:
         ipaddress.ip_address(host)
     except ValueError:
-        if not _HOSTNAME.match(host):
+        if not _HOSTNAME.fullmatch(host):
             raise ValueError("host must be an IP address or a host name") from None
     return host
 
