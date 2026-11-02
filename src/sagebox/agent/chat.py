@@ -12,6 +12,7 @@ import logging
 import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from typing import Any
 
 from ag_ui.core import BaseEvent
@@ -23,7 +24,6 @@ from sagebox.agent.providers import ProviderNotReady, SessionProvider, get_provi
 from sagebox.agent.runtime import AgentRuntime, RunRequest
 from sagebox.agent.tools.base import AgentTool, limit_text
 from sagebox.db import Database
-from sagebox.db.database import utcnow_iso
 from sagebox.secrets.redaction import Redactor
 
 log = logging.getLogger(__name__)
@@ -32,6 +32,11 @@ log = logging.getLogger(__name__)
 _STORED_RESULT_CHARS = 4_000
 _TITLE_CHARS = 60
 _MAX_PROMPT_CHARS = 20_000
+
+
+def _now() -> str:
+    """Microseconds, so two chats touched within a second still sort in the order they were touched."""
+    return datetime.now(UTC).isoformat(timespec="microseconds")
 
 
 class ChatNotFound(LookupError):
@@ -79,7 +84,7 @@ class ChatService:
     def create(self, title: str | None = None) -> dict[str, Any]:
         chat_id = uuid.uuid4().hex[:12]
         provider_id = self._config.active()
-        now = utcnow_iso()
+        now = _now()
         with self._db.transaction() as conn:
             conn.execute(
                 "INSERT INTO chat_sessions (id, title, provider, model, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
@@ -96,7 +101,7 @@ class ChatService:
 
     def summaries(self) -> list[dict[str, Any]]:
         with self._db.connect() as conn:
-            rows = conn.execute("SELECT * FROM chat_sessions ORDER BY updated_at DESC, id").fetchall()
+            rows = conn.execute("SELECT * FROM chat_sessions ORDER BY updated_at DESC, rowid DESC").fetchall()
         return [dict(row) for row in rows]
 
     def get(self, chat_id: str) -> dict[str, Any]:
@@ -228,7 +233,7 @@ class ChatService:
         with self._db.transaction() as conn:
             conn.execute(
                 "INSERT INTO chat_messages (session_id, role, content, tool_name, payload, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-                (chat_id, role, content, tool_name, None if payload is None else json.dumps(payload, default=str), utcnow_iso()),
+                (chat_id, role, content, tool_name, None if payload is None else json.dumps(payload, default=str), _now()),
             )
 
     def _history(self, chat_id: str) -> list[tuple[str, str]]:
@@ -247,7 +252,7 @@ class ChatService:
                 title = " ".join(title_from.split())[:_TITLE_CHARS] or title
             conn.execute(
                 "UPDATE chat_sessions SET title = ?, provider = ?, model = ?, updated_at = ? WHERE id = ?",
-                (title, provider_id, model, utcnow_iso(), chat_id),
+                (title, provider_id, model, _now(), chat_id),
             )
 
     def _summary(self, chat_id: str) -> dict[str, Any]:
