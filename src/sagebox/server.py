@@ -57,7 +57,7 @@ def start_server(
     actual = int(sock.getsockname()[1])
     token = token or new_token()
     app = create_app(state, token=token, port=actual, dev_origins=dev_origins)
-    config = uvicorn.Config(app, log_level=log_level, lifespan="off", ws="websockets-sansio")
+    config = uvicorn.Config(app, log_level=log_level, log_config=None, lifespan="off", ws="websockets-sansio")
     server = uvicorn.Server(config)
     thread = threading.Thread(target=lambda: asyncio.run(server.serve(sockets=[sock])), name="sagebox-server", daemon=True)
     thread.start()
