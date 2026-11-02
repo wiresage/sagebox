@@ -5,6 +5,7 @@ from __future__ import annotations
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from sagebox import paths
 from sagebox.connections import ConnectionManager, Factory, demo_factory, ssh_factory
@@ -15,6 +16,9 @@ from sagebox.search import LiveIndex, SchemaIndex
 from sagebox.secrets import MemorySecretStore, SecretStore, get_secret_store
 from sagebox.secrets.redaction import Redactor
 from sagebox.settings import SettingsStore
+
+if TYPE_CHECKING:
+    from sagebox.agent.service import AgentService
 
 
 @dataclass
@@ -28,6 +32,8 @@ class AppState:
     discovery: Discovery
     live: LiveIndex
     demo: bool = False
+    #: Set by ``build_state``; typed optional because it needs the finished state to be built.
+    agent: AgentService | None = None
     _schema_index: SchemaIndex | None = None
 
     def schema_index(self) -> SchemaIndex:
@@ -35,6 +41,11 @@ class AppState:
         if self._schema_index is None:
             self._schema_index = SchemaIndex()
         return self._schema_index
+
+    async def aclose(self) -> None:
+        """What must stop on the event loop that started it: the agent runtime and the router tool process."""
+        if self.agent is not None:
+            await self.agent.aclose()
 
     def close(self) -> None:
         self.connections.close_all()
@@ -65,6 +76,9 @@ def build_state(*, demo: bool = False, factory: Factory | None = None, database:
         live=LiveIndex(),
         demo=demo,
     )
+    from sagebox.agent.service import build_agent_service
+
+    state.agent = build_agent_service(state)
     if demo and not inventory.list():
         for title, host, region, tags in (
             ("demo-edge", "192.0.2.10", "NL", ["edge", "demo"]),

@@ -12,6 +12,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
 from sagebox import __version__
+from sagebox.api import agent as agent_routes
 from sagebox.api import extras
 from sagebox.api import routers as router_routes
 from sagebox.api.deps import State, install_error_handlers
@@ -57,6 +58,7 @@ def create_app(state: AppState, *, token: str, port: int, dev_origins: Sequence[
     app.include_router(system)
     app.include_router(router_routes.router)
     app.include_router(extras.router)
+    app.include_router(agent_routes.router)
 
     web = web_dir()
     if (web / "index.html").is_file():

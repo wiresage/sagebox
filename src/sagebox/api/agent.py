@@ -1,0 +1,204 @@
+"""Provider settings, chats and the chat WebSocket. No route returns a key or a token."""
+
+from __future__ import annotations
+
+import asyncio
+import contextlib
+import json
+from typing import Any
+
+import httpx
+from fastapi import APIRouter, WebSocket, WebSocketDisconnect
+from pydantic import BaseModel, Field
+
+from sagebox.agent.chat import ChatBusy, ChatNotFound
+from sagebox.agent.events import dump
+from sagebox.agent.providers import PROVIDERS, ProviderNotReady, get_provider
+from sagebox.agent.providers.models import list_models
+from sagebox.agent.service import AgentService
+from sagebox.api.deps import State, problem
+from sagebox.state import AppState
+
+router = APIRouter()
+
+
+class ProviderPatch(BaseModel):
+    model: str | None = Field(default=None, max_length=200)
+    base_url: str | None = Field(default=None, max_length=500)
+    api_key: str | None = Field(default=None, max_length=4000, repr=False)
+
+
+class ActiveProvider(BaseModel):
+    provider: str
+
+
+class NewChat(BaseModel):
+    title: str | None = Field(default=None, max_length=120)
+
+
+def agent_of(state: AppState) -> AgentService:
+    if state.agent is None:
+        raise RuntimeError("The agent is not set up in this app state.")
+    return state.agent
+
+
+# Providers --------------------------------------------------------------------------------------------------------------
+
+
+@router.get("/api/providers")
+def providers(state: State) -> dict[str, Any]:
+    config = agent_of(state).config
+    return {"active": config.active(), "providers": [config.status(provider_id) for provider_id in PROVIDERS]}
+
+
+@router.put("/api/agent/provider", response_model=None)
+def set_active_provider(body: ActiveProvider, state: State) -> Any:
+    try:
+        agent_of(state).config.set_active(body.provider)
+    except KeyError as exc:
+        return problem(404, "provider_not_found", exc.args[0])
+    return {"active": body.provider}
+
+
+@router.put("/api/providers/{provider_id}", response_model=None)
+def update_provider(provider_id: str, patch: ProviderPatch, state: State) -> Any:
+    config = agent_of(state).config
+    try:
+        if patch.api_key is not None:
+            config.set_secret(provider_id, patch.api_key)
+            state.redactor.add(patch.api_key.strip())
+        config.save(provider_id, model=patch.model, base_url=patch.base_url)
+        return config.status(provider_id)
+    except KeyError as exc:
+        return problem(404, "provider_not_found", exc.args[0])
+    except ValueError as exc:
+        return problem(400, "invalid_provider_settings", str(exc))
+
+
+@router.delete("/api/providers/{provider_id}/key", response_model=None)
+def delete_provider_key(provider_id: str, state: State) -> Any:
+    config = agent_of(state).config
+    try:
+        config.clear_secret(provider_id)
+        return config.status(provider_id)
+    except KeyError as exc:
+        return problem(404, "provider_not_found", exc.args[0])
+
+
+async def _models(state: AppState, provider_id: str) -> tuple[list[str], bool, str | None]:
+    """Model ids a provider offers, whether the list came from the service, and a note when it did not."""
+    agent = agent_of(state)
+    provider = get_provider(provider_id)
+    suggestions = list(provider.info.suggested_models)
+    if state.demo:
+        return suggestions or ["scripted"], False, "Demo mode: no provider is contacted."
+    chosen = agent.config.settings(provider_id)
+    secret = agent.config.secret(provider_id)
+    try:
+        if provider_id == "copilot":
+            models = await agent.runtime.list_models(provider.session_provider(chosen, secret))
+        else:
+            provider.session_provider(chosen, secret)  # fails with a clear message when the key or address is missing
+            models = await asyncio.to_thread(list_models, provider.info, chosen, secret)
+    except ProviderNotReady as exc:
+        return suggestions, False, str(exc)
+    except httpx.HTTPStatusError as exc:
+        return suggestions, False, f"The server answered {exc.response.status_code}. Check the key and the address."
+    except Exception as exc:
+        return suggestions, False, f"Could not reach the service ({type(exc).__name__})."
+    return models or suggestions, bool(models), None
+
+
+@router.get("/api/providers/{provider_id}/models", response_model=None)
+async def provider_models(provider_id: str, state: State) -> Any:
+    try:
+        models, live, note = await _models(state, provider_id)
+    except KeyError as exc:
+        return problem(404, "provider_not_found", exc.args[0])
+    return {"models": models, "live": live, "message": note}
+
+
+@router.post("/api/providers/{provider_id}/test", response_model=None)
+async def test_provider(provider_id: str, state: State) -> Any:
+    try:
+        models, live, note = await _models(state, provider_id)
+    except KeyError as exc:
+        return problem(404, "provider_not_found", exc.args[0])
+    if live:
+        return {"ok": True, "message": f"Connected. {len(models)} models available."}
+    return {"ok": False, "message": note or "The service returned no models."}
+
+
+# Chats ------------------------------------------------------------------------------------------------------------------
+
+
+@router.get("/api/chats")
+def list_chats(state: State) -> list[dict[str, Any]]:
+    return agent_of(state).chats.summaries()
+
+
+@router.post("/api/chats", status_code=201)
+def create_chat(body: NewChat, state: State) -> dict[str, Any]:
+    return agent_of(state).chats.create(body.title)
+
+
+@router.get("/api/chats/{chat_id}")
+def get_chat(chat_id: str, state: State) -> dict[str, Any]:
+    return agent_of(state).chats.get(chat_id)
+
+
+@router.delete("/api/chats/{chat_id}", status_code=204)
+async def delete_chat(chat_id: str, state: State) -> None:
+    chats = agent_of(state).chats
+    await chats.cancel(chat_id)
+    chats.delete(chat_id)
+    await chats.forget(chat_id)
+
+
+@router.websocket("/ws/chat/{chat_id}")
+async def chat_socket(websocket: WebSocket, chat_id: str) -> None:
+    """Client frames: ``{"type": "send", "text": "...", "router_id": "..."}`` and ``{"type": "cancel"}``.
+    Server frames are AG-UI events as JSON text, from RUN_STARTED to RUN_FINISHED or RUN_ERROR."""
+    state: AppState = websocket.app.state.sagebox
+    chats = agent_of(state).chats
+    await websocket.accept()
+
+    async def reject(code: str, message: str) -> None:
+        await websocket.send_text(json.dumps({"type": "RUN_ERROR", "code": code, "message": message}))
+
+    async def stream(text: str, router_id: str | None) -> None:
+        try:
+            async for event in chats.run(chat_id, text, router_id):
+                await websocket.send_text(dump(event))
+        except ChatNotFound as exc:
+            await reject("chat_not_found", str(exc))
+        except ChatBusy as exc:
+            await reject("chat_busy", str(exc))
+
+    run: asyncio.Task[None] | None = None
+    try:
+        while True:
+            try:
+                message = json.loads(await websocket.receive_text())
+            except json.JSONDecodeError:
+                await reject("bad_message", "Frames must be JSON.")
+                continue
+            kind = message.get("type") if isinstance(message, dict) else None
+            if kind == "send" and isinstance(message.get("text"), str):
+                if run is not None and not run.done():
+                    await reject("chat_busy", "The assistant is still answering in this chat.")
+                    continue
+                router_id = message.get("router_id")
+                run = asyncio.create_task(stream(message["text"], router_id if isinstance(router_id, str) else None))
+            elif kind == "cancel":
+                await chats.cancel(chat_id)
+            else:
+                await reject("bad_message", "Unknown frame.")
+    except WebSocketDisconnect:
+        pass
+    finally:
+        if run is not None and not run.done():
+            await chats.cancel(chat_id)
+            run.cancel()
+            with contextlib.suppress(asyncio.CancelledError, Exception):
+                await run

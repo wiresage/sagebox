@@ -17,7 +17,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="sagebox", description="AI-native desktop manager for MikroTik RouterOS.")
     parser.add_argument("--version", action="version", version=f"sagebox {__version__}")
     parser.add_argument("--demo", action="store_true", help="use fake routers and an in-memory keychain, no hardware needed")
-    sub = parser.add_subparsers(dest="command")
+    sub = parser.add_subparsers(dest="command", metavar="{serve,self-test}")
 
     serve = sub.add_parser("serve", help="run the web server without the desktop window, and open it in a browser")
     serve.add_argument("--port", type=int, default=0, help="port on 127.0.0.1 (default: a free one)")
@@ -29,6 +29,7 @@ def build_parser() -> argparse.ArgumentParser:
     test.add_argument(
         "--no-sandbox", action="store_true", help="turn the Chromium sandbox off, for containers and CI runners only"
     )
+    sub.add_parser("mcp-mikrotik", help=argparse.SUPPRESS)  # started by the agent, not by a person
     return parser
 
 
@@ -99,6 +100,11 @@ def desktop(demo: bool) -> int:
 def main(argv: Sequence[str] | None = None) -> int:
     ensure_streams()
     args = build_parser().parse_args(argv)
+    if args.command == "mcp-mikrotik":
+        from sagebox.agent import mcp_child
+
+        mcp_child.main()  # speaks MCP on stdout: nothing else may print
+        return 0
     configure_logging()
     if args.command == "serve":
         return serve(args.port, args.demo, args.dev)

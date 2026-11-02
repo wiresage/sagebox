@@ -35,7 +35,7 @@ class RunningServer:
         """The address to open: it carries the token once, which the server turns into a cookie."""
         return f"{self.base_url}/?t={self.token}"
 
-    def stop(self, timeout: float = 5.0) -> None:
+    def stop(self, timeout: float = 15.0) -> None:
         self._server.should_exit = True
         self._thread.join(timeout)
         self.state.close()
@@ -59,7 +59,14 @@ def start_server(
     app = create_app(state, token=token, port=actual, dev_origins=dev_origins)
     config = uvicorn.Config(app, log_level=log_level, log_config=None, lifespan="off", ws="websockets-sansio")
     server = uvicorn.Server(config)
-    thread = threading.Thread(target=lambda: asyncio.run(server.serve(sockets=[sock])), name="sagebox-server", daemon=True)
+
+    async def serve() -> None:
+        try:
+            await server.serve(sockets=[sock])
+        finally:
+            await state.aclose()  # the agent runtime and the router tool process belong to this loop
+
+    thread = threading.Thread(target=lambda: asyncio.run(serve()), name="sagebox-server", daemon=True)
     thread.start()
     deadline = time.monotonic() + 15
     while not server.started:

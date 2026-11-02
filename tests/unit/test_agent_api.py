@@ -1,0 +1,148 @@
+"""Provider settings, chats and the chat WebSocket through the HTTP API, in demo mode (scripted runtime, in-memory keychain)."""
+
+from __future__ import annotations
+
+import json
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+from starlette.websockets import WebSocketDisconnect
+
+from sagebox.app import create_app
+from sagebox.security import COOKIE_NAME, TOKEN_HEADER
+from sagebox.state import AppState, build_state
+
+TOKEN = "t0ken-for-tests"
+PORT = 8765
+WS_HEADERS = {"Host": f"127.0.0.1:{PORT}", TOKEN_HEADER: TOKEN}
+
+
+@pytest.fixture
+def state() -> AppState:
+    return build_state(demo=True)
+
+
+@pytest.fixture
+def client(state: AppState) -> TestClient:
+    app = create_app(state, token=TOKEN, port=PORT)
+    return TestClient(app, base_url=f"http://127.0.0.1:{PORT}", headers={TOKEN_HEADER: TOKEN})
+
+
+def ready(client: TestClient) -> None:
+    client.put("/api/providers/openai", json={"api_key": "sk-test"})
+    client.put("/api/agent/provider", json={"provider": "openai"})
+
+
+def conversation(ws: Any, text: str, **extra: Any) -> list[dict[str, Any]]:
+    ws.send_text(json.dumps({"type": "send", "text": text, **extra}))
+    frames: list[dict[str, Any]] = []
+    while True:
+        frame = json.loads(ws.receive_text())
+        frames.append(frame)
+        if frame["type"] in ("RUN_FINISHED", "RUN_ERROR"):
+            return frames
+
+
+# providers --------------------------------------------------------------------------------------------------------------
+
+
+def test_the_providers_are_listed_with_what_each_needs(client: TestClient) -> None:
+    body = client.get("/api/providers").json()
+    assert body["active"] == "copilot"
+    assert [p["id"] for p in body["providers"]] == ["copilot", "openai", "anthropic", "compatible"]
+    copilot = body["providers"][0]
+    assert copilot["auth"] == "github_token" and copilot["ready"] is False and "GitHub token" in copilot["problem"]
+    assert body["providers"][3]["needs_base_url"] is True
+
+
+def test_a_key_is_stored_in_the_keychain_and_never_returned(client: TestClient, state: AppState) -> None:
+    response = client.put("/api/providers/openai", json={"api_key": "sk-abc123", "model": "gpt-5-mini"})
+    assert response.status_code == 200
+    assert response.json()["has_key"] is True and response.json()["ready"] is True and response.json()["model"] == "gpt-5-mini"
+    assert "sk-abc123" not in response.text and "sk-abc123" not in client.get("/api/providers").text
+    assert state.secrets.get("provider:openai") == "sk-abc123"
+    assert "sk-abc123" in state.redactor.secrets
+    removed = client.delete("/api/providers/openai/key")
+    assert removed.json()["has_key"] is False and state.secrets.get("provider:openai") is None
+
+
+def test_bad_provider_requests_are_answered_with_a_reason(client: TestClient) -> None:
+    assert client.put("/api/providers/nope", json={}).status_code == 404
+    assert client.put("/api/agent/provider", json={"provider": "nope"}).status_code == 404
+    assert client.delete("/api/providers/nope/key").status_code == 404
+    bad = client.put("/api/providers/compatible", json={"base_url": "https://user:pw@host/v1"})
+    assert bad.status_code == 400 and bad.json()["code"] == "invalid_provider_settings"
+    assert client.put("/api/providers/openai", json={"api_key": "   "}).status_code == 400
+    assert client.put("/api/agent/provider", json={"provider": "anthropic"}).json() == {"active": "anthropic"}
+    assert client.get("/api/providers").json()["active"] == "anthropic"
+
+
+def test_the_model_list_falls_back_to_suggestions_in_demo_mode(client: TestClient) -> None:
+    body = client.get("/api/providers/openai/models").json()
+    assert "gpt-5" in body["models"] and body["live"] is False and "Demo mode" in body["message"]
+    test = client.post("/api/providers/openai/test").json()
+    assert test["ok"] is False
+    assert client.get("/api/providers/nope/models").status_code == 404
+    assert client.post("/api/providers/nope/test").status_code == 404
+
+
+# chats ------------------------------------------------------------------------------------------------------------------
+
+
+def test_chats_can_be_created_listed_read_and_deleted(client: TestClient) -> None:
+    created = client.post("/api/chats", json={"title": "Firewall review"})
+    assert created.status_code == 201
+    chat_id = created.json()["id"]
+    assert [c["title"] for c in client.get("/api/chats").json()] == ["Firewall review"]
+    assert client.get(f"/api/chats/{chat_id}").json()["messages"] == []
+    assert client.delete(f"/api/chats/{chat_id}").status_code == 204
+    missing = client.get(f"/api/chats/{chat_id}")
+    assert missing.status_code == 404 and missing.json()["code"] == "chat_not_found"
+    assert client.delete(f"/api/chats/{chat_id}").status_code == 404
+
+
+def test_a_conversation_over_the_websocket(client: TestClient) -> None:
+    ready(client)
+    chat_id = client.post("/api/chats", json={}).json()["id"]
+    router = client.get("/api/routers").json()[0]
+    with client.websocket_connect(f"/ws/chat/{chat_id}", headers=WS_HEADERS) as ws:
+        frames = conversation(ws, "Which routers do I have?", router_id=router["id"])
+    types = [f["type"] for f in frames]
+    assert types[0] == "RUN_STARTED" and types[-1] == "RUN_FINISHED"
+    assert "TOOL_CALL_START" in types and "TEXT_MESSAGE_CONTENT" in types
+    stored = client.get(f"/api/chats/{chat_id}").json()
+    assert [m["role"] for m in stored["messages"]][:2] == ["user", "assistant"]
+    assert stored["title"] == "Which routers do I have?"
+
+
+def test_the_websocket_without_a_provider_reports_what_to_do(client: TestClient) -> None:
+    chat_id = client.post("/api/chats", json={}).json()["id"]
+    with client.websocket_connect(f"/ws/chat/{chat_id}", headers=WS_HEADERS) as ws:
+        frames = conversation(ws, "hi")
+    assert frames[-1]["type"] == "RUN_ERROR" and frames[-1]["code"] == "provider_not_ready"
+
+
+def test_the_websocket_rejects_bad_frames_and_unknown_chats(client: TestClient) -> None:
+    chat_id = client.post("/api/chats", json={}).json()["id"]
+    with client.websocket_connect(f"/ws/chat/{chat_id}", headers=WS_HEADERS) as ws:
+        ws.send_text("not json")
+        assert json.loads(ws.receive_text())["code"] == "bad_message"
+        ws.send_text(json.dumps({"type": "dance"}))
+        assert json.loads(ws.receive_text())["code"] == "bad_message"
+        ws.send_text(json.dumps({"type": "send", "text": 5}))
+        assert json.loads(ws.receive_text())["code"] == "bad_message"
+        ws.send_text(json.dumps({"type": "cancel"}))  # nothing running: accepted without a reply
+    with client.websocket_connect("/ws/chat/nope", headers=WS_HEADERS) as ws:
+        ws.send_text(json.dumps({"type": "send", "text": "hi"}))
+        assert json.loads(ws.receive_text())["code"] == "chat_not_found"
+
+
+def test_the_chat_websocket_needs_the_token(client: TestClient) -> None:
+    chat_id = client.post("/api/chats", json={}).json()["id"]
+    plain = TestClient(client.app, base_url=f"http://127.0.0.1:{PORT}")
+    with pytest.raises(WebSocketDisconnect), plain.websocket_connect(f"/ws/chat/{chat_id}", headers={"Host": WS_HEADERS["Host"]}):
+        pass
+    cookie = {"Host": WS_HEADERS["Host"], "Cookie": f"{COOKIE_NAME}={TOKEN}", "Origin": "https://evil.example"}
+    with pytest.raises(WebSocketDisconnect), plain.websocket_connect(f"/ws/chat/{chat_id}", headers=cookie):
+        pass  # the right cookie from a foreign page

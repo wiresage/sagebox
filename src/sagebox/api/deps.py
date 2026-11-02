@@ -7,6 +7,7 @@ from typing import Annotated
 from fastapi import Depends, FastAPI, Request
 from fastapi.responses import JSONResponse
 
+from sagebox.agent.chat import ChatBusy, ChatNotFound
 from sagebox.inventory import DuplicateTitle, RouterNotFound
 from sagebox.routeros.errors import (
     AuthenticationFailed,
@@ -42,6 +43,14 @@ def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(DuplicateTitle)
     async def _duplicate(_: Request, exc: DuplicateTitle) -> JSONResponse:
         return problem(409, "duplicate_title", str(exc))
+
+    @app.exception_handler(ChatNotFound)
+    async def _chat_not_found(_: Request, exc: ChatNotFound) -> JSONResponse:
+        return problem(404, "chat_not_found", str(exc))
+
+    @app.exception_handler(ChatBusy)
+    async def _chat_busy(_: Request, exc: ChatBusy) -> JSONResponse:
+        return problem(409, "chat_busy", str(exc))
 
     @app.exception_handler(UnknownView)
     async def _unknown_view(_: Request, exc: UnknownView) -> JSONResponse:

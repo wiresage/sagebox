@@ -1,0 +1,68 @@
+"""The agent as the rest of the app sees it: provider settings, chats, and the tool plane, wired together."""
+
+from __future__ import annotations
+
+import logging
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+from sagebox.agent.chat import ChatService, ToolBox
+from sagebox.agent.config import AgentConfig
+from sagebox.agent.mcp_bridge import McpBridge
+from sagebox.agent.runtime import AgentRuntime, CopilotRuntime, ScriptedRuntime, echo_script
+from sagebox.inventory import RouterNotFound
+
+if TYPE_CHECKING:
+    from sagebox.state import AppState
+
+log = logging.getLogger(__name__)
+
+
+@dataclass
+class AgentService:
+    config: AgentConfig
+    chats: ChatService
+    runtime: AgentRuntime
+    bridge: McpBridge | None
+
+    async def aclose(self) -> None:
+        """Stop the runtime and the router tool process. Called on the event loop that started them."""
+        if self.bridge is not None:
+            await self.bridge.close()
+        await self.runtime.close()
+
+
+def build_agent_service(state: AppState, *, runtime: AgentRuntime | None = None, bridge: McpBridge | None = None) -> AgentService:
+    """The demo mode gets the scripted runtime (no model, no network) and no router tool process."""
+    from sagebox.agent.tools import native_tools
+
+    if bridge is None and not state.demo:
+        bridge = McpBridge(state)
+    runtime = runtime or (ScriptedRuntime(echo_script) if state.demo else CopilotRuntime())
+    config = AgentConfig(state.db, state.secrets)
+
+    async def tools() -> ToolBox:
+        native = native_tools(state)
+        warnings: list[str] = []
+        routed = []
+        if bridge is not None:
+            try:
+                taken = {tool.name for tool in native}
+                routed = [tool for tool in await bridge.tools() if tool.name not in taken]
+            except Exception as exc:
+                log.warning("router tools unavailable: %r", exc)
+                warnings.append(
+                    f"The router tools of mikrotik-mcp did not start ({exc}). Only SageBox's own read tools are available."
+                )
+        return ToolBox([*native, *routed], warnings)
+
+    def router_title(router_id: str) -> str | None:
+        try:
+            return state.inventory.get(router_id).title
+        except RouterNotFound:
+            return None
+
+    chats = ChatService(
+        db=state.db, redactor=state.redactor, config=config, runtime=runtime, tools=tools, router_title=router_title
+    )
+    return AgentService(config=config, chats=chats, runtime=runtime, bridge=bridge)
