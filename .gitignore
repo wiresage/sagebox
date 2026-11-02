@@ -20,6 +20,7 @@ frontend/dist/
 # Build outputs that are generated, never committed
 src/sagebox/web/
 src/sagebox/knowledge/skills/
+src/sagebox/knowledge/routeros-skills-*
 *.spec.bak
 packaging/out/
 
