@@ -56,6 +56,7 @@ def update_router(router_id: str, data: RouterUpdate, state: State) -> Router:
 @router.delete("/routers/{router_id}", status_code=204)
 def delete_router(router_id: str, state: State) -> None:
     state.connections.close(router_id)
+    state.live.forget(router_id)
     state.inventory.delete(router_id)
 
 
@@ -94,11 +95,13 @@ def read_table(router_id: str, name: str, state: State) -> dict[str, Any]:
     spec = table(name)
     api = state.connections.get(router_id)
     result = api.read_rows(spec.menu, limit=spec.limit, tail=spec.tail)
+    rows = redact_data(result.rows, state.redactor.secrets)
+    state.live.update(router_id, name, rows)
     return {
         "spec": spec.to_dict(),
         "total": result.total,
         "truncated": result.truncated,
-        "rows": redact_data(result.rows, state.redactor.secrets),
+        "rows": rows,
         "fetched_at": time.time(),
     }
 

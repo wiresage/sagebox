@@ -10,8 +10,11 @@ from sagebox import paths
 from sagebox.connections import ConnectionManager, Factory, demo_factory, ssh_factory
 from sagebox.db import Database
 from sagebox.inventory import InventoryService, RouterCreate
+from sagebox.routeros.mndp import Discovery, FakeDiscovery, MndpListener
+from sagebox.search import LiveIndex, SchemaIndex
 from sagebox.secrets import MemorySecretStore, SecretStore, get_secret_store
 from sagebox.secrets.redaction import Redactor
+from sagebox.settings import SettingsStore
 
 
 @dataclass
@@ -21,10 +24,23 @@ class AppState:
     inventory: InventoryService
     connections: ConnectionManager
     redactor: Redactor
+    settings: SettingsStore
+    discovery: Discovery
+    live: LiveIndex
     demo: bool = False
+    _schema_index: SchemaIndex | None = None
+
+    def schema_index(self) -> SchemaIndex:
+        """The RouterOS command search index, built on first use."""
+        if self._schema_index is None:
+            self._schema_index = SchemaIndex()
+        return self._schema_index
 
     def close(self) -> None:
         self.connections.close_all()
+        stop = getattr(self.discovery, "stop", None)
+        if callable(stop):
+            stop()
 
 
 def build_state(*, demo: bool = False, factory: Factory | None = None, database: Path | None = None) -> AppState:
@@ -38,7 +54,17 @@ def build_state(*, demo: bool = False, factory: Factory | None = None, database:
     inventory = InventoryService(db, secrets)
     redactor = Redactor()
     connections = ConnectionManager(inventory, factory or (demo_factory if demo else ssh_factory), on_password=redactor.add)
-    state = AppState(db=db, secrets=secrets, inventory=inventory, connections=connections, redactor=redactor, demo=demo)
+    state = AppState(
+        db=db,
+        secrets=secrets,
+        inventory=inventory,
+        connections=connections,
+        redactor=redactor,
+        settings=SettingsStore(db),
+        discovery=FakeDiscovery() if demo else MndpListener(),
+        live=LiveIndex(),
+        demo=demo,
+    )
     if demo and not inventory.list():
         for title, host, region, tags in (
             ("demo-edge", "192.0.2.10", "NL", ["edge", "demo"]),
