@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Node
+node_modules/
+frontend/dist/
+*.tsbuildinfo
+
+# Build outputs that are generated, never committed
+src/sagebox/web/
+src/sagebox/knowledge/skills/
+*.spec.bak
+packaging/out/
+
+# Local data and secrets
+.env
+.env.*
+*.db
+*.db-wal
+*.db-shm
+.sagebox/
+
+# editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
