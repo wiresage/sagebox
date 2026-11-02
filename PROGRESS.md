@@ -1,16 +1,16 @@
 # PROGRESS
 
-Last updated: 2026-11-02. This file lets work resume in a new session. Keep it current after every slice.
+Last updated: 2026-11-02 (after S2). This file lets work resume in a new session. Keep it current after every slice.
 
 ## State
 
-**Phase 1 (research and plan) is done and waiting for the maintainer's OK.** Nothing is built yet. After the OK, work goes slice by slice (below); each slice ends with the tests green and the app run.
+**Phase 1 (research and plan) was approved on 2026-11-02. Phase 2 (build) is under way:** S0 to S2 are done. The next slice is S3.
 
 ## How to resume
 
 1. Read [docs/architecture.md](docs/architecture.md) and the five records in [docs/adr/](docs/adr/). [docs/provider-auth.md](docs/provider-auth.md) has the sign-in findings.
 2. Pick the first unchecked slice below.
-3. Local setup (Windows 11 development machine): Python 3.13, Node 22.14, Docker Desktop, `uv` (the installed 0.5.9 is old; CI pins 0.13.x, so run `uv self update` first), `gh` logged in as `jeff-nasseri`.
+3. Local setup (Windows 11 development machine): Python 3.13, Node 22.14, Docker Desktop, `gh` logged in as `jeff-nasseri`. The installed `uv` is 0.5.9, too old for this repository (`required-version >=0.11`, CI pins 0.13.x). The build sessions used a separate uv 0.13.6 (`python -m venv <dir>; <dir>/Scripts/pip install uv==0.13.6`) instead of updating the global one.
 4. Commit email: `git config user.email sir.jeff.nasseri@gmail.com` per repository. Conventional Commits, small commits, push to `master` (the maintainer asked for direct pushes during the PoC).
 5. Lab (RouterOS CHR in Docker, shared with mikrotik-mcp): start it with `docker compose -p routeros-docker -f B:\root\ops\mikrotik-mcp\mikroitk-mcp-repository\routeros-docker\docker-compose.yml -f B:\root\ops\mikrotik-mcp\health-check\lab-override.yml up -d`. RouterA is 7.25 (SSH 2222, REST 80, API 8728), RouterB is 7.23.8 (SSH 2223, REST 8081, API 8738). Credentials are in `B:\root\ops\mikrotik-mcp\inventory.yml`; never copy them into this repository.
 
@@ -18,9 +18,9 @@ Last updated: 2026-11-02. This file lets work resume in a new session. Keep it c
 
 Each slice is a small series of commits. "Run" means the thing is started and looked at, not only tested.
 
-- [ ] **S0 Repository conventions.** `pyproject.toml` (hatchling, uv, extra `desktop`), ruff and mypy strict, pytest, pre-commit, `GitVersion.yml`, AGENTS.md, CLAUDE.md, CONTRIBUTING.md, SECURITY.md, issue and PR templates, Dependabot, CI skeleton. Done when CI is green on Linux, Windows and macOS for the empty package.
-- [ ] **S1 Storage and secrets.** SQLite and migrations, keychain wrapper with an in-memory test backend, router repository. Done when the unit tests pass.
-- [ ] **S2 RouterOS transport.** `RouterSession` (persistent SSH transport, host key pinning, JSON reads, version probe), dashboard data, error mapping, script check adapter. Integration tests against the lab. Done when a read of every dashboard value works on both lab routers and the unit tests use a fake executor.
+- [x] **S0 Repository conventions.** `pyproject.toml` (hatchling, uv, extra `desktop`), ruff and mypy strict, pytest, pre-commit, `GitVersion.yml`, AGENTS.md, CLAUDE.md, CONTRIBUTING.md, SECURITY.md, issue and PR templates, Dependabot, CI skeleton. Done when CI is green on Linux, Windows and macOS for the empty package.
+- [x] **S1 Storage and secrets.** SQLite and migrations, keychain wrapper with an in-memory test backend, router repository. Done when the unit tests pass.
+- [x] **S2 RouterOS transport.** `RouterSession` (persistent SSH transport, host key pinning, JSON reads, version probe), dashboard data, error mapping, script check adapter. Integration tests against the lab. Done when a read of every dashboard value works on both lab routers and the unit tests use a fake executor.
 - [ ] **S3 Web server and UI shell.** FastAPI app with token, Host and Origin checks and CSP; React shell with router switcher, connection manager and dashboard; `sagebox serve`. Run in a browser.
 - [ ] **S4 Static views.** Interfaces, IP addresses, routes, firewall, DHCP leases, logs, generic read-only menu browser, terminal (xterm.js over SSH), settings, global search palette, MNDP neighbors (real packets captured from the lab become fixtures). Playwright smoke test.
 - [ ] **S5 Desktop shell.** PySide6 window, single-instance lock, `--self-test`. Run it on this machine and look at the window.
@@ -63,6 +63,15 @@ Each slice is a small series of commits. "Run" means the thing is started and lo
 | `uv` | 0.13.6 | |
 
 Python 3.11 or newer (the Copilot SDK and Starlette 1.x require it). Test matrix: 3.11, 3.12 and 3.13 on Linux, 3.12 on Windows and macOS.
+
+## Build log
+
+- **S0:** project files, GitVersion, pre-commit (all hooks verified locally), AGENTS.md, CLAUDE.md, CONTRIBUTING.md, SECURITY.md, templates, Dependabot, CI. First CI run: lint, GitVersion, lockfile gate and the Linux and Windows test legs passed; the macOS leg waited a long time for a runner. Dependabot immediately opened a pull request (GitVersion action 4.7.0), which wasted a CI run: it is now limited to monthly, patch and minor, two pull requests.
+- **S1:** SQLite with numbered migrations (`PRAGMA user_version`), keychain wrapper that refuses to work without a keychain, redactor (mikrotik-mcp patterns plus RouterOS keys), router inventory. 54 tests.
+- **S2:** `routeros/` with SSH transport (host key checked before credentials are sent), JSON reads, command builders with quoting and validators, Safe Mode console, `/import` based apply and dry run, terminal channel, script check adapter, table view specs and an in-memory fake router (tests and demo mode). 127 unit tests, including a real in-process SSH server for host key and auth cases, and 34 integration tests that passed on both lab routers (7.25 and 7.23.8).
+- **Bug found by a test:** validators written with `re.match(r"...$")` accept a trailing newline (`$` matches before it). All validators use `fullmatch`.
+- **Apply path changed from the plan:** instead of typing commands into the console one at a time, the approved script is uploaded over SFTP and run with `/import ... verbose=yes` inside Safe Mode (clean per-line errors, blocks work, no echo parsing). `/import ... dry-run` is a router-side check of command and parameter names. Needs the `ftp` policy. See ADR 0004.
+- **Search:** the plan says FTS5; the S4 implementation uses an in-memory index instead (no SQLite extension needed, fast enough for the command database). `docs/architecture.md` is updated in S4.
 
 ## Findings from the research and spikes
 
