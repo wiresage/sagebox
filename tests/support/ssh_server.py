@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import socket
 import threading
+import time
 from collections.abc import Callable
 
 import paramiko
@@ -48,10 +49,13 @@ class FakeSSHServer:
         self._sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         self._sock.bind(("127.0.0.1", 0))
         self._sock.listen(8)
+        # A timeout, because closing a listening socket does not wake an accept() that is blocked in another thread on Linux.
+        self._sock.settimeout(0.2)
         self.host, self.port = self._sock.getsockname()
         self._transports: list[paramiko.Transport] = []
         self._stopping = False
-        threading.Thread(target=self._accept_loop, daemon=True).start()
+        self._acceptor = threading.Thread(target=self._accept_loop, daemon=True)
+        self._acceptor.start()
 
     @property
     def fingerprint(self) -> str:
@@ -67,6 +71,8 @@ class FakeSSHServer:
         while not self._stopping:
             try:
                 conn, _ = self._sock.accept()
+            except TimeoutError:
+                continue
             except OSError:
                 return
             transport = paramiko.Transport(conn)
@@ -79,6 +85,9 @@ class FakeSSHServer:
 
     def serve_exec(self, channel: paramiko.Channel, command: str) -> None:
         self.commands.append(command)
+        # paramiko answers the exec request after check_channel_exec_request returns; replying with data and closing the
+        # channel before that makes the client see "Channel closed" on a fast machine.
+        time.sleep(0.05)
         if self.handler is not None:
             output = self.handler(command)
         else:
@@ -96,5 +105,6 @@ class FakeSSHServer:
 
     def stop(self) -> None:
         self._stopping = True
+        self._acceptor.join(timeout=2)
         self.drop_connections()
         self._sock.close()
