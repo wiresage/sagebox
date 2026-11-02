@@ -2,7 +2,22 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { history } from '../lib/history'
 import { api } from './client'
-import type { MenuData, NeighborsResponse, Router, RouterInfo, RouterInput, SessionInfo, Settings, TableData, TableSpec } from './types'
+import type {
+  ChatDetail,
+  ChatSummary,
+  MenuData,
+  ModelList,
+  NeighborsResponse,
+  ProvidersResponse,
+  ProviderStatus,
+  Router,
+  RouterInfo,
+  RouterInput,
+  SessionInfo,
+  Settings,
+  TableData,
+  TableSpec,
+} from './types'
 
 export const keys = {
   session: ['session'] as const,
@@ -105,4 +120,82 @@ export function useSettings() {
 
 export function useNeighbors() {
   return useQuery({ queryKey: ['neighbors'], queryFn: () => api.get<NeighborsResponse>('/api/neighbors'), refetchInterval: 3000, retry: false })
+}
+
+// assistant -------------------------------------------------------------------------------------------------------------
+
+export const agentKeys = {
+  providers: ['providers'] as const,
+  models: (id: string) => ['models', id] as const,
+  chats: ['chats'] as const,
+  chat: (id: string) => ['chat', id] as const,
+}
+
+export function useProviders() {
+  return useQuery({ queryKey: agentKeys.providers, queryFn: () => api.get<ProvidersResponse>('/api/providers'), retry: false })
+}
+
+export function useSaveProvider() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, body }: { id: string; body: { model?: string; base_url?: string; api_key?: string } }) =>
+      api.put<ProviderStatus>(`/api/providers/${id}`, body),
+    onSuccess: (_status, { id }) => {
+      void client.invalidateQueries({ queryKey: agentKeys.providers })
+      void client.invalidateQueries({ queryKey: agentKeys.models(id) })
+    },
+  })
+}
+
+export function useClearProviderKey() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => api.del(`/api/providers/${id}/key`),
+    onSuccess: () => void client.invalidateQueries({ queryKey: agentKeys.providers }),
+  })
+}
+
+export function useSetActiveProvider() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (provider: string) => api.put<{ active: string }>('/api/agent/provider', { provider }),
+    onSuccess: () => void client.invalidateQueries({ queryKey: agentKeys.providers }),
+  })
+}
+
+export function useProviderModels(id: string, enabled: boolean) {
+  return useQuery({
+    queryKey: agentKeys.models(id),
+    queryFn: () => api.get<ModelList>(`/api/providers/${id}/models`),
+    enabled,
+    staleTime: 60_000,
+    retry: false,
+  })
+}
+
+export function useTestProvider() {
+  return useMutation({ mutationFn: (id: string) => api.post<{ ok: boolean; message: string }>(`/api/providers/${id}/test`) })
+}
+
+export function useChats() {
+  return useQuery({ queryKey: agentKeys.chats, queryFn: () => api.get<ChatSummary[]>('/api/chats'), retry: false })
+}
+
+export function useChat(id: string | null) {
+  return useQuery({
+    queryKey: agentKeys.chat(id ?? ''),
+    queryFn: () => api.get<ChatDetail>(`/api/chats/${id}`),
+    enabled: id !== null,
+    staleTime: 0,
+    gcTime: 0,
+    retry: false,
+  })
+}
+
+export function useDeleteChat() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => api.del(`/api/chats/${id}`),
+    onSuccess: () => void client.invalidateQueries({ queryKey: agentKeys.chats }),
+  })
 }

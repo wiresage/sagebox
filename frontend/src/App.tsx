@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { ApiError } from './api/client'
 import { useRouters, useSession, useSettings, useTableSpecs } from './api/hooks'
 import type { Router, TableSpec } from './api/types'
+import { ChatPanel } from './components/ChatPanel'
 import { Icon, type IconName } from './components/Icon'
 import { RouterGate } from './components/RouterGate'
 import { SearchPalette } from './components/SearchPalette'
@@ -16,6 +17,23 @@ import { SettingsView } from './views/SettingsView'
 import { TableView } from './views/TableView'
 
 const REMEMBERED = 'sagebox.router'
+const CHAT_OPEN = 'sagebox.chat.open'
+
+function readFlag(key: string): boolean {
+  try {
+    return window.localStorage.getItem(key) === '1'
+  } catch {
+    return false
+  }
+}
+
+function writeFlag(key: string, value: boolean) {
+  try {
+    window.localStorage.setItem(key, value ? '1' : '0')
+  } catch {
+    // a convenience only
+  }
+}
 
 // xterm.js is large and only the terminal needs it.
 const TerminalView = lazy(() => import('./views/TerminalView').then((module) => ({ default: module.TerminalView })))
@@ -119,6 +137,7 @@ export default function App() {
   const specs = useTableSpecs()
   const settings = useSettings()
   const [searching, setSearching] = useState(false)
+  const [chatOpen, setChatOpen] = useState(() => readFlag(CHAT_OPEN))
   const [remembered] = useState(() => {
     try {
       return window.localStorage.getItem(REMEMBERED)
@@ -147,11 +166,27 @@ export default function App() {
     else document.documentElement.dataset.theme = theme
   }, [theme])
 
+  function toggleChat(open?: boolean) {
+    setChatOpen((current) => {
+      const next = open ?? !current
+      writeFlag(CHAT_OPEN, next)
+      return next
+    })
+  }
+
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+      if (!(event.ctrlKey || event.metaKey)) return
+      const key = event.key.toLowerCase()
+      if (key === 'k') {
         event.preventDefault()
         setSearching(true)
+      } else if (key === 'j') {
+        event.preventDefault()
+        setChatOpen((current) => {
+          writeFlag(CHAT_OPEN, !current)
+          return !current
+        })
       }
     }
     window.addEventListener('keydown', onKey)
@@ -168,7 +203,7 @@ export default function App() {
   }
 
   return (
-    <div className="app">
+    <div className={chatOpen ? 'app with-chat' : 'app'}>
       <Sidebar route={route} routers={routerList} selected={selected} specs={specs.data ?? []} />
       <header className="topbar">
         <span className="muted">{selected && routeRouterId ? selected.title : 'All routers'}</span>
@@ -176,12 +211,16 @@ export default function App() {
         <button type="button" className="search-button" onClick={() => setSearching(true)} aria-label="Search">
           <Icon name="search" size={15} /> Search <kbd>Ctrl K</kbd>
         </button>
+        <button type="button" className={chatOpen ? 'search-button active' : 'search-button'} onClick={() => toggleChat()} aria-pressed={chatOpen}>
+          <Icon name="chat" size={15} /> Assistant <kbd>Ctrl J</kbd>
+        </button>
         {session.data?.demo ? <span className="badge">demo mode: fake routers</span> : null}
         {session.data && !session.data.keychain ? <span className="badge bad">no OS keychain: passwords cannot be saved</span> : null}
       </header>
       <main className="content">
         <Content route={route} routers={routerList} />
       </main>
+      {chatOpen ? <ChatPanel routerId={routeRouterId ?? selected?.id ?? null} onClose={() => toggleChat(false)} /> : null}
       {searching ? <SearchPalette routerId={routeRouterId ?? selected?.id ?? null} onClose={() => setSearching(false)} /> : null}
     </div>
   )

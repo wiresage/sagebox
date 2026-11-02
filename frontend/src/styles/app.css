@@ -792,3 +792,278 @@ kbd {
 .neighbors td {
   padding: 6px 10px;
 }
+
+/* assistant */
+.app.with-chat {
+  grid-template-columns: 232px 1fr minmax(340px, 420px);
+}
+
+.search-button.active {
+  color: var(--brand);
+  border-color: var(--brand);
+}
+
+.chat {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--panel);
+  border-left: 1px solid var(--line);
+}
+
+@media (max-width: 1100px) {
+  .app.with-chat {
+    grid-template-columns: 232px 1fr;
+  }
+
+  .chat {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(420px, 100%);
+    z-index: 20;
+    box-shadow: -8px 0 24px rgba(15, 23, 42, 0.25);
+  }
+}
+
+.chat-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  height: 44px;
+}
+
+.chat-head select {
+  width: auto;
+  max-width: 150px;
+  padding: 3px 6px;
+}
+
+.chat-banner {
+  padding: 8px 12px;
+  background: color-mix(in srgb, var(--warn) 16%, transparent);
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+
+.chat-log {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.chat-empty {
+  color: var(--muted);
+  padding: 12px 4px;
+}
+
+.chat-empty .chips {
+  margin-top: 10px;
+}
+
+.chip-button {
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 13px;
+  background: var(--chip);
+  border-color: transparent;
+  text-align: left;
+}
+
+.msg {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.msg.user {
+  align-self: flex-end;
+  max-width: 88%;
+  background: var(--brand);
+  color: var(--brand-ink);
+  padding: 7px 11px;
+  border-radius: 12px 12px 2px 12px;
+  white-space: pre-wrap;
+}
+
+.msg.assistant {
+  align-self: stretch;
+}
+
+.msg.error {
+  padding: 8px 11px;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--bad) 14%, transparent);
+  color: var(--bad);
+}
+
+.chat-status {
+  color: var(--muted);
+  font-size: 13px;
+  font-style: italic;
+}
+
+.tool {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font-size: 12.5px;
+  background: color-mix(in srgb, var(--chip) 60%, transparent);
+}
+
+.tool summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 9px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.tool summary::-webkit-details-marker {
+  display: none;
+}
+
+.tool pre {
+  margin: 0;
+  padding: 6px 9px;
+  border-top: 1px solid var(--line);
+  max-height: 220px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 12px/1.4 var(--mono);
+}
+
+.tool-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+  flex: none;
+}
+
+.tool.ok .tool-dot {
+  background: var(--good);
+}
+
+.tool.failed .tool-dot {
+  background: var(--bad);
+}
+
+.tool.running .tool-dot {
+  background: var(--warn);
+  animation: pulse 1s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.chat-composer {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+  padding: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.chat-composer textarea {
+  resize: none;
+  flex: 1;
+}
+
+.markdown > :first-child {
+  margin-top: 0;
+}
+
+.markdown > :last-child {
+  margin-bottom: 0;
+}
+
+.markdown p,
+.markdown ul,
+.markdown ol,
+.markdown blockquote {
+  margin: 0 0 8px;
+}
+
+.markdown ul,
+.markdown ol {
+  padding-left: 20px;
+}
+
+.markdown blockquote {
+  padding-left: 10px;
+  border-left: 3px solid var(--line);
+  color: var(--muted);
+}
+
+.markdown .md-heading {
+  font-weight: 650;
+}
+
+.markdown code {
+  font: 12.5px var(--mono);
+  background: var(--chip);
+  padding: 1px 4px;
+  border-radius: 4px;
+}
+
+.code-block {
+  margin: 0 0 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.code-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 3px 9px;
+  font-size: 12px;
+  color: var(--muted);
+  background: var(--chip);
+}
+
+.code-block pre {
+  margin: 0;
+  padding: 8px 10px;
+  overflow-x: auto;
+}
+
+.code-block code {
+  background: none;
+  padding: 0;
+}
+
+.link-button {
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--brand);
+  font-size: 12px;
+}
+
+.ok-text {
+  color: var(--good);
+}
+
+.assistant-settings {
+  margin-bottom: 16px;
+  max-width: 640px;
+}
+
+.assistant-settings .form {
+  margin-top: 12px;
+}

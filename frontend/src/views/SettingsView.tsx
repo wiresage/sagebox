@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { api, describeError } from '../api/client'
 import { useSession, useSettings } from '../api/hooks'
 import type { Settings } from '../api/types'
+import { AssistantSettings } from '../components/AssistantSettings'
 import { useToast } from '../components/toast-context'
 
 function SettingsForm({ initial }: { initial: Settings }) {
@@ -76,6 +77,7 @@ export function SettingsView() {
           <p className="muted">Stored on this computer. Passwords and keys are in the OS keychain, never here.</p>
         </div>
       </header>
+      <AssistantSettings />
       {settings.data ? <SettingsForm initial={settings.data} /> : <p className="muted">Loading...</p>}
       {session.data ? (
         <div className="card about">
