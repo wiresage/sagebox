@@ -12,7 +12,7 @@ SageBox needs structured data for tables and dashboards, Safe Mode for changes, 
 **SSH for everything**, with structured reads answered as JSON by the router:
 
 - **Read:** `:put [:serialize to=json options=json.no-string-conversion [<menu> print detail as-value]]` over an exec channel.
-- **Write:** only through the change engine, in an interactive shell with Safe Mode (Ctrl+X), one command at a time.
+- **Write:** only through the change engine. The approved script is uploaded over SFTP and run with `/import` in an interactive console that has Safe Mode (Ctrl+X). `/import ... dry-run` lets the router check command and parameter names first.
 - **Terminal:** an interactive channel with a PTY, bridged to xterm.js.
 - **Files:** SFTP (backups and exports).
 - **Discovery:** MNDP on UDP 5678.
@@ -33,6 +33,9 @@ The code is ported from mikrotik-mcp (`MikroTikSSHClient`, `SafeModeManager` and
 | `print as-value` against `print detail as-value` | the first returns a reduced property set (no `mtu`); the second returns all properties |
 | `monitor-traffic <if> once as-value` | JSON with `rx-bits-per-second` and `tx-bits-per-second` for live charts |
 | Safe Mode over an interactive SSH shell (mikrotik-mcp `SafeModeManager`) | enable 1.1 s, command 0.1 s, rollback 2.0 s |
+| `/import file-name=x.rsc verbose=yes dry-run` | prints each statement with `#line N`, reports a bad command name or parameter with line and column and runs nothing; values are not checked (an unknown interface passes) |
+| `/import file-name=x.rsc verbose=yes` inside Safe Mode | runs the statements, stops at the first error (`Script Error: ...` after the last `#line N`), and closing the session reverted the earlier statements |
+| A chained sentinel (`cmd; :put "x"`) after a failing command | the sentinel never prints, because RouterOS drops the rest of the line. SageBox sends the sentinel as a second line |
 
 ## Why SSH
 

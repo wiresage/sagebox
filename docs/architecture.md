@@ -114,7 +114,7 @@ The transport is SSH ([ADR 0004](adr/0004-routeros-transport.md)). Reasons in sh
 
 `print detail as-value` returns every property with native types (numbers, booleans, arrays); plain `print as-value` returns a reduced set. The option stops RouterOS from turning strings that look like numbers into floats. Verified on RouterOS 7.23.8 and 7.25. The connect probe checks that `:serialize` works and shows a clear message on a release that lacks it. A parser for `print terse` is a possible fallback, not part of the PoC.
 
-**Writes** never use this path. They go through the change engine (section 9) and the Safe Mode shell.
+**Writes** never use this path. They go through the change engine (section 9). An approved change is uploaded over SFTP as a `.rsc` file and run with `/import file-name=... verbose=yes` inside Safe Mode. `/import` prints every statement with its line number and stops at the first error with `Script Error: ...`, so a failure names the exact line, blocks and long commands need no typing into a console that echoes them, and the exact approved text is what runs. The same file with `dry-run` lets the router check command and parameter names before approval (it does not check values). Both need the `ftp` policy for the SFTP upload.
 
 **Sessions.** One persistent paramiko transport per router (keepalive, reconnect with backoff). Each query opens a short-lived channel, so a dashboard can poll every two seconds without paying a new login. Safe Mode and the terminal each own a dedicated interactive channel.
 
@@ -221,9 +221,9 @@ stateDiagram-v2
   RolledBack --> [*]
 ```
 
-- **Exact commands.** The approval card shows the commands as they will be sent, one per line, with the router title, the script check findings and a warning for commands that Safe Mode cannot protect (a reboot, a configuration reset, a backup restore, package changes). Those need a typed confirmation and run outside Safe Mode.
+- **Exact commands.** The approval card shows the commands as they will be sent, one per line, with the router title, the script check findings, the router's own dry-run answer and a warning for commands that Safe Mode cannot protect (a reboot, a configuration reset, a backup restore, package changes). Those need a typed confirmation and run outside Safe Mode.
 - **Bound to a hash.** Approval stores the SHA-256 of the exact command text. Apply refuses to run text with a different hash. Only the UI can approve; the API route for approval requires the local session token and a one-time nonce issued with the card, and no agent tool can call it.
-- **Safe Mode.** Apply opens an interactive shell, takes Safe Mode (Ctrl+X, as mikrotik-mcp's `SafeModeManager` does and as verified on the lab: enable 1.1 s, rollback 2.0 s), sends the commands one at a time and stops at the first refusal. The shell stays open while the user checks the result. Keep sends Ctrl+X again and commits. Revert closes the session and RouterOS rolls back. If SageBox crashes the connection drops and RouterOS rolls back on its own, so a crash is safe. A countdown (default 120 seconds, a setting) reverts automatically when nobody decides.
+- **Safe Mode.** Apply uploads the approved script, opens an interactive console on its own connection, takes Safe Mode (Ctrl+X, as mikrotik-mcp's `SafeModeManager` does; on the lab, enabling took 1.1 s and closing 2.0 s) and runs `/import`. It stops at the first error and reports the line. The console stays open while the user checks the result. Keep sends Ctrl+X again and commits. Revert closes the session and RouterOS rolls back. If SageBox crashes the connection drops and RouterOS rolls back on its own, so a crash is safe. A countdown (default 120 seconds, a setting) reverts automatically when nobody decides.
 - **History.** Every transition is a `change_events` row with a timestamp. The history view lists requests, the commands, who approved (the local user), the output and the final state.
 
 ## 10. Safety model
