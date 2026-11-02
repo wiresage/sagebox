@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 import time
 from collections.abc import Sequence
@@ -26,7 +27,13 @@ def serve(port: int, demo: bool, dev: bool) -> int:
     from sagebox.server import DEV_ORIGINS, start_server
     from sagebox.state import build_state
 
-    running = start_server(build_state(demo=demo), port=port, dev_origins=DEV_ORIGINS if dev else ())
+    # SAGEBOX_TOKEN fixes the token for tests and development. A real run generates a fresh one.
+    running = start_server(
+        build_state(demo=demo),
+        port=port,
+        token=os.environ.get("SAGEBOX_TOKEN") or None,
+        dev_origins=DEV_ORIGINS if dev else (),
+    )
     print(f"SageBox is running{' in demo mode' if demo else ''}. Open this address in a browser:\n\n  {running.url}\n")
     print("The address carries a one-time token for this run. Press Ctrl+C to stop.", flush=True)
     try:
