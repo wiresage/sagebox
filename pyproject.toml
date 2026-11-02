@@ -1,0 +1,108 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "sagebox"
+# Placeholder only: the real version is computed by GitVersion and written into this line by CI when a release is built.
+version = "0.0.0"
+description = "AI-native desktop manager for MikroTik RouterOS"
+readme = "README.md"
+requires-python = ">=3.11"
+license = {text = "MIT"}
+authors = [
+    {name = "WireSage", email = "sir.jeff.nasseri@gmail.com"}
+]
+keywords = ["mikrotik", "routeros", "winbox", "ai", "agent", "desktop"]
+classifiers = [
+    # Makes PyPI refuse an upload: this project ships installers through GitHub Releases only.
+    "Private :: Do Not Upload",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "License :: OSI Approved :: MIT License",
+    "Intended Audience :: System Administrators",
+    "Topic :: System :: Networking",
+]
+dependencies = [
+    "fastapi>=0.162",
+    "uvicorn>=0.54",
+    "websockets>=15",
+    "pydantic>=2.11",
+    "paramiko>=3.5.1",
+    "keyring>=25.6",
+    "platformdirs>=4.3",
+    "httpx>=0.28",
+    # The agent stack. A2UI is 0.x and changes fast, so it is pinned exactly (docs/adr/0003).
+    "github-copilot-sdk==1.0.28",
+    "mcp>=2.3,<3",
+    "mcp-server-mikrotik>=0.26.2",
+    "routeros-lsp>=0.2.3,<0.3",
+    "a2ui-core==0.5.0",
+    "a2ui-agent-sdk==0.10.0",
+    "ag-ui-protocol==1.0.0",
+]
+
+[project.optional-dependencies]
+# The desktop window. Left out of the default install so tests and `sagebox serve` do not need Qt.
+desktop = ["PySide6==6.12.0"]
+
+[project.urls]
+Repository = "https://github.com/wiresage/sagebox"
+Issues = "https://github.com/wiresage/sagebox/issues"
+
+[project.scripts]
+sagebox = "sagebox.__main__:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.0",
+    "pytest-asyncio>=1.3",
+    "ruff>=0.17",
+    "mypy>=2.4",
+    "pre-commit>=4.7",
+    "types-paramiko",
+]
+packaging = [
+    "pyinstaller==6.22.3",
+    "pillow>=11",
+]
+
+[tool.uv]
+required-version = ">=0.11"
+default-groups = ["dev"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/sagebox"]
+# Generated at build time and ignored by git: the built web UI and the bundled skills.
+artifacts = ["src/sagebox/web/**", "src/sagebox/knowledge/skills/**"]
+
+[tool.hatch.build.targets.sdist]
+include = ["/src", "/LICENSE", "/README.md", "/pyproject.toml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --strict-markers -p no:cacheprovider"
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+markers = [
+    "integration: needs the RouterOS lab or another external service (deselect with -m 'not integration')",
+    "slow: slow test (deselect with -m 'not slow')",
+]
+
+[tool.ruff]
+line-length = 130
+target-version = "py311"
+src = ["src", "tests"]
+extend-exclude = ["frontend", "packaging/out"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
+ignore = ["E501", "RUF012"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+files = ["src"]
+plugins = ["pydantic.mypy"]
