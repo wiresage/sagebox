@@ -26,6 +26,8 @@ class ProviderInfo:
     #: Where the user gets a key or token, shown next to the key field.
     help_url: str = ""
     key_label: str = "API key"
+    #: One or two plain sentences for the settings screen: what signing in means for this provider.
+    note: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -38,6 +40,7 @@ class ProviderInfo:
             "default_base_url": self.default_base_url,
             "help_url": self.help_url,
             "key_label": self.key_label,
+            "note": self.note,
         }
 
 

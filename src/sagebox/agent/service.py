@@ -38,6 +38,7 @@ def build_agent_service(state: AppState, *, runtime: AgentRuntime | None = None,
 
     if bridge is None and not state.demo:
         bridge = McpBridge(state)
+    demo_assistant = runtime is None and state.demo
     runtime = runtime or (ScriptedRuntime(echo_script) if state.demo else CopilotRuntime())
     config = AgentConfig(state.db, state.secrets)
 
@@ -63,6 +64,12 @@ def build_agent_service(state: AppState, *, runtime: AgentRuntime | None = None,
             return None
 
     chats = ChatService(
-        db=state.db, redactor=state.redactor, config=config, runtime=runtime, tools=tools, router_title=router_title
+        db=state.db,
+        redactor=state.redactor,
+        config=config,
+        runtime=runtime,
+        tools=tools,
+        router_title=router_title,
+        needs_provider=not demo_assistant,
     )
     return AgentService(config=config, chats=chats, runtime=runtime, bridge=bridge)

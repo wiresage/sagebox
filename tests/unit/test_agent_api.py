@@ -9,6 +9,8 @@ import pytest
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
+from sagebox.agent.runtime import ScriptedRuntime, echo_script
+from sagebox.agent.service import build_agent_service
 from sagebox.app import create_app
 from sagebox.security import COOKIE_NAME, TOKEN_HEADER
 from sagebox.state import AppState, build_state
@@ -20,7 +22,10 @@ WS_HEADERS = {"Host": f"127.0.0.1:{PORT}", TOKEN_HEADER: TOKEN}
 
 @pytest.fixture
 def state() -> AppState:
-    return build_state(demo=True)
+    state = build_state(demo=True)
+    # A runtime of its own keeps the provider checks on; the plain demo assistant needs no provider (see the last test).
+    state.agent = build_agent_service(state, runtime=ScriptedRuntime(echo_script))
+    return state
 
 
 @pytest.fixture
@@ -146,3 +151,13 @@ def test_the_chat_websocket_needs_the_token(client: TestClient) -> None:
     cookie = {"Host": WS_HEADERS["Host"], "Cookie": f"{COOKIE_NAME}={TOKEN}", "Origin": "https://evil.example"}
     with pytest.raises(WebSocketDisconnect), plain.websocket_connect(f"/ws/chat/{chat_id}", headers=cookie):
         pass  # the right cookie from a foreign page
+
+
+def test_the_demo_assistant_needs_no_provider() -> None:
+    app = create_app(build_state(demo=True), token=TOKEN, port=PORT)
+    client = TestClient(app, base_url=f"http://127.0.0.1:{PORT}", headers={TOKEN_HEADER: TOKEN})
+    chat_id = client.post("/api/chats", json={}).json()["id"]
+    with client.websocket_connect(f"/ws/chat/{chat_id}", headers=WS_HEADERS) as ws:
+        frames = conversation(ws, "hello")
+    assert frames[-1]["type"] == "RUN_FINISHED"
+    assert any(f["type"] == "TOOL_CALL_RESULT" and "demo-edge" in f["content"] for f in frames)

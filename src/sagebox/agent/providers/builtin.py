@@ -18,6 +18,10 @@ class CopilotProvider:
         suggested_models=("gpt-5", "claude-sonnet-4.5"),
         help_url="https://github.com/settings/personal-access-tokens/new",
         key_label="GitHub token (github_pat_...)",
+        note=(
+            "Signs in with your own GitHub token through the Copilot SDK. It needs a fine-grained token and a Copilot "
+            "subscription. SageBox never reads the token of the GitHub CLI or of an editor."
+        ),
     )
 
     def session_provider(self, settings: ProviderSettings, secret: str | None) -> SessionProvider:
@@ -41,6 +45,7 @@ class OpenAIProvider:
         suggested_models=("gpt-5", "gpt-5-mini", "gpt-4.1"),
         default_base_url="https://api.openai.com/v1",
         help_url="https://platform.openai.com/api-keys",
+        note="Uses an API key. Signing in with a ChatGPT account is not offered yet; docs/provider-auth.md says why.",
     )
 
     def session_provider(self, settings: ProviderSettings, secret: str | None) -> SessionProvider:
@@ -68,6 +73,7 @@ class AnthropicProvider:
         suggested_models=("claude-sonnet-5-5", "claude-opus-5-5", "claude-haiku-5-5"),
         default_base_url="https://api.anthropic.com",
         help_url="https://console.anthropic.com/settings/keys",
+        note="Uses an API key. Anthropic does not allow other apps to offer Claude.ai sign-in.",
     )
 
     def session_provider(self, settings: ProviderSettings, secret: str | None) -> SessionProvider:
@@ -91,6 +97,7 @@ class CompatibleProvider:
         default_base_url="http://localhost:11434/v1",
         help_url="https://github.com/ollama/ollama/blob/main/docs/openai.md",
         key_label="API key (optional)",
+        note="For Ollama, vLLM, LiteLLM and other servers that speak the OpenAI chat completions protocol. Your prompts go to that server.",
     )
 
     def session_provider(self, settings: ProviderSettings, secret: str | None) -> SessionProvider:

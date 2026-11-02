@@ -19,7 +19,7 @@ from ag_ui.core import BaseEvent
 from sagebox.agent.config import AgentConfig
 from sagebox.agent.events import AgentEvent, Custom, RunFailed, TextDelta, TextDone, ToolFinished, ToolStarted, WireEncoder
 from sagebox.agent.prompt import system_prompt
-from sagebox.agent.providers import ProviderNotReady, get_provider
+from sagebox.agent.providers import ProviderNotReady, SessionProvider, get_provider
 from sagebox.agent.runtime import AgentRuntime, RunRequest
 from sagebox.agent.tools.base import AgentTool, limit_text
 from sagebox.db import Database
@@ -62,6 +62,7 @@ class ChatService:
         runtime: AgentRuntime,
         tools: ToolSource,
         router_title: Callable[[str], str | None] = lambda _id: None,
+        needs_provider: bool = True,
     ) -> None:
         self._db = db
         self._redactor = redactor
@@ -69,6 +70,8 @@ class ChatService:
         self._runtime = runtime
         self._tools = tools
         self._router_title = router_title
+        #: False for the demo assistant, which runs no model and so needs no key.
+        self._needs_provider = needs_provider
         self._running: set[str] = set()
 
     # Stored chats ----------------------------------------------------------------------------------------------------
@@ -155,7 +158,7 @@ class ChatService:
         if secret:
             self._redactor.add(secret)
         try:
-            session_provider = provider.session_provider(chosen, secret)
+            session_provider = provider.session_provider(chosen, secret) if self._needs_provider else SessionProvider(model=None)
         except ProviderNotReady as exc:
             self._add_message(chat_id, "error", str(exc))
             yield RunFailed(str(exc), "provider_not_ready")
