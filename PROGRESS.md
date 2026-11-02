@@ -1,0 +1,89 @@
+# PROGRESS
+
+Last updated: 2026-11-02. This file lets work resume in a new session. Keep it current after every slice.
+
+## State
+
+**Phase 1 (research and plan) is done and waiting for the maintainer's OK.** Nothing is built yet. After the OK, work goes slice by slice (below); each slice ends with the tests green and the app run.
+
+## How to resume
+
+1. Read [docs/architecture.md](docs/architecture.md) and the five records in [docs/adr/](docs/adr/). [docs/provider-auth.md](docs/provider-auth.md) has the sign-in findings.
+2. Pick the first unchecked slice below.
+3. Local setup (Windows 11 development machine): Python 3.13, Node 22.14, Docker Desktop, `uv` (the installed 0.5.9 is old; CI pins 0.13.x, so run `uv self update` first), `gh` logged in as `jeff-nasseri`.
+4. Commit email: `git config user.email sir.jeff.nasseri@gmail.com` per repository. Conventional Commits, small commits, push to `master` (the maintainer asked for direct pushes during the PoC).
+5. Lab (RouterOS CHR in Docker, shared with mikrotik-mcp): start it with `docker compose -p routeros-docker -f B:\root\ops\mikrotik-mcp\mikroitk-mcp-repository\routeros-docker\docker-compose.yml -f B:\root\ops\mikrotik-mcp\health-check\lab-override.yml up -d`. RouterA is 7.25 (SSH 2222, REST 80, API 8728), RouterB is 7.23.8 (SSH 2223, REST 8081, API 8738). Credentials are in `B:\root\ops\mikrotik-mcp\inventory.yml`; never copy them into this repository.
+
+## Slices
+
+Each slice is a small series of commits. "Run" means the thing is started and looked at, not only tested.
+
+- [ ] **S0 Repository conventions.** `pyproject.toml` (hatchling, uv, extra `desktop`), ruff and mypy strict, pytest, pre-commit, `GitVersion.yml`, AGENTS.md, CLAUDE.md, CONTRIBUTING.md, SECURITY.md, issue and PR templates, Dependabot, CI skeleton. Done when CI is green on Linux, Windows and macOS for the empty package.
+- [ ] **S1 Storage and secrets.** SQLite and migrations, keychain wrapper with an in-memory test backend, router repository. Done when the unit tests pass.
+- [ ] **S2 RouterOS transport.** `RouterSession` (persistent SSH transport, host key pinning, JSON reads, version probe), dashboard data, error mapping, script check adapter. Integration tests against the lab. Done when a read of every dashboard value works on both lab routers and the unit tests use a fake executor.
+- [ ] **S3 Web server and UI shell.** FastAPI app with token, Host and Origin checks and CSP; React shell with router switcher, connection manager and dashboard; `sagebox serve`. Run in a browser.
+- [ ] **S4 Static views.** Interfaces, IP addresses, routes, firewall, DHCP leases, logs, generic read-only menu browser, terminal (xterm.js over SSH), settings, global search palette, MNDP neighbors (real packets captured from the lab become fixtures). Playwright smoke test.
+- [ ] **S5 Desktop shell.** PySide6 window, single-instance lock, `--self-test`. Run it on this machine and look at the window.
+- [ ] **S6 Agent.** Provider interface, Copilot SDK adapter in `mode="empty"`, keys in the keychain, redaction, tool plane (read-only mikrotik-mcp proxy, `list_routers`, `validate_routeros`, `read_skill_file`, bundled routeros-skills), chat UI and history, a mock OpenAI server for tests. First checks: a real provider call, and the runtime's network destinations during a BYOK chat. Done when a chat about a lab router works with the mock server and, when a key is available, with a live model.
+- [ ] **S7 Change engine.** Change requests, state machine, approval bound to the command hash, Safe Mode apply with keep, revert and the auto-revert timer, history view, `propose_change`. Tested against the lab (including a crash of the client mid-apply).
+- [ ] **S8 Generative UI.** Catalog, validation, `render_ui`, renderer, typed action registry, demo 1 (traffic chart) and demo 2 (add a VLAN, through approval).
+- [ ] **S9 Packaging and release.** PyInstaller spec, frozen `--self-test`, installers for the three systems, `release.yml`, pre-release tag `v0.1.0-alpha.1`, Windows installer installed silently from the CI artifact, app launched.
+- [ ] **S10 Documentation and report.** README, final AGENTS.md, `docs/packaging.md`, `docs/security.md`, known gaps, final report.
+
+## Definition of done, mapped
+
+| Requirement | Slice |
+|---|---|
+| Private repo `wiresage/sagebox` with all repository files and green CI on three systems | planning (repo), S0 and S9 |
+| Add a router, dashboard (identity, version, CPU, memory, uptime), browse interfaces, addresses, firewall rules, logs | S1 to S4 |
+| Pick a provider, store a key, chat with the agent about the connected router using the WireSage tools and skills | S6 |
+| At least two generative UI demos, one a configuration change through approval | S8 (with S7) |
+| A tagged pre-release produces installers for all three systems | S9 |
+| Launch SageBox on this machine | S5 and S9 |
+| Final report | S10 |
+
+## Pinned at decision time (2026-11-02)
+
+| Package | Version | Note |
+|---|---|---|
+| `github-copilot-sdk` | 1.0.28 | runtime v1.0.105 downloaded on first use |
+| `a2ui-core`, `a2ui-agent-sdk` | 0.5.0, 0.10.0 | A2UI spec v0.9.1 |
+| `@a2ui/react`, `@a2ui/web_core` | 0.15.0 | |
+| `ag-ui-protocol` | 1.0.0 | event models only |
+| `mcp` | 2.3.0 | client, and what mikrotik-mcp needs |
+| `mcp-server-mikrotik` | 0.26.2.0 | started read-only as a child process |
+| `routeros-lsp` | 0.2.3 | adapter in `routeros/lsp.py` |
+| `PySide6` | 6.12.0 | optional extra `desktop` |
+| `pyinstaller` | 6.22.3 | |
+| `paramiko` | 5.1.0 | mikrotik-mcp allows `>=3.5.1` |
+| `fastapi`, `uvicorn`, `starlette` | 0.162.0, 0.54.0, 1.10.0 | |
+| `keyring` | 25.7.0 | |
+| React, Vite, TypeScript | 19.3.1, 8.3.5, 7.0.2 | Node 22.12 or newer |
+| ruff, mypy, pytest, pre-commit | 0.17.3, 2.4.1, 9.2.0, 4.7.0 | |
+| `uv` | 0.13.6 | |
+
+Python 3.11 or newer (the Copilot SDK and Starlette 1.x require it). Test matrix: 3.11, 3.12 and 3.13 on Linux, 3.12 on Windows and macOS.
+
+## Findings from the research and spikes
+
+- **mikrotik-mcp** has no lint, type check or pre-commit configuration; routeros-lsp has ruff and mypy. SageBox follows routeros-lsp there and adds pre-commit. mikrotik-mcp's `AGENTS.md` says never push to `master`; this repository follows the maintainer's instruction for the PoC instead.
+- **mikrotik-mcp client:** SSH with one fresh connection per command, `AutoAddPolicy` (no host key check), text output, Safe Mode by an interactive shell. Its classes read global configuration at import time, so they are ported rather than imported. 96 of its 212 tools are annotated `READ`.
+- **routeros-skills:** 34 skills, 17 MB, 1,956 files. The `references/` pages are MikroTik documentation and not MIT (see its `NOTICE.md`). On Windows a plain `git clone` of it leaves a half checkout with the default settings; `git -c core.longpaths=true` and a `git reset --hard` fixed it.
+- **routeros-lsp:** pure Python, no dependencies. `routeros_lsp.analyze.analyze(text, scope=...)` returns findings with rule, severity and offsets. Its command database is from a 7.21.4 CHR.
+- **Transport spike (lab):** REST median 16 to 19 ms and no Safe Mode; SSH with `:serialize` gives typed JSON, `print detail as-value` is needed for all properties, Safe Mode works through the interactive shell. Details in [ADR 0004](docs/adr/0004-routeros-transport.md).
+- **Copilot SDK spike (mock server):** see [ADR 0002](docs/adr/0002-agent-runtime.md). `CopilotClient(env=...)` replaces the environment.
+- **MNDP:** layout taken from the Wireshark dissector (big-endian type and length, a four byte header). Not yet checked against real packets.
+- **GitHub:** the `wiresage` organization is on the Free plan, with no branch protection or secret scanning for private repositories and 2,000 Actions minutes a month.
+
+## Open questions for the maintainer
+
+None of these blocks the build.
+
+1. A GitHub OAuth App or GitHub App owned by the organization for "Sign in with GitHub" (Copilot). Until then: a pasted fine-grained token.
+2. A real provider key for live agent tests (never put it in the repository). Automated tests use a mock server.
+3. routeros-skills references: bundle them in installers or download on first run?
+4. Make the repository public later? It would lift the Actions minute limit and make "Sign in with ChatGPT" possible.
+
+## Known gaps
+
+To be filled as the build goes. Already known: no MAC-layer connections, no RoMON, no code signing or notarization, no auto-update, mikrotik-mcp still accepts any SSH host key, RouterOS releases without `:serialize` are not supported.
