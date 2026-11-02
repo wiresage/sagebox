@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import socket
+import sys
 import threading
 import time
 from collections.abc import Sequence
@@ -51,9 +52,17 @@ def start_server(
 ) -> RunningServer:
     """Listen on 127.0.0.1 (a free port when ``port`` is 0) and serve until ``stop``. Never binds another address."""
     sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-    sock.bind(("127.0.0.1", port))
-    sock.listen(128)
+    if sys.platform == "win32":
+        # SO_REUSEADDR on Windows lets a second process bind a port that is already listening and take its connections.
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+    else:
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)  # only rebinds a port in TIME_WAIT
+    try:
+        sock.bind(("127.0.0.1", port))
+        sock.listen(128)
+    except OSError:
+        sock.close()
+        raise
     actual = int(sock.getsockname()[1])
     token = token or new_token()
     app = create_app(state, token=token, port=actual, dev_origins=dev_origins)
