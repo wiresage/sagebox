@@ -1,0 +1,81 @@
+export type Router = {
+  id: string
+  title: string
+  host: string
+  port: number
+  username: string
+  tags: string[]
+  region: string | null
+  notes: string
+  host_key_fingerprint: string | null
+  has_password: boolean
+  connected?: boolean
+  created_at: string
+  updated_at: string
+}
+
+export type RouterInput = {
+  title: string
+  host: string
+  port: number
+  username: string
+  password?: string
+  tags: string[]
+  region: string | null
+  notes: string
+}
+
+export type RouterInfo = {
+  identity: string
+  version: string
+  board_name: string
+  architecture: string
+  uptime: string
+  cpu_load: number
+  cpu_count: number
+  total_memory: number
+  free_memory: number
+  memory_used_percent: number
+  total_disk: number
+  free_disk: number
+}
+
+export type SessionInfo = {
+  version: string
+  demo: boolean
+  keychain: boolean
+  platform: string
+}
+
+export type ColumnKind = 'text' | 'mono' | 'number' | 'bytes' | 'flag' | 'status' | 'list' | 'time'
+
+export type Column = { key: string; title: string; kind: ColumnKind }
+
+export type TableSpec = {
+  name: string
+  title: string
+  group: string
+  menu: string
+  description: string
+  columns: Column[]
+  limit: number
+  tail: boolean
+}
+
+export type Row = Record<string, unknown>
+
+export type TableData = {
+  spec: TableSpec
+  total: number
+  truncated: boolean
+  rows: Row[]
+  fetched_at: number
+}
+
+export type MenuData = {
+  path: string
+  total: number
+  truncated: boolean
+  columns: string[]
+  rows: Row[]
+}
