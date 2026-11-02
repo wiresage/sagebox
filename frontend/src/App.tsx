@@ -1,19 +1,24 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 
 import { ApiError } from './api/client'
-import { useRouters, useSession, useTableSpecs } from './api/hooks'
+import { useRouters, useSession, useSettings, useTableSpecs } from './api/hooks'
 import type { Router, TableSpec } from './api/types'
 import { Icon, type IconName } from './components/Icon'
 import { RouterGate } from './components/RouterGate'
+import { SearchPalette } from './components/SearchPalette'
 import { href, routerIdOf, type Route } from './lib/route'
 import { useRoute } from './lib/useRoute'
 import { ComingSoon } from './views/ComingSoon'
 import { DashboardView } from './views/DashboardView'
 import { MenuView } from './views/MenuView'
 import { RoutersView } from './views/RoutersView'
+import { SettingsView } from './views/SettingsView'
 import { TableView } from './views/TableView'
 
 const REMEMBERED = 'sagebox.router'
+
+// xterm.js is large and only the terminal needs it.
+const TerminalView = lazy(() => import('./views/TerminalView').then((module) => ({ default: module.TerminalView })))
 
 const GROUP_ICONS: Record<string, IconName> = { Interfaces: 'network', IP: 'network', Firewall: 'shield', System: 'clock' }
 
@@ -80,7 +85,7 @@ function Sidebar({ route, routers, selected, specs }: { route: Route; routers: R
 function Content({ route, routers }: { route: Route; routers: Router[] }) {
   if (route.kind === 'routers') return <RoutersView />
   if (route.kind === 'changes') return <ComingSoon title="Changes">Proposed changes, approvals and history appear here.</ComingSoon>
-  if (route.kind === 'settings') return <ComingSoon title="Settings" />
+  if (route.kind === 'settings') return <SettingsView />
 
   const router = routers.find((r) => r.id === route.routerId)
   if (!router) {
@@ -98,7 +103,11 @@ function Content({ route, routers }: { route: Route; routers: Router[] }) {
       {route.kind === 'dashboard' ? <DashboardView router={router} /> : null}
       {route.kind === 'table' ? <TableView router={router} name={route.name} /> : null}
       {route.kind === 'menu' ? <MenuView router={router} path={route.path} /> : null}
-      {route.kind === 'terminal' ? <ComingSoon title="Terminal">The terminal arrives with the next slice.</ComingSoon> : null}
+      {route.kind === 'terminal' ? (
+        <Suspense fallback={<p className="muted">Loading the terminal...</p>}>
+          <TerminalView router={router} />
+        </Suspense>
+      ) : null}
     </RouterGate>
   )
 }
@@ -108,6 +117,8 @@ export default function App() {
   const session = useSession()
   const routers = useRouters()
   const specs = useTableSpecs()
+  const settings = useSettings()
+  const [searching, setSearching] = useState(false)
   const [remembered] = useState(() => {
     try {
       return window.localStorage.getItem(REMEMBERED)
@@ -130,6 +141,23 @@ export default function App() {
     }
   }, [routeRouterId])
 
+  const theme = settings.data?.theme ?? 'system'
+  useEffect(() => {
+    if (theme === 'system') delete document.documentElement.dataset.theme
+    else document.documentElement.dataset.theme = theme
+  }, [theme])
+
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        setSearching(true)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
   if (routers.isError && routers.error instanceof ApiError && routers.error.status === 401) {
     return (
       <main className="blocked">
@@ -145,12 +173,16 @@ export default function App() {
       <header className="topbar">
         <span className="muted">{selected && routeRouterId ? selected.title : 'All routers'}</span>
         <span className="spacer" />
+        <button type="button" className="search-button" onClick={() => setSearching(true)} aria-label="Search">
+          <Icon name="search" size={15} /> Search <kbd>Ctrl K</kbd>
+        </button>
         {session.data?.demo ? <span className="badge">demo mode: fake routers</span> : null}
         {session.data && !session.data.keychain ? <span className="badge bad">no OS keychain: passwords cannot be saved</span> : null}
       </header>
       <main className="content">
         <Content route={route} routers={routerList} />
       </main>
+      {searching ? <SearchPalette routerId={routeRouterId ?? selected?.id ?? null} onClose={() => setSearching(false)} /> : null}
     </div>
   )
 }

@@ -30,7 +30,7 @@ export function MenuView({ router, path }: { router: Router; path: string }) {
 
   function submit(event: FormEvent) {
     event.preventDefault()
-    window.location.hash = href.menu(router.id, draft.trim()).slice(1)
+    window.location.assign(href.menu(router.id, draft.trim()))
   }
 
   const columns: Column[] = (menu.data?.columns ?? []).filter((c) => c !== '.id').map((key) => ({ key, title: key, kind: 'text' }))

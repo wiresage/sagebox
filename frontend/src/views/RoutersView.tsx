@@ -4,6 +4,7 @@ import { describeError } from '../api/client'
 import { useDeleteRouter, useRouters, useSaveRouter } from '../api/hooks'
 import type { Router, RouterInput } from '../api/types'
 import { Dialog } from '../components/Dialog'
+import { DiscoverDialog } from '../components/DiscoverDialog'
 import { Icon } from '../components/Icon'
 import { useToast } from '../components/toast-context'
 import { href } from '../lib/route'
@@ -12,8 +13,8 @@ type Draft = { title: string; host: string; port: string; username: string; pass
 
 const EMPTY: Draft = { title: '', host: '', port: '22', username: 'admin', password: '', tags: '', region: '', notes: '' }
 
-function draftOf(router: Router | null): Draft {
-  if (!router) return EMPTY
+function draftOf(router: Router | null, prefill: Partial<Draft>): Draft {
+  if (!router) return { ...EMPTY, ...prefill }
   return {
     title: router.title,
     host: router.host,
@@ -26,8 +27,8 @@ function draftOf(router: Router | null): Draft {
   }
 }
 
-function RouterForm({ router, onDone }: { router: Router | null; onDone: () => void }) {
-  const [draft, setDraft] = useState<Draft>(() => draftOf(router))
+function RouterForm({ router, prefill, onDone }: { router: Router | null; prefill: Partial<Draft>; onDone: () => void }) {
+  const [draft, setDraft] = useState<Draft>(() => draftOf(router, prefill))
   const save = useSaveRouter()
   const toast = useToast()
   const set = (key: keyof Draft) => (event: { target: { value: string } }) => setDraft((d) => ({ ...d, [key]: event.target.value }))
@@ -117,11 +118,13 @@ function RouterForm({ router, onDone }: { router: Router | null; onDone: () => v
   )
 }
 
-export function RoutersView({ onDiscover }: { onDiscover?: () => void }) {
+export function RoutersView() {
   const routers = useRouters()
   const remove = useDeleteRouter()
   const toast = useToast()
   const [editing, setEditing] = useState<Router | null | 'new'>(null)
+  const [discovering, setDiscovering] = useState(false)
+  const [prefill, setPrefill] = useState<Partial<Draft>>({})
 
   return (
     <section className="page">
@@ -131,12 +134,17 @@ export function RoutersView({ onDiscover }: { onDiscover?: () => void }) {
           <p className="muted">Saved routers. Passwords live in the OS keychain, never in the database.</p>
         </div>
         <div className="actions">
-          {onDiscover ? (
-            <button type="button" onClick={onDiscover}>
-              <Icon name="radar" /> Discover
-            </button>
-          ) : null}
-          <button type="button" className="primary" onClick={() => setEditing('new')}>
+          <button type="button" onClick={() => setDiscovering(true)}>
+            <Icon name="radar" /> Discover
+          </button>
+          <button
+            type="button"
+            className="primary"
+            onClick={() => {
+              setPrefill({})
+              setEditing('new')
+            }}
+          >
             <Icon name="plus" /> Add router
           </button>
         </div>
@@ -198,7 +206,17 @@ export function RoutersView({ onDiscover }: { onDiscover?: () => void }) {
         ))}
       </ul>
 
-      {editing ? <RouterForm router={editing === 'new' ? null : editing} onDone={() => setEditing(null)} /> : null}
+      {discovering ? (
+        <DiscoverDialog
+          onClose={() => setDiscovering(false)}
+          onPick={(neighbor) => {
+            setPrefill({ title: neighbor.identity || neighbor.address, host: neighbor.address })
+            setDiscovering(false)
+            setEditing('new')
+          }}
+        />
+      ) : null}
+      {editing ? <RouterForm router={editing === 'new' ? null : editing} prefill={prefill} onDone={() => setEditing(null)} /> : null}
     </section>
   )
 }

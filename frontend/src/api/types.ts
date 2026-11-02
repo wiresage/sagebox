@@ -79,3 +79,25 @@ export type MenuData = {
   columns: string[]
   rows: Row[]
 }
+
+export type Settings = { theme: 'system' | 'light' | 'dark'; safe_mode_seconds: number; strict_script_check: boolean }
+
+export type Neighbor = {
+  mac: string
+  identity: string
+  version: string
+  platform: string
+  board: string
+  address: string
+  interface: string
+  uptime_seconds: number | null
+}
+
+export type NeighborsResponse = { listening: boolean; error: string | null; neighbors: Neighbor[] }
+
+export type Hit = {
+  kind: 'view' | 'menu' | 'command' | 'parameter' | 'row'
+  title: string
+  subtitle: string
+  target: { type: string; name?: string; path?: string }
+}

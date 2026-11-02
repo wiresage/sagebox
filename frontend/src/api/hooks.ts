@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { history } from '../lib/history'
 import { api } from './client'
-import type { MenuData, Router, RouterInfo, RouterInput, SessionInfo, TableData, TableSpec } from './types'
+import type { MenuData, NeighborsResponse, Router, RouterInfo, RouterInput, SessionInfo, Settings, TableData, TableSpec } from './types'
 
 export const keys = {
   session: ['session'] as const,
@@ -97,4 +97,12 @@ export function useMenu(routerId: string, path: string) {
     queryFn: () => api.get<MenuData>(`/api/routers/${routerId}/menu?path=${encodeURIComponent(path)}`),
     retry: false,
   })
+}
+
+export function useSettings() {
+  return useQuery({ queryKey: ['settings'], queryFn: () => api.get<Settings>('/api/settings'), staleTime: Infinity, retry: false })
+}
+
+export function useNeighbors() {
+  return useQuery({ queryKey: ['neighbors'], queryFn: () => api.get<NeighborsResponse>('/api/neighbors'), refetchInterval: 3000, retry: false })
 }
