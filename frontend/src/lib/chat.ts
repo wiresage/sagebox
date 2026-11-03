@@ -11,6 +11,7 @@ export type ChatItem =
   | { kind: 'assistant'; id: string; text: string }
   | ToolItem
   | { kind: 'error'; id: string; text: string }
+  | { kind: 'change'; id: string; changeId: string }
 
 export type ChatState = { items: ChatItem[]; running: boolean; status: string | null }
 
@@ -76,10 +77,16 @@ function applyEvent(state: ChatState, event: WireEvent): ChatState {
         ),
       }
     }
-    case 'CUSTOM':
-      return event.name === 'sagebox.status'
-        ? { ...state, status: text((event.value as { text?: unknown } | null)?.text) || null }
-        : state
+    case 'CUSTOM': {
+      const value = (event.value ?? {}) as { text?: unknown; change_id?: unknown }
+      if (event.name === 'sagebox.status') return { ...state, status: text(value.text) || null }
+      if (event.name === 'sagebox.change' && text(value.change_id)) {
+        const changeId = text(value.change_id)
+        if (state.items.some((item) => item.kind === 'change' && item.changeId === changeId)) return state
+        return { ...state, status: null, items: [...state.items, { kind: 'change', id: `c-${changeId}`, changeId }] }
+      }
+      return state
+    }
     default:
       return state
   }
@@ -103,6 +110,8 @@ export function itemsFromStored(messages: StoredMessage[]): ChatItem[] {
     if (message.role === 'user') items.push({ kind: 'user', id, text: message.content })
     else if (message.role === 'assistant') items.push({ kind: 'assistant', id, text: message.content })
     else if (message.role === 'error') items.push({ kind: 'error', id, text: message.content })
+    else if (message.role === 'sagebox.change' && typeof message.payload?.change_id === 'string')
+      items.push({ kind: 'change', id, changeId: message.payload.change_id })
     else if (message.role === 'tool') {
       const payload = message.payload ?? {}
       items.push({

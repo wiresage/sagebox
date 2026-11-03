@@ -1,15 +1,16 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 
 import { ApiError } from './api/client'
-import { useRouters, useSession, useSettings, useTableSpecs } from './api/hooks'
+import { useChanges, useRouters, useSession, useSettings, useTableSpecs } from './api/hooks'
 import type { Router, TableSpec } from './api/types'
 import { ChatPanel } from './components/ChatPanel'
 import { Icon, type IconName } from './components/Icon'
 import { RouterGate } from './components/RouterGate'
 import { SearchPalette } from './components/SearchPalette'
 import { href, routerIdOf, type Route } from './lib/route'
+import { needsDecision } from './lib/changes'
 import { useRoute } from './lib/useRoute'
-import { ComingSoon } from './views/ComingSoon'
+import { ChangesView } from './views/ChangesView'
 import { DashboardView } from './views/DashboardView'
 import { MenuView } from './views/MenuView'
 import { RoutersView } from './views/RoutersView'
@@ -46,7 +47,19 @@ function groupSpecs(specs: TableSpec[]): [string, TableSpec[]][] {
   return [...groups.entries()]
 }
 
-function Sidebar({ route, routers, selected, specs }: { route: Route; routers: Router[]; selected: Router | null; specs: TableSpec[] }) {
+function Sidebar({
+  route,
+  routers,
+  selected,
+  specs,
+  waiting,
+}: {
+  route: Route
+  routers: Router[]
+  selected: Router | null
+  specs: TableSpec[]
+  waiting: number
+}) {
   const active = (kind: Route['kind'], name?: string) =>
     route.kind === kind && (name === undefined || (route.kind === 'table' && route.name === name)) ? 'active' : undefined
   return (
@@ -92,6 +105,11 @@ function Sidebar({ route, routers, selected, specs }: { route: Route; routers: R
       <div className="nav-spacer" />
       <a className={active('changes')} href={href.changes()}>
         <Icon name="history" /> Changes
+        {waiting > 0 ? (
+          <span className="count" title="Changes waiting for your decision">
+            {waiting}
+          </span>
+        ) : null}
       </a>
       <a className={active('settings')} href={href.settings()}>
         <Icon name="settings" /> Settings
@@ -102,7 +120,7 @@ function Sidebar({ route, routers, selected, specs }: { route: Route; routers: R
 
 function Content({ route, routers }: { route: Route; routers: Router[] }) {
   if (route.kind === 'routers') return <RoutersView />
-  if (route.kind === 'changes') return <ComingSoon title="Changes">Proposed changes, approvals and history appear here.</ComingSoon>
+  if (route.kind === 'changes') return <ChangesView />
   if (route.kind === 'settings') return <SettingsView />
 
   const router = routers.find((r) => r.id === route.routerId)
@@ -136,6 +154,7 @@ export default function App() {
   const routers = useRouters()
   const specs = useTableSpecs()
   const settings = useSettings()
+  const changes = useChanges()
   const [searching, setSearching] = useState(false)
   const [chatOpen, setChatOpen] = useState(() => readFlag(CHAT_OPEN))
   const [remembered] = useState(() => {
@@ -204,7 +223,13 @@ export default function App() {
 
   return (
     <div className={chatOpen ? 'app with-chat' : 'app'}>
-      <Sidebar route={route} routers={routerList} selected={selected} specs={specs.data ?? []} />
+      <Sidebar
+        route={route}
+        routers={routerList}
+        selected={selected}
+        specs={specs.data ?? []}
+        waiting={(changes.data ?? []).filter(needsDecision).length}
+      />
       <header className="topbar">
         <span className="muted">{selected && routeRouterId ? selected.title : 'All routers'}</span>
         <span className="spacer" />

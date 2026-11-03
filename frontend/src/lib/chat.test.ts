@@ -77,3 +77,26 @@ describe('itemsFromStored', () => {
     expect(items[2]).toMatchObject({ state: 'failed' })
   })
 })
+
+describe('change cards in a chat', () => {
+  it('adds one card per proposed change, once', () => {
+    const state = run(
+      event({ type: 'CUSTOM', name: 'sagebox.change', value: { change_id: 'c1' } }),
+      event({ type: 'CUSTOM', name: 'sagebox.change', value: { change_id: 'c1' } }),
+      event({ type: 'CUSTOM', name: 'sagebox.change', value: { change_id: 'c2' } }),
+    )
+    expect(state.items).toEqual([
+      { kind: 'change', id: 'c-c1', changeId: 'c1' },
+      { kind: 'change', id: 'c-c2', changeId: 'c2' },
+    ])
+  })
+
+  it('ignores a change event without an id and restores cards from the stored chat', () => {
+    expect(run(event({ type: 'CUSTOM', name: 'sagebox.change', value: {} })).items).toEqual([])
+    const items = itemsFromStored([
+      { id: 7, role: 'sagebox.change', content: '', tool_name: null, payload: { change_id: 'c9' }, created_at: '' },
+      { id: 8, role: 'sagebox.change', content: '', tool_name: null, payload: null, created_at: '' },
+    ])
+    expect(items).toEqual([{ kind: 'change', id: 's-7', changeId: 'c9' }])
+  })
+})

@@ -6,6 +6,7 @@ import { agentKeys, useChat, useChats, useDeleteChat, useProviders, useSession }
 import type { ChatSummary } from '../api/types'
 import { chatReducer, initialChatState, itemsFromStored, toolTitle, type ChatItem, type ToolItem } from '../lib/chat'
 import { href } from '../lib/route'
+import { ApprovalCard } from './ApprovalCard'
 import { Dialog } from './Dialog'
 import { Icon } from './Icon'
 import { Markdown } from './Markdown'
@@ -72,6 +73,8 @@ function ItemView({ item }: { item: ChatItem }) {
       ) : null
     case 'tool':
       return <ToolView item={item} />
+    case 'change':
+      return <ApprovalCard changeId={item.changeId} />
     case 'error':
       return (
         <div className="msg error" role="alert">

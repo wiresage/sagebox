@@ -3,6 +3,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { history } from '../lib/history'
 import { api } from './client'
 import type {
+  Change,
+  ChangeCardData,
   ChatDetail,
   ChatSummary,
   MenuData,
@@ -197,5 +199,53 @@ export function useDeleteChat() {
   return useMutation({
     mutationFn: (id: string) => api.del(`/api/chats/${id}`),
     onSuccess: () => void client.invalidateQueries({ queryKey: agentKeys.chats }),
+  })
+}
+
+// changes ---------------------------------------------------------------------------------------------------------------
+
+export const changeKeys = {
+  list: ['changes'] as const,
+  one: (id: string) => ['change', id] as const,
+  card: (id: string) => ['change-card', id] as const,
+}
+
+/** States in which the router may still hold uncommitted work, so the card keeps polling. */
+const LIVE = ['approved', 'applying', 'applied']
+
+export function useChanges() {
+  return useQuery({ queryKey: changeKeys.list, queryFn: () => api.get<Change[]>('/api/changes'), refetchInterval: 4000, retry: false })
+}
+
+export function useChange(id: string) {
+  return useQuery({
+    queryKey: changeKeys.one(id),
+    queryFn: () => api.get<Change>(`/api/changes/${id}`),
+    refetchInterval: (query) => (LIVE.includes(query.state.data?.status ?? '') ? 1000 : false),
+    retry: false,
+  })
+}
+
+/** The change with the one-time nonce that approval needs. Fetched once per card; a newer card replaces the nonce. */
+export function useChangeCard(id: string, enabled: boolean) {
+  return useQuery({
+    queryKey: changeKeys.card(id),
+    queryFn: () => api.post<ChangeCardData>(`/api/changes/${id}/card`),
+    enabled,
+    staleTime: Infinity,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+    retry: false,
+  })
+}
+
+export function useChangeAction(id: string, action: 'approve' | 'reject' | 'keep' | 'revert') {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (body?: { nonce: string; sha256: string; confirmation?: string }) => api.post<Change>(`/api/changes/${id}/${action}`, body),
+    onSuccess: (change) => {
+      client.setQueryData(changeKeys.one(id), change)
+      void client.invalidateQueries({ queryKey: changeKeys.list })
+    },
   })
 }

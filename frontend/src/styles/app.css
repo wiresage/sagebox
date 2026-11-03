@@ -1067,3 +1067,187 @@ kbd {
 .assistant-settings .form {
   margin-top: 12px;
 }
+
+/* changes and the approval card */
+.sidebar a .count {
+  margin-left: auto;
+  min-width: 18px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--warn);
+  color: #11171e;
+  font-size: 11px;
+  font-weight: 650;
+  text-align: center;
+}
+
+.status-chip {
+  display: inline-block;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--chip);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.status-chip.wait {
+  background: color-mix(in srgb, var(--warn) 20%, transparent);
+  color: var(--warn);
+}
+
+.status-chip.good {
+  background: color-mix(in srgb, var(--good) 20%, transparent);
+  color: var(--good);
+}
+
+.status-chip.bad {
+  background: color-mix(in srgb, var(--bad) 18%, transparent);
+  color: var(--bad);
+}
+
+.approval {
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--muted);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  background: var(--panel);
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.approval.status-wait {
+  border-left-color: var(--warn);
+}
+
+.approval.status-good {
+  border-left-color: var(--good);
+}
+
+.approval.status-bad {
+  border-left-color: var(--bad);
+}
+
+.approval header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.approval h3 {
+  font-size: 14.5px;
+}
+
+.approval p {
+  margin: 0;
+}
+
+.commands {
+  margin: 0;
+  padding: 8px 10px;
+  background: var(--chip);
+  border-radius: 6px;
+  overflow-x: auto;
+  font: 12.5px/1.5 var(--mono);
+  white-space: pre;
+}
+
+.command-line {
+  display: block;
+}
+
+.line-number {
+  display: inline-block;
+  width: 2ch;
+  margin-right: 1.5ch;
+  color: var(--muted);
+  text-align: right;
+  user-select: none;
+}
+
+.checks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.checks li::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.checks li.good::before {
+  background: var(--good);
+}
+
+.checks li.warn::before {
+  background: var(--warn);
+}
+
+.checks li.bad::before {
+  background: var(--bad);
+}
+
+.hash {
+  font-size: 12px;
+}
+
+.confirm {
+  display: grid;
+  gap: 4px;
+}
+
+.approval-log summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+
+.approval-log ol {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+
+.approval-log pre {
+  margin: 6px 0 0;
+  max-height: 200px;
+  overflow: auto;
+  font: 12px/1.4 var(--mono);
+  white-space: pre-wrap;
+}
+
+.change-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+  max-width: 900px;
+}
+
+.change-list > li > details {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+.change-list > li > details > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  cursor: pointer;
+}
+
+.change-list > li > details > .approval {
+  margin: 0 12px 12px;
+}

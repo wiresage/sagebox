@@ -136,3 +136,39 @@ export type StoredMessage = {
 }
 
 export type ChatDetail = ChatSummary & { messages: StoredMessage[] }
+
+export type ScriptFinding = { rule: string; message: string; severity: string; line: number; column: number }
+
+export type ChangeFindings = {
+  script: ScriptFinding[]
+  router: { ok: boolean; available: boolean; message: string; problems: { message: string; line: number | null; column: number | null }[] } | null
+  refused: { line: number; command: string; reason: string }[]
+  unresolved: number[]
+}
+
+export type ChangeStatus = 'invalid' | 'pending' | 'rejected' | 'approved' | 'applying' | 'applied' | 'committed' | 'rolled_back' | 'failed'
+
+export type ChangeEvent = { at: string; kind: string; detail: string }
+
+export type Change = {
+  id: string
+  router_id: string
+  router_title: string
+  session_id: string | null
+  title: string
+  summary: string
+  commands: string
+  commands_sha256: string
+  findings: ChangeFindings
+  needs_confirmation: boolean
+  source: string
+  status: ChangeStatus
+  safe_mode: boolean
+  output: string
+  created_at: string
+  updated_at: string
+  events: ChangeEvent[]
+  seconds_left: number | null
+}
+
+export type ChangeCardData = Change & { nonce: string | null }
