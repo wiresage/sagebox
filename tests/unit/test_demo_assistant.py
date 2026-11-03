@@ -60,3 +60,18 @@ async def test_a_status_request_reads_the_router_and_anything_else_gets_the_intr
 def test_the_router_in_view_comes_from_the_context_line() -> None:
     assert router_in_view('[SageBox context: the person has the router "lab-1" open.]\n\nhi') == "lab-1"
     assert router_in_view("no context") == "demo-edge"
+
+
+async def test_a_traffic_request_shows_a_chart_and_a_form_request_shows_a_form() -> None:
+    state = build_state(demo=True)
+    chart = await ask(state, "Show me a chart of the traffic")
+    view = next(f for f in chart if f["type"] == "CUSTOM")
+    assert view["name"] == "sagebox.ui"
+    components = view["value"]["messages"][1]["updateComponents"]["components"]
+    assert [c["component"] for c in components].count("LineChart") == 2
+
+    form = await ask(state, "I want a form to add a VLAN")
+    surface = next(f for f in form if f["type"] == "CUSTOM")["value"]
+    kinds = [c["component"] for c in surface["messages"][1]["updateComponents"]["components"]]
+    assert {"TextField", "SelectField", "Button"} <= set(kinds)
+    assert surface["messages"][2]["updateDataModel"]["value"]["form"]["vid"] == "30"

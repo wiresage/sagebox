@@ -37,6 +37,7 @@ def build_agent_service(state: AppState, *, runtime: AgentRuntime | None = None,
     """The demo mode gets the scripted runtime (no model, no network) and no router tool process."""
     from sagebox.agent.tools import native_tools
     from sagebox.agent.tools.changes import change_tools
+    from sagebox.agent.tools.ui import ui_tools
 
     if bridge is None and not state.demo:
         bridge = McpBridge(state)
@@ -45,7 +46,7 @@ def build_agent_service(state: AppState, *, runtime: AgentRuntime | None = None,
     config = AgentConfig(state.db, state.secrets)
 
     async def tools(chat_id: str) -> ToolBox:
-        native = native_tools(state)
+        native = [*native_tools(state), *ui_tools()]
         if state.changes is not None:
             native = [*native, *change_tools(state.changes, chat_id)]
         warnings: list[str] = []
