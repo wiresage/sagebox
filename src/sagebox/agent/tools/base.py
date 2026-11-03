@@ -16,11 +16,27 @@ MAX_RESULT_CHARS = 30_000
 
 
 @dataclass(frozen=True)
+class ToolOutput:
+    """What a tool gives back: text for the model and, optionally, an event for the person's screen as ``(name, payload)``.
+
+    The payload never goes to the model. A view or an approval card is large and is for the person; the model gets a line of
+    text about it.
+    """
+
+    text: str
+    surface: tuple[str, dict[str, Any]] | None = None
+
+
+def as_text(result: str | ToolOutput) -> str:
+    return result.text if isinstance(result, ToolOutput) else result
+
+
+@dataclass(frozen=True)
 class AgentTool:
     name: str
     description: str
     parameters: dict[str, Any]
-    handler: Callable[[dict[str, Any]], Awaitable[str]]
+    handler: Callable[[dict[str, Any]], Awaitable[str | ToolOutput]]
     #: "auto" lets the runtime load the tool on demand (good for the many router tools); "never" keeps it always loaded.
     defer: Literal["auto", "never"] = "never"
     read_only: bool = True

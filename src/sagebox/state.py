@@ -19,6 +19,7 @@ from sagebox.settings import SettingsStore
 
 if TYPE_CHECKING:
     from sagebox.agent.service import AgentService
+    from sagebox.changes.service import ChangeService
 
 
 @dataclass
@@ -34,6 +35,7 @@ class AppState:
     demo: bool = False
     #: Set by ``build_state``; typed optional because it needs the finished state to be built.
     agent: AgentService | None = None
+    changes: ChangeService | None = None
     _schema_index: SchemaIndex | None = None
 
     def schema_index(self) -> SchemaIndex:
@@ -48,6 +50,8 @@ class AppState:
             await self.agent.aclose()
 
     def close(self) -> None:
+        if self.changes is not None:
+            self.changes.close()  # reverts what Safe Mode still holds, before the sessions go
         self.connections.close_all()
         stop = getattr(self.discovery, "stop", None)
         if callable(stop):
@@ -77,7 +81,9 @@ def build_state(*, demo: bool = False, factory: Factory | None = None, database:
         demo=demo,
     )
     from sagebox.agent.service import build_agent_service
+    from sagebox.changes.service import ChangeService
 
+    state.changes = ChangeService(db=db, inventory=inventory, connections=connections, settings=state.settings, redactor=redactor)
     state.agent = build_agent_service(state)
     if demo and not inventory.list():
         for title, host, region, tags in (

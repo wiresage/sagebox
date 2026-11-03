@@ -25,7 +25,7 @@ from sagebox.agent.events import AgentEvent, Custom, RunFailed, TextDelta, TextD
 from sagebox.agent.prompt import IDENTITY, TONE
 from sagebox.agent.providers.base import SessionProvider
 from sagebox.agent.skills import skills_dir
-from sagebox.agent.tools.base import AgentTool
+from sagebox.agent.tools.base import AgentTool, as_text
 
 log = logging.getLogger(__name__)
 
@@ -240,7 +240,7 @@ def sdk_tool(tool: AgentTool) -> Any:
 
     async def handler(invocation: ToolInvocation) -> ToolResult:
         try:
-            text = await tool.handler(dict(invocation.arguments or {}))
+            text = as_text(await tool.handler(dict(invocation.arguments or {})))
         except Exception as exc:
             log.exception("tool %s crashed", tool.name)
             text = f"Error: {tool.name} failed unexpectedly ({type(exc).__name__})."
@@ -376,7 +376,7 @@ class ScriptedRuntime:
                 call_id = f"c{len(self.requests)}-{index}"
                 yield ToolStarted(call_id, step.tool, step.arguments)
                 tool = tools.get(step.tool)
-                result = await tool.handler(step.arguments) if tool else f"Error: no tool named {step.tool}."
+                result = as_text(await tool.handler(step.arguments)) if tool else f"Error: no tool named {step.tool}."
                 yield ToolFinished(call_id, step.tool, not result.startswith("Error: "), result)
             else:
                 yield RunFailed(step.message)

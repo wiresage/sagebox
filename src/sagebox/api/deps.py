@@ -8,6 +8,7 @@ from fastapi import Depends, FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from sagebox.agent.chat import ChatBusy, ChatNotFound
+from sagebox.changes import ChangeError, ChangeNotFound
 from sagebox.inventory import DuplicateTitle, RouterNotFound
 from sagebox.routeros.errors import (
     AuthenticationFailed,
@@ -43,6 +44,15 @@ def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(DuplicateTitle)
     async def _duplicate(_: Request, exc: DuplicateTitle) -> JSONResponse:
         return problem(409, "duplicate_title", str(exc))
+
+    @app.exception_handler(ChangeNotFound)
+    async def _change_not_found(_: Request, exc: ChangeNotFound) -> JSONResponse:
+        return problem(404, "change_not_found", str(exc))
+
+    @app.exception_handler(ChangeError)
+    async def _change_error(_: Request, exc: ChangeError) -> JSONResponse:
+        status = 400 if exc.code == "confirmation_required" else 409
+        return problem(status, exc.code, exc.message)
 
     @app.exception_handler(ChatNotFound)
     async def _chat_not_found(_: Request, exc: ChatNotFound) -> JSONResponse:

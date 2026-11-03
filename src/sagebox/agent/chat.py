@@ -12,7 +12,6 @@ import logging
 import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
 from typing import Any
 
 from ag_ui.core import BaseEvent
@@ -22,8 +21,9 @@ from sagebox.agent.events import AgentEvent, Custom, RunFailed, TextDelta, TextD
 from sagebox.agent.prompt import system_prompt
 from sagebox.agent.providers import ProviderNotReady, SessionProvider, get_provider
 from sagebox.agent.runtime import AgentRuntime, RunRequest
-from sagebox.agent.tools.base import AgentTool, limit_text
+from sagebox.agent.tools.base import AgentTool, ToolOutput, limit_text
 from sagebox.db import Database
+from sagebox.db.database import utcnow_precise
 from sagebox.secrets.redaction import Redactor
 
 log = logging.getLogger(__name__)
@@ -32,11 +32,6 @@ log = logging.getLogger(__name__)
 _STORED_RESULT_CHARS = 4_000
 _TITLE_CHARS = 60
 _MAX_PROMPT_CHARS = 20_000
-
-
-def _now() -> str:
-    """Microseconds, so two chats touched within a second still sort in the order they were touched."""
-    return datetime.now(UTC).isoformat(timespec="microseconds")
 
 
 class ChatNotFound(LookupError):
@@ -54,7 +49,8 @@ class ToolBox:
     warnings: list[str] = field(default_factory=list)
 
 
-ToolSource = Callable[[], Awaitable[ToolBox]]
+#: Builds the tools for one chat (some need to know which chat they act for).
+ToolSource = Callable[[str], Awaitable[ToolBox]]
 
 
 class ChatService:
@@ -84,7 +80,7 @@ class ChatService:
     def create(self, title: str | None = None) -> dict[str, Any]:
         chat_id = uuid.uuid4().hex[:12]
         provider_id = self._config.active()
-        now = _now()
+        now = utcnow_precise()
         with self._db.transaction() as conn:
             conn.execute(
                 "INSERT INTO chat_sessions (id, title, provider, model, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
@@ -169,10 +165,11 @@ class ChatService:
             yield RunFailed(str(exc), "provider_not_ready")
             return
 
-        box = await self._tools()
+        box = await self._tools(chat_id)
         for warning in box.warnings:
             yield Custom("sagebox.status", {"text": warning})
-        tools = [self._guarded(tool) for tool in box.tools]
+        surfaces: list[Custom] = []
+        tools = [self._guarded(tool, surfaces) for tool in box.tools]
 
         request = RunRequest(
             chat_id=chat_id,
@@ -187,14 +184,24 @@ class ChatService:
             event = self._cleaned(event)
             self._persist(chat_id, event, calls)
             yield event
+            while surfaces:
+                surface = surfaces.pop(0)
+                self._persist(chat_id, surface, calls)
+                yield surface
 
     # Helpers ---------------------------------------------------------------------------------------------------------
 
-    def _guarded(self, tool: AgentTool) -> AgentTool:
-        """The same tool with every result masked and cut to length, whatever the tool itself did."""
+    def _guarded(self, tool: AgentTool, surfaces: list[Custom]) -> AgentTool:
+        """The same tool with every result masked and cut to length, whatever the tool itself did. What a tool wants to show the
+        person (a view, an approval card) is collected in ``surfaces`` and never reaches the model."""
 
         async def handler(arguments: dict[str, Any]) -> str:
-            return limit_text(self._redactor.text(await tool.handler(arguments)))
+            result = await tool.handler(arguments)
+            if isinstance(result, ToolOutput):
+                if result.surface is not None:
+                    surfaces.append(Custom(*result.surface))
+                result = result.text
+            return limit_text(self._redactor.text(result))
 
         return dataclasses.replace(tool, handler=handler)
 
@@ -233,7 +240,14 @@ class ChatService:
         with self._db.transaction() as conn:
             conn.execute(
                 "INSERT INTO chat_messages (session_id, role, content, tool_name, payload, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-                (chat_id, role, content, tool_name, None if payload is None else json.dumps(payload, default=str), _now()),
+                (
+                    chat_id,
+                    role,
+                    content,
+                    tool_name,
+                    None if payload is None else json.dumps(payload, default=str),
+                    utcnow_precise(),
+                ),
             )
 
     def _history(self, chat_id: str) -> list[tuple[str, str]]:
@@ -252,7 +266,7 @@ class ChatService:
                 title = " ".join(title_from.split())[:_TITLE_CHARS] or title
             conn.execute(
                 "UPDATE chat_sessions SET title = ?, provider = ?, model = ?, updated_at = ? WHERE id = ?",
-                (title, provider_id, model, _now(), chat_id),
+                (title, provider_id, model, utcnow_precise(), chat_id),
             )
 
     def _summary(self, chat_id: str) -> dict[str, Any]:
