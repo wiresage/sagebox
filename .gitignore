@@ -41,3 +41,6 @@ packaging/out/
 .DS_Store
 Thumbs.db
 *.log
+
+# packaging output
+packaging/icons/

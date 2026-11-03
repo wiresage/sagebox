@@ -16,7 +16,7 @@ apt-get install -y -qq --no-install-recommends \
     ca-certificates curl binutils dpkg-dev file \
     libgl1 libegl1 libglib2.0-0 libnss3 libnspr4 libdbus-1-3 libfontconfig1 libxkbcommon0 libxkbcommon-x11-0 libx11-xcb1 \
     libxcomposite1 libxdamage1 libxrandr2 libxtst6 libxi6 libxcursor1 libxfixes3 libxcb-cursor0 libxcb-icccm4 libxcb-image0 \
-    libxcb-keysyms1 libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 libxcb-xkb1 libasound2 libcups2 >/dev/null
+    libxcb-keysyms1 libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 libxcb-xkb1 libasound2 libcups2 libxkbfile1 libxcb-randr0 libxcb-sync1 libxcb-xfixes0 libxcb-shm0 libxrender1 libxext6 >/dev/null
 
 mkdir -p /work
 tar -C /src --exclude=.git --exclude=.venv --exclude=node_modules --exclude=dist --exclude=build --exclude=__pycache__ -cf - . | tar -C /work -xf -
@@ -30,6 +30,11 @@ uv sync --frozen --extra desktop --group packaging
 
 uv run --no-sync python packaging/make_icons.py
 uv run --no-sync pyinstaller packaging/sagebox.spec --noconfirm --distpath dist --workpath build/pyi
+
+echo "--- system libraries the bundle still needs (GTK, Wayland and PulseAudio plugins of Qt may be listed; they are optional)"
+export LD_LIBRARY_PATH="$PWD/dist/SageBox/_internal:$PWD/dist/SageBox/_internal/PySide6/Qt/lib"
+find dist/SageBox -name '*.so*' -o -name QtWebEngineProcess | xargs ldd 2>/dev/null | grep "not found" | sort -u || true
+unset LD_LIBRARY_PATH
 
 echo "--- frozen self-test"
 dist/SageBox/sagebox-cli self-test --no-sandbox

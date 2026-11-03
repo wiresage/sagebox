@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=SageBox
+GenericName=RouterOS manager
+Comment=AI-native desktop manager for MikroTik RouterOS
+Exec=sagebox
+Icon=sagebox
+Terminal=false
+Categories=Network;RemoteAccess;
+StartupWMClass=SageBox

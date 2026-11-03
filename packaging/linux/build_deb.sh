@@ -36,7 +36,7 @@ Architecture: amd64
 Installed-Size: ${installed_size}
 Maintainer: WireSage <sir.jeff.nasseri@gmail.com>
 Homepage: https://github.com/wiresage/sagebox
-Depends: libc6 (>= 2.34), libgl1, libegl1, libglib2.0-0, libnss3, libnspr4, libdbus-1-3, libfontconfig1, libxkbcommon0, libxkbcommon-x11-0, libx11-xcb1, libxcomposite1, libxdamage1, libxrandr2, libxtst6, libxi6, libxcursor1, libxfixes3, libxcb-cursor0, libxcb-icccm4, libxcb-image0, libxcb-keysyms1, libxcb-render-util0, libxcb-shape0, libxcb-xinerama0, libxcb-xkb1, libasound2 | libasound2t64, libcups2 | libcups2t64
+Depends: libc6 (>= 2.34), libgl1, libegl1, libglib2.0-0, libnss3, libnspr4, libdbus-1-3, libfontconfig1, libxkbcommon0, libxkbcommon-x11-0, libx11-xcb1, libxcomposite1, libxdamage1, libxrandr2, libxtst6, libxi6, libxcursor1, libxfixes3, libxcb-cursor0, libxcb-icccm4, libxcb-image0, libxcb-keysyms1, libxcb-render-util0, libxcb-shape0, libxcb-xinerama0, libxcb-xkb1, libxkbfile1, libxcb-randr0, libxcb-sync1, libxcb-xfixes0, libxcb-shm0, libxrender1, libxext6, libasound2 | libasound2t64, libcups2 | libcups2t64
 Description: AI-native desktop manager for MikroTik RouterOS
  SageBox does what WinBox does for everyday work and adds a built-in assistant, views the
  assistant generates, many routers in one window, and a change workflow with preview,
