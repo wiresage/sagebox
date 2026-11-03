@@ -12,6 +12,7 @@ export type ChatItem =
   | ToolItem
   | { kind: 'error'; id: string; text: string }
   | { kind: 'change'; id: string; changeId: string }
+  | { kind: 'ui'; id: string; title: string; messages: unknown[] }
 
 export type ChatState = { items: ChatItem[]; running: boolean; status: string | null }
 
@@ -78,12 +79,17 @@ function applyEvent(state: ChatState, event: WireEvent): ChatState {
       }
     }
     case 'CUSTOM': {
-      const value = (event.value ?? {}) as { text?: unknown; change_id?: unknown }
+      const value = (event.value ?? {}) as { text?: unknown; change_id?: unknown; title?: unknown; surface_id?: unknown; messages?: unknown }
       if (event.name === 'sagebox.status') return { ...state, status: text(value.text) || null }
       if (event.name === 'sagebox.change' && text(value.change_id)) {
         const changeId = text(value.change_id)
         if (state.items.some((item) => item.kind === 'change' && item.changeId === changeId)) return state
         return { ...state, status: null, items: [...state.items, { kind: 'change', id: `c-${changeId}`, changeId }] }
+      }
+      if (event.name === 'sagebox.ui' && Array.isArray(value.messages)) {
+        const id = `ui-${text(value.surface_id) || state.items.length}`
+        if (state.items.some((item) => item.id === id)) return state
+        return { ...state, status: null, items: [...state.items, { kind: 'ui', id, title: text(value.title), messages: value.messages }] }
       }
       return state
     }
@@ -112,6 +118,8 @@ export function itemsFromStored(messages: StoredMessage[]): ChatItem[] {
     else if (message.role === 'error') items.push({ kind: 'error', id, text: message.content })
     else if (message.role === 'sagebox.change' && typeof message.payload?.change_id === 'string')
       items.push({ kind: 'change', id, changeId: message.payload.change_id })
+    else if (message.role === 'sagebox.ui' && Array.isArray(message.payload?.messages))
+      items.push({ kind: 'ui', id, title: String(message.payload.title ?? ''), messages: message.payload.messages })
     else if (message.role === 'tool') {
       const payload = message.payload ?? {}
       items.push({

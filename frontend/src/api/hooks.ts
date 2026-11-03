@@ -116,6 +116,25 @@ export function useMenu(routerId: string, path: string) {
   })
 }
 
+/** Receive and transmit rate of one interface, read every two seconds and kept as a short history for charts. */
+export function useTraffic(routerId: string | undefined, interfaceName: string) {
+  return useQuery({
+    queryKey: ['traffic', routerId, interfaceName],
+    enabled: Boolean(routerId),
+    queryFn: async () => {
+      const data = await api.get<{ samples: Record<string, Record<string, unknown>>; at: number }>(
+        `/api/routers/${routerId}/traffic?interfaces=${encodeURIComponent(interfaceName)}`,
+      )
+      const sample = data.samples[interfaceName] ?? {}
+      history.push(`${routerId}:${interfaceName}:rx`, Number(sample['rx-bits-per-second'] ?? 0), 90)
+      history.push(`${routerId}:${interfaceName}:tx`, Number(sample['tx-bits-per-second'] ?? 0), 90)
+      return data
+    },
+    refetchInterval: 2000,
+    retry: false,
+  })
+}
+
 export function useSettings() {
   return useQuery({ queryKey: ['settings'], queryFn: () => api.get<Settings>('/api/settings'), staleTime: Infinity, retry: false })
 }

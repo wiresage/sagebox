@@ -1,10 +1,10 @@
 # PROGRESS
 
-Last updated: 2026-11-03 (after S7). This file lets work resume in a new session. Keep it current after every slice.
+Last updated: 2026-11-03 (after S8). This file lets work resume in a new session. Keep it current after every slice.
 
 ## State
 
-**Phase 1 (research and plan) was approved on 2026-11-02. Phase 2 (build) is under way:** S0 to S7 are done. The next slice is S8.
+**Phase 1 (research and plan) was approved on 2026-11-02. Phase 2 (build) is under way:** S0 to S8 are done. The next slice is S9.
 
 ## How to resume
 
@@ -26,7 +26,7 @@ Each slice is a small series of commits. "Run" means the thing is started and lo
 - [x] **S5 Desktop shell.** PySide6 window, single-instance lock, `--self-test`. Run it on this machine and look at the window.
 - [x] **S6 Agent.** Provider interface, Copilot SDK adapter in `mode="empty"`, keys in the keychain, redaction, tool plane (read-only mikrotik-mcp proxy, `list_routers`, `validate_routeros`, `read_skill_file`, bundled routeros-skills), chat UI and history, a mock OpenAI server for tests. First checks: a real provider call, and the runtime's network destinations during a BYOK chat. Done when a chat about a lab router works with the mock server and, when a key is available, with a live model. (Done with the mock server; no live model key or Copilot token was available.)
 - [x] **S7 Change engine.** Change requests, state machine, approval bound to the command hash, Safe Mode apply with keep, revert and the auto-revert timer, history view, `propose_change`. Tested against the lab (including a crash of the client mid-apply).
-- [ ] **S8 Generative UI.** Catalog, validation, `render_ui`, renderer, typed action registry, demo 1 (traffic chart) and demo 2 (add a VLAN, through approval).
+- [x] **S8 Generative UI.** Catalog, validation, `render_ui`, renderer, typed action registry, demo 1 (traffic chart) and demo 2 (add a VLAN, through approval).
 - [ ] **S9 Packaging and release.** PyInstaller spec, frozen `--self-test`, installers for the three systems, `release.yml`, pre-release tag `v0.1.0-alpha.1`, Windows installer installed silently from the CI artifact, app launched.
 - [ ] **S10 Documentation and report.** README, final AGENTS.md, `docs/packaging.md`, `docs/security.md`, known gaps, final report.
 
@@ -83,6 +83,10 @@ Python 3.11 or newer (the Copilot SDK and Starlette 1.x require it). Test matrix
   - The policy reads commands through the routeros-lsp resolver, so `/sys reb` is `/system reboot`. The command database comes from a CHR and lacks hardware-only menus (`/system routerboard`, `/system upgrade`); a statement it cannot place needs a typed confirmation and is refused when it contains reboot, shutdown, reset-configuration, upgrade or downgrade outside quotes. An abbreviated hardware-only command (`/sys rout upg`) can still pass with the typed confirmation: a known gap.
   - A script containing `***` is refused: a masked secret would be applied literally.
   - Lab note: RouterB (7.23.8) stopped answering the SSH handshake after the lab containers restarted on 2026-11-02 (banner EOF); S7 was verified on RouterA only. Retry B.
+- **S8:** `genui/` (catalog, checks, typed actions), the `render_ui` tool, `POST /api/genui/actions`, and in the front end `genui/` (the catalog with `@a2ui/react` 0.15.0, a view component, a live traffic chart, live tables, a renderer-side check). Demo 1: the demo assistant answers a request for traffic with a view of two live charts. Demo 2: it answers a request for a form with a VLAN form; the button runs the typed action `routeros.add_vlan`, which proposes a change that waits for approval on the host-drawn card. 66 Python tests and 21 Vitest tests for this slice; looked at in the browser pane. Details and deviations from the plan: ADR 0003, "As built".
+  - A2UI's message processor accepts an unknown component, a missing child and a function call it has no function for; only an undeclared property is refused. `check.ts` refuses a whole view in those cases, and the server refuses them first.
+  - The main bundle stays at 319 kB; the renderer is a lazy 337 kB chunk.
+  - Not done: a real model writing a view (no key). The prompt text the model reads is in `genui/catalog.py` (`DESCRIPTION`) and the description of `render_ui`.
 - **Bug found by a test:** validators written with `re.match(r"...$")` accept a trailing newline (`$` matches before it). All validators use `fullmatch`.
 - **Apply path changed from the plan:** instead of typing commands into the console one at a time, the approved script is uploaded over SFTP and run with `/import ... verbose=yes` inside Safe Mode (clean per-line errors, blocks work, no echo parsing). `/import ... dry-run` is a router-side check of command and parameter names. Needs the `ftp` policy. See ADR 0004.
 - **Search:** the plan says FTS5; the S4 implementation uses an in-memory index instead (no SQLite extension needed, fast enough for the command database). `docs/architecture.md` is updated in S4.

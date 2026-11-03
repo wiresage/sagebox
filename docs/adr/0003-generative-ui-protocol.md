@@ -1,6 +1,6 @@
 # ADR 0003: Generative UI protocol
 
-- Status: proposed for the PoC (2026-11-02), awaiting the maintainer's OK
+- Status: accepted and built for the PoC (proposed 2026-11-02, approved with the plan; see "As built" at the end for what changed)
 - Related: [ADR 0001](0001-ui-stack.md), [ADR 0002](0002-agent-runtime.md)
 
 ## Context
@@ -44,3 +44,15 @@ State of the candidates on 2026-11-02:
 ## Revisit when
 
 A2UI reaches 1.0 and `@a2ui/react` stabilizes, or a second client (a web or mobile front end) needs the AG-UI event stream.
+
+## As built (2026-11-03)
+
+The decision stands: A2UI v0.9.1 messages, a catalog SageBox owns, `@a2ui/react` 0.15.0 and `@a2ui/web_core` 0.15.0 as the renderer, typed server actions, a host-drawn approval card. What the build settled differently from the text above:
+
+- **Catalog.** Twelve components: `Text`, `Column`, `Row`, `Card`, `Divider`, `Button`, `TextField`, `SelectField`, `StatCard`, `LineChart`, `DataTable`, `CodeBlock`. `SelectField` replaces `ChoicePicker` (a single value is what a form needs, and the A2UI picker holds a list); `Tabs`, `CheckBox`, `BarChart` and `RouterField` were not needed for the demos. The catalog has no functions. `catalog.json` is generated from the Pydantic models (`scripts/gen_catalog.py`) and a front end test compares it with the Zod definitions, property by property.
+- **The server checks with its own models.** Each component is a strict Pydantic model; the A2UI SDK models (`a2ui-core`) build and validate the message envelopes (`createSurface`, `updateComponents`, `updateDataModel`). The SDK's catalog and message processor were not used on the server: its catalog format is a JSON document with references, and the strict models are shorter and give the model readable errors. The catalog text the model reads is written by hand next to the models. `a2ui-agent-sdk` is installed (pinned, as decided) but unused for now.
+- **`render_ui` takes components, not messages.** The model gives a title, the flat component list and an optional data model. The server wraps them in the three messages. Fewer ways to get the envelope wrong, and the surface id is the server's.
+- **Transport.** The view travels as a `CUSTOM` AG-UI event named `sagebox.ui` carrying the messages, not as `ACTIVITY_SNAPSHOT`. The chat stores it, so an old chat redraws its views. A view's live parts (the chart, the table) read the router through the normal API; nothing is embedded.
+- **The renderer checks again.** The A2UI processor refuses a property the catalog does not declare, but it accepts an unknown component, a child that does not exist and a function call it has no function for. `frontend/src/genui/check.ts` refuses a whole view in any of those cases before it is drawn.
+- **Cost.** The renderer and the catalog are about 340 kB (91 kB gzipped) and load only when a view appears.
+- **Checked:** a traffic view and a VLAN form, both through the chat in the browser pane against the demo routers (the demo assistant plays the model); a form button creates a change that waits for approval on the same card as every other change. Not checked: a real model writing a view.

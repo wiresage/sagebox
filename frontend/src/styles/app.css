@@ -856,9 +856,6 @@ kbd {
   min-height: 0;
   overflow-y: auto;
   padding: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
 }
 
 .chat-empty {
@@ -1250,4 +1247,140 @@ kbd {
 
 .change-list > li > details > .approval {
   margin: 0 12px 12px;
+}
+
+/* generated views */
+.gu-view {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.gu-column {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.gu-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.gu-card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  background: var(--panel);
+  display: grid;
+  gap: 8px;
+}
+
+.gu-card-title,
+.gu-text.h2,
+.gu-text.h3 {
+  margin: 0;
+}
+
+.gu-text.caption {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.gu-divider {
+  border: none;
+  border-top: 1px solid var(--line);
+  margin: 4px 0;
+  width: 100%;
+}
+
+.gu-field {
+  display: grid;
+  gap: 3px;
+  font-size: 13px;
+}
+
+.gu-stat {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.gu-stat-value {
+  font-size: 20px;
+  font-weight: 650;
+}
+
+.gu-chart {
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 8px 10px;
+}
+
+.gu-chart figcaption {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  margin-bottom: 4px;
+}
+
+.gu-chart .legend {
+  display: flex;
+  gap: 10px;
+}
+
+.gu-chart .rx,
+.gu-chart .tx {
+  font-variant-numeric: tabular-nums;
+}
+
+.gu-chart .legend .rx {
+  color: var(--brand);
+}
+
+.gu-chart .legend .tx {
+  color: var(--good);
+}
+
+.gu-chart svg .grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.gu-chart svg .axis {
+  fill: var(--muted);
+  font-size: 10px;
+}
+
+.gu-chart svg .line {
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.gu-chart svg .line.rx {
+  stroke: var(--brand);
+}
+
+.gu-chart svg .line.tx {
+  stroke: var(--good);
+}
+
+.gu-table {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.chat-log-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
 }

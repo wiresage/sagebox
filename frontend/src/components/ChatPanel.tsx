@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useEffect, useReducer, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useReducer, useRef, useState } from 'react'
 
 import { api, describeError } from '../api/client'
 import { agentKeys, useChat, useChats, useDeleteChat, useProviders, useSession } from '../api/hooks'
@@ -10,6 +10,9 @@ import { ApprovalCard } from './ApprovalCard'
 import { Dialog } from './Dialog'
 import { Icon } from './Icon'
 import { Markdown } from './Markdown'
+
+// The A2UI renderer and the component catalog are large and only a generated view needs them.
+const GenUiView = lazy(() => import('../genui/GenUiView').then((module) => ({ default: module.GenUiView })))
 
 const LAST_CHAT = 'sagebox.chat'
 const EXAMPLES = ['What is the state of this router?', 'Check the firewall input chain for gaps', 'Which interfaces have errors?']
@@ -61,7 +64,7 @@ function ToolView({ item }: { item: ToolItem }) {
   )
 }
 
-function ItemView({ item }: { item: ChatItem }) {
+function ItemView({ item, chatId }: { item: ChatItem; chatId: string | null }) {
   switch (item.kind) {
     case 'user':
       return <div className="msg user">{item.text}</div>
@@ -75,6 +78,12 @@ function ItemView({ item }: { item: ChatItem }) {
       return <ToolView item={item} />
     case 'change':
       return <ApprovalCard changeId={item.changeId} />
+    case 'ui':
+      return (
+        <Suspense fallback={<p className="muted">Drawing the view...</p>}>
+          <GenUiView title={item.title} messages={item.messages} chatId={chatId} />
+        </Suspense>
+      )
     case 'error':
       return (
         <div className="msg error" role="alert">
@@ -102,11 +111,32 @@ function ChatSession({
   const [draft, setDraft] = useState('')
   const socket = useRef<{ id: string; ws: WebSocket } | null>(null)
   const sent = useRef(0)
-  const end = useRef<HTMLDivElement>(null)
+  const log = useRef<HTMLDivElement>(null)
+  const stick = useRef(true)
 
   useEffect(() => () => socket.current?.ws.close(), [])
+
+  // Keep the newest message in view while the person has not scrolled up. A view that loads late makes the log taller after
+  // the message arrived, so the log is watched for growth as well as for new messages.
   useEffect(() => {
-    end.current?.scrollIntoView?.({ block: 'end' })
+    const element = log.current
+    if (!element) return
+    const onScroll = () => {
+      stick.current = element.scrollHeight - element.scrollTop - element.clientHeight < 80
+    }
+    element.addEventListener('scroll', onScroll)
+    const content = element.firstElementChild
+    const observer = typeof ResizeObserver === 'undefined' || !content ? null : new ResizeObserver(() => {
+      if (stick.current) element.scrollTop = element.scrollHeight
+    })
+    if (content) observer?.observe(content)
+    return () => {
+      element.removeEventListener('scroll', onScroll)
+      observer?.disconnect()
+    }
+  }, [])
+  useEffect(() => {
+    if (stick.current && log.current) log.current.scrollTop = log.current.scrollHeight
   }, [state.items, state.status])
 
   async function open(id: string): Promise<WebSocket> {
@@ -138,6 +168,7 @@ function ChatSession({
     const text = raw.trim()
     if (!text || state.running || !ready) return
     setDraft('')
+    stick.current = true
     sent.current += 1
     dispatch({ type: 'user', id: `u-${sent.current}`, text })
     try {
@@ -160,7 +191,8 @@ function ChatSession({
 
   return (
     <>
-      <div className="chat-log" aria-live="polite">
+      <div className="chat-log" ref={log}>
+        <div className="chat-log-inner" aria-live="polite">
         {state.items.length === 0 ? (
           <div className="chat-empty">
             <p>Ask about your routers. The assistant reads them with read-only tools and the RouterOS knowledge bundled with SageBox.</p>
@@ -174,11 +206,11 @@ function ChatSession({
           </div>
         ) : null}
         {state.items.map((item) => (
-          <ItemView key={`${item.kind}-${item.id}`} item={item} />
+          <ItemView key={`${item.kind}-${item.id}`} item={item} chatId={chatId} />
         ))}
         {state.status ? <div className="chat-status">{state.status}</div> : null}
         {state.running && !state.status ? <div className="chat-status">Working...</div> : null}
-        <div ref={end} />
+        </div>
       </div>
       <form
         className="chat-composer"
