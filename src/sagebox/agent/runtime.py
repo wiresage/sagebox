@@ -33,6 +33,8 @@ log = logging.getLogger(__name__)
 RUN_TIMEOUT = 600.0
 #: Environment variables the runtime must not inherit, because it would sign in with them instead of the token the user gave.
 _SCRUBBED_ENV = frozenset({"GH_TOKEN", "GITHUB_TOKEN", "COPILOT_GITHUB_TOKEN", "GH_ENTERPRISE_TOKEN", "GITHUB_ENTERPRISE_TOKEN"})
+#: With more tools than this the runtime defers the ones marked ``defer="auto"`` behind its tool search.
+DEFER_TOOLS_ABOVE = 24
 _HISTORY_MESSAGES = 20
 _HISTORY_CHARS = 12_000
 
@@ -216,6 +218,8 @@ def _session_arguments(request: RunRequest) -> dict[str, Any]:
         },
         "working_directory": str(workdir),
         "streaming": True,
+        # The router tools of mikrotik-mcp are about 90 definitions; with tool search the model sees the few it needs, found by name.
+        "tool_search": {"enabled": True, "defer_threshold": DEFER_TOOLS_ABOVE},
         "enable_skills": skills is not None,
         "skill_directories": [str(skills)] if skills is not None else [],
     }

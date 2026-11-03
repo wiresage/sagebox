@@ -116,6 +116,10 @@ def test_the_session_options_replace_the_copilot_identity_and_limit_the_tools() 
     assert sections["code_change_rules"] == {"action": "remove"}
     assert options["system_message"]["content"] == "You are the SageBox assistant."
     assert options["streaming"] is True and options["model"] == "m" and options["provider"]["api_key"] == "sk-1"
+    assert options["tool_search"] == {
+        "enabled": True,
+        "defer_threshold": runtime.DEFER_TOOLS_ABOVE,
+    }  # the router tools are found by search
     assert [t.name for t in options["tools"]] == ["list_routers"]
 
 
