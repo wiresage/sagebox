@@ -8,8 +8,9 @@ from typing import TYPE_CHECKING
 
 from sagebox.agent.chat import ChatService, ToolBox
 from sagebox.agent.config import AgentConfig
+from sagebox.agent.demo import demo_script
 from sagebox.agent.mcp_bridge import McpBridge
-from sagebox.agent.runtime import AgentRuntime, CopilotRuntime, ScriptedRuntime, echo_script
+from sagebox.agent.runtime import AgentRuntime, CopilotRuntime, ScriptedRuntime
 from sagebox.inventory import RouterNotFound
 
 if TYPE_CHECKING:
@@ -40,7 +41,7 @@ def build_agent_service(state: AppState, *, runtime: AgentRuntime | None = None,
     if bridge is None and not state.demo:
         bridge = McpBridge(state)
     demo_assistant = runtime is None and state.demo
-    runtime = runtime or (ScriptedRuntime(echo_script) if state.demo else CopilotRuntime())
+    runtime = runtime or (ScriptedRuntime(demo_script) if state.demo else CopilotRuntime())
     config = AgentConfig(state.db, state.secrets)
 
     async def tools(chat_id: str) -> ToolBox:

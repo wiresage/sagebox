@@ -1,10 +1,10 @@
 # PROGRESS
 
-Last updated: 2026-11-02 (after S6). This file lets work resume in a new session. Keep it current after every slice.
+Last updated: 2026-11-03 (after S7). This file lets work resume in a new session. Keep it current after every slice.
 
 ## State
 
-**Phase 1 (research and plan) was approved on 2026-11-02. Phase 2 (build) is under way:** S0 to S6 are done. The next slice is S7.
+**Phase 1 (research and plan) was approved on 2026-11-02. Phase 2 (build) is under way:** S0 to S7 are done. The next slice is S8.
 
 ## How to resume
 
@@ -25,7 +25,7 @@ Each slice is a small series of commits. "Run" means the thing is started and lo
 - [x] **S4 Static views.** Interfaces, IP addresses, routes, firewall, DHCP leases, logs, generic read-only menu browser, terminal (xterm.js over SSH), settings, global search palette, MNDP neighbors (real packets captured from the lab become fixtures). Playwright smoke test.
 - [x] **S5 Desktop shell.** PySide6 window, single-instance lock, `--self-test`. Run it on this machine and look at the window.
 - [x] **S6 Agent.** Provider interface, Copilot SDK adapter in `mode="empty"`, keys in the keychain, redaction, tool plane (read-only mikrotik-mcp proxy, `list_routers`, `validate_routeros`, `read_skill_file`, bundled routeros-skills), chat UI and history, a mock OpenAI server for tests. First checks: a real provider call, and the runtime's network destinations during a BYOK chat. Done when a chat about a lab router works with the mock server and, when a key is available, with a live model. (Done with the mock server; no live model key or Copilot token was available.)
-- [ ] **S7 Change engine.** Change requests, state machine, approval bound to the command hash, Safe Mode apply with keep, revert and the auto-revert timer, history view, `propose_change`. Tested against the lab (including a crash of the client mid-apply).
+- [x] **S7 Change engine.** Change requests, state machine, approval bound to the command hash, Safe Mode apply with keep, revert and the auto-revert timer, history view, `propose_change`. Tested against the lab (including a crash of the client mid-apply).
 - [ ] **S8 Generative UI.** Catalog, validation, `render_ui`, renderer, typed action registry, demo 1 (traffic chart) and demo 2 (add a VLAN, through approval).
 - [ ] **S9 Packaging and release.** PyInstaller spec, frozen `--self-test`, installers for the three systems, `release.yml`, pre-release tag `v0.1.0-alpha.1`, Windows installer installed silently from the CI artifact, app launched.
 - [ ] **S10 Documentation and report.** README, final AGENTS.md, `docs/packaging.md`, `docs/security.md`, known gaps, final report.
@@ -79,6 +79,10 @@ Python 3.11 or newer (the Copilot SDK and Starlette 1.x require it). Test matrix
   - mikrotik-mcp accepts any SSH host key. The child process replaces that policy with the keys SageBox pinned (a changed or unconfirmed key is refused before a credential is sent), and routers without a pinned key are not given to it. Tested through the real child against the in-process SSH server.
   - Bug found while looking at the demo: on Windows `SO_REUSEADDR` lets a second process bind a port that another one is already listening on and take its connections (an old demo server answered a new one's requests). The server now uses `SO_EXCLUSIVEADDRUSE` on Windows.
   - Bug found by a test: the path check of `sync_skills.py` let `skills/C:/x` through, which leaves the folder on Windows. Any part with a colon or a backslash is refused now.
+- **S7:** `changes/` (engine, policy, models), `propose_change`, the approval routes and the UI. A proposal is checked (routeros-lsp, a policy on resolved command paths, the router's own `/import dry-run`), stored as `pending` and shown as a card in the chat and on the Changes page. Approval needs the card's one-time nonce and the SHA-256 of the exact commands; the engine uploads the script, imports it inside Safe Mode and holds it; keep commits, revert or the timer (setting, default 120 s) rolls back, closing SageBox reverts, and a crash is left to RouterOS (the next start marks the change reverted). One live change per router. The demo mode has a scripted assistant that proposes a VLAN. 56 change tests on the fakes plus 6 on the lab (RouterA 7.25): dry run, apply then revert, apply then keep, a refused second line that leaves nothing behind, a client that vanishes mid-change. Looked at in the browser pane: ask for a VLAN, approve, see the countdown, keep.
+  - The policy reads commands through the routeros-lsp resolver, so `/sys reb` is `/system reboot`. The command database comes from a CHR and lacks hardware-only menus (`/system routerboard`, `/system upgrade`); a statement it cannot place needs a typed confirmation and is refused when it contains reboot, shutdown, reset-configuration, upgrade or downgrade outside quotes. An abbreviated hardware-only command (`/sys rout upg`) can still pass with the typed confirmation: a known gap.
+  - A script containing `***` is refused: a masked secret would be applied literally.
+  - Lab note: RouterB (7.23.8) stopped answering the SSH handshake after the lab containers restarted on 2026-11-02 (banner EOF); S7 was verified on RouterA only. Retry B.
 - **Bug found by a test:** validators written with `re.match(r"...$")` accept a trailing newline (`$` matches before it). All validators use `fullmatch`.
 - **Apply path changed from the plan:** instead of typing commands into the console one at a time, the approved script is uploaded over SFTP and run with `/import ... verbose=yes` inside Safe Mode (clean per-line errors, blocks work, no echo parsing). `/import ... dry-run` is a router-side check of command and parameter names. Needs the `ftp` policy. See ADR 0004.
 - **Search:** the plan says FTS5; the S4 implementation uses an in-memory index instead (no SQLite extension needed, fast enough for the command database). `docs/architecture.md` is updated in S4.
