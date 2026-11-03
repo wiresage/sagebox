@@ -99,6 +99,6 @@ These come from mikrotik-mcp's `AGENTS.md`. Check them before trusting a new com
 
 ## What CI does
 
-- Every push and pull request: lint and types, unit tests on Linux, Windows and macOS, front end tests and build, a Linux end-to-end smoke test.
-- Installers are built only for version tags (`v0.1.0-alpha.1`), manual dispatch and changes under `packaging/`, because the organization is on the GitHub Free plan and macOS minutes count ten times. See [docs/releasing.md](docs/releasing.md).
+- Every push and pull request: lint and types, unit tests on Linux, Windows and macOS, front end lint, types, tests and build.
+- Installers are built by `release.yml` only for version tags (`v0.1.0-alpha.1`), manual dispatch and changes under `packaging/`, because the organization is on the GitHub Free plan and macOS minutes count ten times. Each build installs its installer and runs `sagebox self-test`. See [docs/releasing.md](docs/releasing.md) and [docs/packaging.md](docs/packaging.md).
 - Nothing is published to PyPI or any other public registry.

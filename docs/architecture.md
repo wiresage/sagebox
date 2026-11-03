@@ -1,6 +1,6 @@
 # SageBox architecture
 
-Status: proposal for the proof of concept (PoC), written 2026-11-02. The decisions are recorded in [docs/adr/](adr/). The build plan, the slices and the versions pinned at decision time are in [PROGRESS.md](../PROGRESS.md). Provider sign-in findings are in [provider-auth.md](provider-auth.md).
+Status: the design of the proof of concept (PoC), written 2026-11-02 and updated to what was built on 2026-11-03. Where the build differs from the first plan, this text says what was built; the "As built" notes of the ADRs and [PROGRESS.md](../PROGRESS.md) have the reasons. The decisions are recorded in [docs/adr/](adr/). The build plan, the slices and the versions pinned at decision time are in [PROGRESS.md](../PROGRESS.md). Provider sign-in findings are in [provider-auth.md](provider-auth.md).
 
 ## 1. What SageBox is
 
@@ -81,7 +81,7 @@ The window is a thin shell: it loads `http://127.0.0.1:<port>/` and does nothing
 | Change engine | `changes/` | Change requests, state machine, approval records, apply, history |
 | Agent | `agent/` | Provider interface, Copilot SDK runtime, tool plane, prompts, event stream |
 | GenUI | `genui/` | A2UI catalog, validation, typed actions, surface store |
-| Search | `search/` | FTS5 index over menus, commands, parameters and live data |
+| Search | `search/` | In-memory index over views, the RouterOS command database and the rows of the open router |
 | Knowledge | `knowledge/` | Pinned routeros-skills tree (generated at build time, not committed) |
 | Frontend | `frontend/` | React, Vite and TypeScript app; built into `src/sagebox/web/` |
 
@@ -96,9 +96,8 @@ The window is a thin shell: it loads `http://127.0.0.1:<port>/` and does nothing
 | `chat_sessions`, `chat_messages` | conversation history, one agent session per chat |
 | `change_requests`, `change_events` | every proposed change with its commands, their hash, check findings, status and the timeline of what happened |
 | `views` | generative views the user pinned (A2UI messages, catalog id) |
-| `search_docs` | FTS5 index of menus, commands, parameters and cached live entities |
 
-**Secrets** go to the OS keychain through `keyring` (Windows Credential Manager, macOS Keychain, Secret Service on Linux), service name `sagebox`. Entries: `router:<id>` for a router password, `provider:<id>` for an API key, `github:token` for the Copilot token. If no keychain backend exists (for example a headless Linux box) the app refuses to store a secret and says why. There is no file or database fallback. The test suite uses an in-memory backend.
+**Secrets** go to the OS keychain through `keyring` (Windows Credential Manager, macOS Keychain, Secret Service on Linux), service name `sagebox`. Entries: `router:<id>` for a router password, `provider:<id>` for an API key or token, `provider:copilot` holds the GitHub token for Copilot. If no keychain backend exists (for example a headless Linux box) the app refuses to store a secret and says why. There is no file or database fallback. The test suite uses an in-memory backend.
 
 **What leaves the machine:** only the chat text and the tool results the agent asks for, after redaction (section 7.5), and only to the provider the user picked. SageBox adds no telemetry, and the Copilot runtime is started with its telemetry switched off.
 
@@ -132,8 +131,8 @@ The transport is SSH ([ADR 0004](adr/0004-routeros-transport.md)). Reasons in sh
 
 The agent runs on the GitHub Copilot SDK alone, with its bring-your-own-key mode for OpenAI and Anthropic ([ADR 0002](adr/0002-agent-runtime.md)). One Copilot session per chat. The client is created in `mode="empty"` with an explicit tool allowlist, so the model sees only the tools SageBox defines (checked in a spike on 2026-11-02: with the allowlist set to custom tools and the `skill` built-in, the model received exactly `skill` and the one custom tool, and no shell, file or web tool). Everything is behind two SageBox interfaces so the runtime or a provider can be replaced:
 
-- `AgentRuntime`: `start()`, `chat(session, message) -> event stream`, `stop()`. The Copilot SDK implementation is the only one in the PoC. A LangGraph implementation is the documented fallback.
-- `Provider`: id, label, auth kinds, model list, and a method that returns the SDK `provider` configuration (or the GitHub token). The PoC registers `copilot`, `openai` and `anthropic`, plus a generic OpenAI-compatible entry (a base URL and an optional key), which covers Ollama and similar servers without extra code. Adding a provider is one module, one registry line and one test.
+- `AgentRuntime`: `run(request) -> event stream`, `cancel(chat)`, `forget(chat)`, `list_models(provider)` and `close()`. The Copilot SDK implementation is the only real one in the PoC (a scripted one plays the demo mode and the tests). A LangGraph implementation is the documented fallback.
+- `Provider`: id, label, auth kind, suggested models, and `session_provider(settings, secret)`, which returns the SDK `provider` configuration (or the GitHub token) or says what is missing. The PoC registers `copilot`, `openai` and `anthropic`, plus a generic OpenAI-compatible entry (a base URL and an optional key), which covers Ollama and similar servers without extra code. Adding a provider is one module, one registry line and one test.
 
 The runtime is a native executable that the SDK downloads on first use (v1.0.105 is 153 MB on Windows), verifies against a checksum file and caches. SageBox keeps it in its own data directory, shows progress, and supports `COPILOT_CLI_PATH` for offline installs. The client environment is built as `{**os.environ, ...}` because the SDK replaces the child's environment and an incomplete one made the runtime fail on Windows with Winsock error 10106.
 
@@ -143,12 +142,12 @@ The default system prompt of the runtime says "You are GitHub Copilot, an AI cod
 
 | Tool | Source | Effect |
 |---|---|---|
-| Router read tools (the 96 of mikrotik-mcp's 212 tools that are annotated `READ`) | mikrotik-mcp started as a child process with `--read-only` and `--sensitive-hiding`, reached through SageBox's own MCP client | Reads a router. Results pass SageBox redaction and a size limit before the model sees them |
-| `list_routers` | SageBox | Names, tags and regions of saved routers (no credentials) |
+| Router read tools (the tools of mikrotik-mcp named `get_`, `list_`, `search_`, `check_` or `test_`, about 90, minus a short held-back list) | mikrotik-mcp started as a child process in read-only mode with secret hiding, reached through SageBox's own MCP client | Reads a router. Results pass SageBox redaction and a size limit before the model sees them |
+| `list_routers`, `get_router_info`, `read_menu` | SageBox | Saved routers (no credentials), a router's identity and load, and any RouterOS menu as JSON through SageBox's own SSH session (validated path, plain filters, secrets masked) |
 | `validate_routeros` | routeros-lsp | Checks a script, returns findings. Pure function |
 | `propose_change` | SageBox | Creates a pending change request after the script check. Never touches a router |
-| `render_ui` | SageBox | Submits A2UI messages. Validated against the SageBox catalog; errors go back to the model so it can retry |
-| `read_skill_file` | SageBox | Reads a file under the bundled skills tree only (no path escapes) |
+| `render_ui` | SageBox | Submits a title, a flat component list and optional data. Validated against the SageBox catalog and wrapped in A2UI messages; errors go back to the model so it can retry |
+| `list_skill_names`, `read_skill_file` | SageBox | Lists the bundled skills and reads a text file under the skills tree only (no path escapes) |
 | `skill` | Copilot runtime, isolated built-in | Loads a `SKILL.md` |
 
 SageBox proxies the MCP tools instead of handing the MCP server to the runtime. That keeps router passwords out of the runtime process, lets SageBox enforce the allowlist and redaction on every result, and gives one audit point. The mikrotik-mcp child is started by re-executing the SageBox executable with a hidden subcommand, which also works inside a frozen installer where no separate `python` exists. Write tools are not exposed to the model at all. Writes come only from the change engine after a person approves ([section 9](#9-change-workflow)).
@@ -171,11 +170,11 @@ Router data is redacted before it is sent to a model, in three layers:
 2. SageBox's own redactor on every tool result. It starts from mikrotik-mcp's `sensitive.py` patterns and adds RouterOS keys seen in exports and prints: `password`, `passphrase`, `secret`, `private-key`, `preshared-key`, `psk`, `wpa-pre-shared-key`, `wpa2-pre-shared-key`, `auth-key`, `enc-key`, `community`, `token`, `api-key`, and PEM private key blocks.
 3. Literal scrubbing of every secret SageBox itself holds (router passwords, provider keys, the GitHub token).
 
-User-typed chat text is sent as typed. Configuration exports are made without `show-sensitive`. Redaction is covered by tests with real `/export show-sensitive` output from the lab.
+User-typed chat text is sent as typed. Configuration exports are made without `show-sensitive`. Redaction is covered by unit tests on the redactor, the tools and the chat service.
 
 ### 7.6 Streaming and history
 
-The backend turns SDK events into a small event union that follows AG-UI names (`RUN_STARTED`, `TEXT_MESSAGE_CONTENT`, `TOOL_CALL_START` and `TOOL_CALL_RESULT`, `ACTIVITY_SNAPSHOT` for A2UI surfaces, `RUN_ERROR`, `RUN_FINISHED`) and sends it over one WebSocket. The event models come from the `ag-ui-protocol` package. Messages and tool calls are stored in SQLite. The runtime's own session state is kept in a SageBox directory (`base_directory`), not in the user's `~/.copilot`.
+The backend turns SDK events into a small event union that follows AG-UI names (`RUN_STARTED`, `TEXT_MESSAGE_CONTENT`, `TOOL_CALL_START` and `TOOL_CALL_RESULT`, `RUN_ERROR`, `RUN_FINISHED`, and `CUSTOM` events named `sagebox.status`, `sagebox.change` and `sagebox.ui` for the approval cards and the generated views) and sends it over one WebSocket. The event models come from the `ag-ui-protocol` package. Messages and tool calls are stored in SQLite. The runtime's own session state is kept in a SageBox directory (`base_directory`), not in the user's `~/.copilot`.
 
 ### 7.7 Prompt injection
 
@@ -187,7 +186,7 @@ A2UI v0.9.1 is the declarative protocol, rendered by `@a2ui/react` and `@a2ui/we
 
 **Messages.** `createSurface`, `updateComponents`, `updateDataModel`, `deleteSurface` from the agent; `action` events back from the UI. Components form a flat list with ids, and bind to a data model by JSON Pointer.
 
-**Catalog.** A subset of the A2UI basic catalog (`Text`, `Row`, `Column`, `Card`, `Tabs`, `Divider`, `Button`, `TextField`, `ChoicePicker`, `CheckBox`) plus SageBox components: `DataTable`, `LineChart`, `BarChart`, `StatCard`, `CodeBlock` (read-only RouterOS text), and `RouterField` (a router selector). Charts and tables take a `source` property that names a read-only data feed the backend serves (for example `interface-traffic` with a router and interface list) instead of embedding data, so a live traffic chart is declarative and the agent never handles the samples. The catalog is one JSON Schema file, `src/sagebox/genui/catalog.json`. The Zod definitions in the frontend are checked against it by a test, so the two sides cannot drift.
+**Catalog.** Twelve components: `Text`, `Row`, `Column`, `Card`, `Divider`, `Button`, `TextField`, `SelectField`, `StatCard`, `DataTable`, `LineChart` and `CodeBlock` (read-only RouterOS text). `Tabs`, `CheckBox`, `BarChart` and `RouterField` of the first plan were not needed for the demos. Charts and tables take a `source` property that names a read-only data feed the backend serves (for example `interface-traffic` with a router and interface list) instead of embedding data, so a live traffic chart is declarative and the agent never handles the samples. The catalog is one JSON Schema file, `src/sagebox/genui/catalog.json`. The Zod definitions in the frontend are checked against it by a test, so the two sides cannot drift.
 
 **Safety rules.** No component accepts HTML, script, style or a URL. Markdown rendering has raw HTML turned off. The local function `openUrl` is not in the catalog. Messages are validated twice: in `render_ui` before they reach the UI, and by the renderer again.
 
@@ -263,7 +262,7 @@ During the PoC the maintainer asked for direct pushes to `master`. AGENTS.md wil
 
 Installers are built with PyInstaller (one-directory bundles) and one native wrapper per platform ([ADR 0005](adr/0005-packaging-and-release.md)): an Inno Setup `.exe` on Windows, a `.dmg` on macOS, a `.deb` and an AppImage on Linux. PyPI and every other public registry are not used. A version tag (`v0.1.0-alpha.1`) triggers the release workflow, which builds the installers on all three systems and publishes them, with checksums, to this repository's GitHub Releases as a pre-release when the tag has a suffix. Code signing and notarization are documented TODOs.
 
-**CI** (GitHub Actions) on every push and pull request: lint and types (ruff, mypy, `uv lock --check`, the prose check, `tsc`), unit tests on Linux (3.11, 3.12, 3.13), Windows and macOS (3.12), frontend tests and build, and a Linux end-to-end smoke test with Playwright against `sagebox serve`. Installer builds run for tags, manual dispatch and changes under `packaging/`.
+**CI** (GitHub Actions) on every push and pull request: lint and types (ruff, mypy, `uv lock --check`, the prose check, `tsc`), unit tests on Linux (3.11, 3.12, 3.13), Windows and macOS (3.12), frontend tests and build, and the `sagebox self-test`, which starts the app in demo mode and renders its UI. A Playwright smoke test was dropped: the API tests, the component tests and the self-test cover the same ground. Installer builds (`release.yml`) run for tags, manual dispatch and changes under `packaging/`; each one installs its installer and runs the self-test of the installed copy.
 
 **Minutes.** The `wiresage` organization is on the GitHub Free plan, which gives private repositories 2,000 Actions minutes per month, with Windows counted twice and macOS ten times. A full installer run on all three systems is roughly 200 billed minutes, so installer builds are deliberately not run on every push. Making the repository public (public repositories are free), buying minutes or adding a self-hosted runner removes the limit.
 
