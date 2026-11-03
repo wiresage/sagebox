@@ -138,7 +138,7 @@ jobs:
           # Paths, line endings, keychain and process handling differ here, so one version each is enough.
           - os: windows-latest
             python-version: "3.12"
-          - os: macos-latest
+          - os: macos-15
             python-version: "3.12"
     steps:
       - uses: actions/checkout@v7
