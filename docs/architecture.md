@@ -152,6 +152,8 @@ The default system prompt of the runtime says "You are GitHub Copilot, an AI cod
 
 SageBox proxies the MCP tools instead of handing the MCP server to the runtime. That keeps router passwords out of the runtime process, lets SageBox enforce the allowlist and redaction on every result, and gives one audit point. The mikrotik-mcp child is started by re-executing the SageBox executable with a hidden subcommand, which also works inside a frozen installer where no separate `python` exists. Write tools are not exposed to the model at all. Writes come only from the change engine after a person approves ([section 9](#9-change-workflow)).
 
+The router tools are about 90 definitions, so the runtime's tool search is switched on: the model is offered SageBox's own tools and one search tool, finds a router tool by name or purpose, and calls it (checked against the real runtime: 10 tools in the first request, 15 after one search). A lab test runs the whole path against a real router with a scripted model: search, a router tool through the mikrotik-mcp child with pinned host keys, a read through SageBox's own session, and a skill.
+
 ### 7.3 Knowledge
 
 [routeros-skills](https://github.com/wiresage/routeros-skills) is the agent's knowledge: 34 skills, each a `SKILL.md` (name and description in the prompt, body loaded on demand) plus generated `references/`. A build step (`scripts/sync_skills.py`) fetches a pinned commit and unpacks it into `src/sagebox/knowledge/skills/`, which is ignored by git. Skill front matter, including `description` as the trigger text, is read by the runtime itself. Reference pages are opened through `read_skill_file`.
