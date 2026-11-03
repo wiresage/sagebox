@@ -22,6 +22,11 @@ def utcnow_iso() -> str:
     return datetime.now(UTC).isoformat(timespec="seconds")
 
 
+def utcnow_precise() -> str:
+    """With microseconds, for rows that are sorted by when they happened (chats, change events)."""
+    return datetime.now(UTC).isoformat(timespec="microseconds")
+
+
 def migration_files() -> list[tuple[int, str]]:
     """The migrations as (number, SQL), in order."""
     found: list[tuple[int, str]] = []

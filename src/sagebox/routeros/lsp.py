@@ -63,3 +63,25 @@ def check_script(text: str, *, scope: str = "import") -> list[ScriptFinding]:
 
 def has_errors(findings: list[ScriptFinding]) -> bool:
     return any(f.severity == "error" for f in findings)
+
+
+@dataclass(frozen=True)
+class ResolvedCommand:
+    """A command the script runs, with the full menu path RouterOS would resolve it to (abbreviations expanded)."""
+
+    path: tuple[str, ...]
+    line: int  # 1-based
+
+
+def resolved_commands(text: str, *, scope: str = "import") -> list[ResolvedCommand]:
+    """Every command in ``text`` with its canonical path, following ``/menu`` context lines, blocks and substitutions.
+
+    ``/sys reb`` resolves to ``("system", "reboot")``, so a policy that matches on paths is not fooled by abbreviations.
+    Words that do not resolve (an unknown menu) are missing from the list; ``check_script`` reports them as findings.
+    """
+    analysis = analyze(text, scope=scope)
+    starts = _line_starts(text)
+    resolutions = analysis.commands.resolutions if analysis.commands is not None else []
+    return [
+        ResolvedCommand(path=tuple(r.path), line=bisect.bisect_right(starts, r.start)) for r in resolutions if r.kind == "command"
+    ]
