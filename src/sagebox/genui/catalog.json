@@ -1,0 +1,857 @@
+{
+  "catalogId": "https://github.com/wiresage/sagebox/genui/catalog/v1",
+  "components": {
+    "Button": {
+      "$defs": {
+        "ActionEvent": {
+          "additionalProperties": false,
+          "properties": {
+            "context": {
+              "anyOf": [
+                {
+                  "additionalProperties": {
+                    "anyOf": [
+                      {
+                        "maxLength": 4000,
+                        "type": "string"
+                      },
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "$ref": "#/$defs/Path"
+                      }
+                    ]
+                  },
+                  "propertyNames": {
+                    "maxLength": 40
+                  },
+                  "type": "object"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Context"
+            },
+            "name": {
+              "maxLength": 60,
+              "title": "Name",
+              "type": "string"
+            }
+          },
+          "required": [
+            "name"
+          ],
+          "title": "ActionEvent",
+          "type": "object"
+        },
+        "EventAction": {
+          "additionalProperties": false,
+          "properties": {
+            "event": {
+              "$ref": "#/$defs/ActionEvent"
+            }
+          },
+          "required": [
+            "event"
+          ],
+          "title": "EventAction",
+          "type": "object"
+        },
+        "Path": {
+          "additionalProperties": false,
+          "description": "A value read from the data model instead of written into the component.",
+          "properties": {
+            "path": {
+              "maxLength": 120,
+              "pattern": "^(/([^~/]|~[01])*)+$",
+              "title": "Path",
+              "type": "string"
+            }
+          },
+          "required": [
+            "path"
+          ],
+          "title": "Path",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "$ref": "#/$defs/EventAction"
+        },
+        "child": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,39}$",
+          "title": "Child",
+          "type": "string"
+        },
+        "component": {
+          "const": "Button",
+          "title": "Component",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,39}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "variant": {
+          "default": "default",
+          "enum": [
+            "primary",
+            "default"
+          ],
+          "title": "Variant",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "component",
+        "child",
+        "action"
+      ],
+      "title": "Button",
+      "type": "object"
+    },
+    "Card": {
+      "$defs": {
+        "Path": {
+          "additionalProperties": false,
+          "description": "A value read from the data model instead of written into the component.",
+          "properties": {
+            "path": {
+              "maxLength": 120,
+              "pattern": "^(/([^~/]|~[01])*)+$",
+              "title": "Path",
+              "type": "string"
+            }
+          },
+          "required": [
+            "path"
+          ],
+          "title": "Path",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "child": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,39}$",
+          "title": "Child",
+          "type": "string"
+        },
+        "component": {
+          "const": "Card",
+          "title": "Component",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,39}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "maxLength": 4000,
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Path"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title"
+        }
+      },
+      "required": [
+        "id",
+        "component",
+        "child"
+      ],
+      "title": "Card",
+      "type": "object"
+    },
+    "CodeBlock": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "maxLength": 8000,
+          "title": "Code",
+          "type": "string"
+        },
+        "component": {
+          "const": "CodeBlock",
+          "title": "Component",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,39}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "language": {
+          "default": "routeros",
+          "enum": [
+            "routeros",
+            "text"
+          ],
+          "title": "Language",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "component",
+        "code"
+      ],
+      "title": "CodeBlock",
+      "type": "object"
+    },
+    "Column": {
+      "additionalProperties": false,
+      "properties": {
+        "align": {
+          "default": "stretch",
+          "enum": [
+            "start",
+            "center",
+            "end",
+            "stretch"
+          ],
+          "title": "Align",
+          "type": "string"
+        },
+        "children": {
+          "items": {
+            "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,39}$",
+            "type": "string"
+          },
+          "maxItems": 30,
+          "title": "Children",
+          "type": "array"
+        },
+        "component": {
+          "const": "Column",
+          "title": "Component",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,39}$",
+          "title": "Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "component",
+        "children"
+      ],
+      "title": "Column",
+      "type": "object"
+    },
+    "DataTable": {
+      "$defs": {
+        "TableSource": {
+          "additionalProperties": false,
+          "properties": {
+            "feed": {
+              "const": "table",
+              "title": "Feed",
+              "type": "string"
+            },
+            "router": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Router",
+              "type": "string"
+            },
+            "table": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Table",
+              "type": "string"
+            }
+          },
+          "required": [
+            "feed",
+            "router",
+            "table"
+          ],
+          "title": "TableSource",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "columns": {
+          "anyOf": [
+            {
+              "items": {
+                "maxLength": 200,
+                "type": "string"
+              },
+              "maxItems": 12,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Columns"
+        },
+        "component": {
+          "const": "DataTable",
+          "title": "Component",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,39}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "rows": {
+          "anyOf": [
+            {
+              "items": {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "boolean"
+                    }
+                  ]
+                },
+                "maxItems": 12,
+                "type": "array"
+              },
+              "maxItems": 200,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rows"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TableSource"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "title": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title"
+        }
+      },
+      "required": [
+        "id",
+        "component"
+      ],
+      "title": "DataTable",
+      "type": "object"
+    },
+    "Divider": {
+      "additionalProperties": false,
+      "properties": {
+        "component": {
+          "const": "Divider",
+          "title": "Component",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,39}$",
+          "title": "Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "component"
+      ],
+      "title": "Divider",
+      "type": "object"
+    },
+    "LineChart": {
+      "$defs": {
+        "TrafficSource": {
+          "additionalProperties": false,
+          "properties": {
+            "feed": {
+              "const": "interface-traffic",
+              "title": "Feed",
+              "type": "string"
+            },
+            "interface": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Interface",
+              "type": "string"
+            },
+            "router": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Router",
+              "type": "string"
+            }
+          },
+          "required": [
+            "feed",
+            "router",
+            "interface"
+          ],
+          "title": "TrafficSource",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "component": {
+          "const": "LineChart",
+          "title": "Component",
+          "type": "string"
+        },
+        "height": {
+          "default": 200,
+          "maximum": 400,
+          "minimum": 120,
+          "title": "Height",
+          "type": "integer"
+        },
+        "id": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,39}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/TrafficSource"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title"
+        }
+      },
+      "required": [
+        "id",
+        "component",
+        "source"
+      ],
+      "title": "LineChart",
+      "type": "object"
+    },
+    "Row": {
+      "additionalProperties": false,
+      "properties": {
+        "align": {
+          "default": "center",
+          "enum": [
+            "start",
+            "center",
+            "end",
+            "stretch"
+          ],
+          "title": "Align",
+          "type": "string"
+        },
+        "children": {
+          "items": {
+            "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,39}$",
+            "type": "string"
+          },
+          "maxItems": 12,
+          "title": "Children",
+          "type": "array"
+        },
+        "component": {
+          "const": "Row",
+          "title": "Component",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,39}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "justify": {
+          "default": "start",
+          "enum": [
+            "start",
+            "center",
+            "end",
+            "spaceBetween"
+          ],
+          "title": "Justify",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "component",
+        "children"
+      ],
+      "title": "Row",
+      "type": "object"
+    },
+    "SelectField": {
+      "$defs": {
+        "Option": {
+          "additionalProperties": false,
+          "properties": {
+            "label": {
+              "maxLength": 200,
+              "title": "Label",
+              "type": "string"
+            },
+            "value": {
+              "maxLength": 80,
+              "title": "Value",
+              "type": "string"
+            }
+          },
+          "required": [
+            "label",
+            "value"
+          ],
+          "title": "Option",
+          "type": "object"
+        },
+        "Path": {
+          "additionalProperties": false,
+          "description": "A value read from the data model instead of written into the component.",
+          "properties": {
+            "path": {
+              "maxLength": 120,
+              "pattern": "^(/([^~/]|~[01])*)+$",
+              "title": "Path",
+              "type": "string"
+            }
+          },
+          "required": [
+            "path"
+          ],
+          "title": "Path",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "component": {
+          "const": "SelectField",
+          "title": "Component",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,39}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "label": {
+          "anyOf": [
+            {
+              "maxLength": 4000,
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Path"
+            }
+          ],
+          "title": "Label"
+        },
+        "options": {
+          "items": {
+            "$ref": "#/$defs/Option"
+          },
+          "maxItems": 100,
+          "minItems": 1,
+          "title": "Options",
+          "type": "array"
+        },
+        "value": {
+          "$ref": "#/$defs/Path"
+        }
+      },
+      "required": [
+        "id",
+        "component",
+        "label",
+        "value",
+        "options"
+      ],
+      "title": "SelectField",
+      "type": "object"
+    },
+    "StatCard": {
+      "$defs": {
+        "Path": {
+          "additionalProperties": false,
+          "description": "A value read from the data model instead of written into the component.",
+          "properties": {
+            "path": {
+              "maxLength": 120,
+              "pattern": "^(/([^~/]|~[01])*)+$",
+              "title": "Path",
+              "type": "string"
+            }
+          },
+          "required": [
+            "path"
+          ],
+          "title": "Path",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "component": {
+          "const": "StatCard",
+          "title": "Component",
+          "type": "string"
+        },
+        "hint": {
+          "anyOf": [
+            {
+              "maxLength": 4000,
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Path"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Hint"
+        },
+        "id": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,39}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "label": {
+          "anyOf": [
+            {
+              "maxLength": 4000,
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Path"
+            }
+          ],
+          "title": "Label"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "maxLength": 4000,
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Path"
+            }
+          ],
+          "title": "Value"
+        }
+      },
+      "required": [
+        "id",
+        "component",
+        "label",
+        "value"
+      ],
+      "title": "StatCard",
+      "type": "object"
+    },
+    "Text": {
+      "$defs": {
+        "Path": {
+          "additionalProperties": false,
+          "description": "A value read from the data model instead of written into the component.",
+          "properties": {
+            "path": {
+              "maxLength": 120,
+              "pattern": "^(/([^~/]|~[01])*)+$",
+              "title": "Path",
+              "type": "string"
+            }
+          },
+          "required": [
+            "path"
+          ],
+          "title": "Path",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "component": {
+          "const": "Text",
+          "title": "Component",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,39}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "text": {
+          "anyOf": [
+            {
+              "maxLength": 4000,
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Path"
+            }
+          ],
+          "title": "Text"
+        },
+        "variant": {
+          "default": "body",
+          "enum": [
+            "h2",
+            "h3",
+            "body",
+            "caption"
+          ],
+          "title": "Variant",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "component",
+        "text"
+      ],
+      "title": "Text",
+      "type": "object"
+    },
+    "TextField": {
+      "$defs": {
+        "Path": {
+          "additionalProperties": false,
+          "description": "A value read from the data model instead of written into the component.",
+          "properties": {
+            "path": {
+              "maxLength": 120,
+              "pattern": "^(/([^~/]|~[01])*)+$",
+              "title": "Path",
+              "type": "string"
+            }
+          },
+          "required": [
+            "path"
+          ],
+          "title": "Path",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "component": {
+          "const": "TextField",
+          "title": "Component",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,39}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "label": {
+          "anyOf": [
+            {
+              "maxLength": 4000,
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Path"
+            }
+          ],
+          "title": "Label"
+        },
+        "placeholder": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Placeholder"
+        },
+        "value": {
+          "$ref": "#/$defs/Path"
+        },
+        "variant": {
+          "default": "shortText",
+          "enum": [
+            "shortText",
+            "number"
+          ],
+          "title": "Variant",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "component",
+        "label",
+        "value"
+      ],
+      "title": "TextField",
+      "type": "object"
+    }
+  },
+  "protocolVersion": "v0.9"
+}
