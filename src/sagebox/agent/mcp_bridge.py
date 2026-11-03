@@ -19,6 +19,7 @@ import contextlib
 import hashlib
 import json
 import logging
+import os
 import sys
 from collections.abc import Callable, Sequence
 from pathlib import Path
@@ -86,6 +87,21 @@ def child_environment(state: AppState) -> dict[str, str]:
     if not devices:
         return {}
     return {"MIKROTIK_INVENTORY": json.dumps(devices), ENV_PINS: json.dumps(pins)}
+
+
+async def probe(command: Sequence[str] | None = None) -> list[str]:
+    """Start the child with a throwaway router and return the tool names the agent would get. The self-test uses it to prove that
+    the child starts in an installed or frozen app, where there is no separate Python to run it."""
+    cmd = list(command) if command else child_command()
+    inventory = [{"title": "probe", "host": "192.0.2.1", "username": "probe", "password": "probe"}]
+    params = StdioServerParameters(
+        command=cmd[0], args=cmd[1:], env={"MIKROTIK_INVENTORY": json.dumps(inventory), ENV_PINS: "{}"}
+    )
+    with open(os.devnull, "w", encoding="utf-8") as errlog:
+        async with stdio_client(params, errlog=errlog) as (read, write), ClientSession(read, write) as session:
+            await session.initialize()
+            listing = await asyncio.wait_for(session.list_tools(), START_TIMEOUT)
+    return [tool.name for tool in listing.tools if exposed(tool.name)]
 
 
 def agent_tools(

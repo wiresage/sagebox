@@ -6,8 +6,10 @@ the command database and the data files were packaged, without a visible window 
 
 from __future__ import annotations
 
+import asyncio
 import os
 import re
+import sys
 from collections.abc import Callable
 
 import httpx
@@ -69,6 +71,34 @@ def server_checks() -> list[tuple[str, str | None]]:
 
                 assert not [f for f in check_script("/ip address print\n") if f.severity == "error"]
 
+            def agent_files() -> None:
+                from sagebox.agent.prompt import system_prompt
+                from sagebox.agent.skills import list_skills, skills_dir
+
+                assert "SageBox assistant" in system_prompt({"propose_change", "render_ui"}), (
+                    "the system prompt files are missing"
+                )
+                root = skills_dir()
+                if getattr(sys, "frozen", False) or root is not None:
+                    assert root is not None and "routeros-fundamentals" in list_skills(root), "the bundled skills are missing"
+
+            def generated_views() -> None:
+                from sagebox.genui import build_view
+
+                view = build_view("t", [{"id": "root", "component": "Text", "text": "x"}])
+                assert len(view.messages) == 2
+
+            def agent_runtime_library() -> None:
+                from copilot import CopilotClient, Tool, ToolSet  # noqa: F401  (importing is the check)
+
+                assert ToolSet().add_custom("*").to_list() == ["custom:*"]
+
+            def router_tools_process() -> None:
+                from sagebox.agent.mcp_bridge import probe
+
+                names = asyncio.run(asyncio.wait_for(probe(), 90))
+                assert {"get_system_resource", "list_interfaces"} <= set(names) and "clear_logs" not in names, names
+
             check("server answers /api/health", health)
             check("the API needs the token", api_needs_token)
             check("demo routers are saved", demo_routers)
@@ -77,6 +107,10 @@ def server_checks() -> list[tuple[str, str | None]]:
             check("the built UI is served", ui_page)
             check("RouterOS command database (search)", command_database)
             check("script check (routeros-lsp)", script_check)
+            check("assistant prompt and bundled skills", agent_files)
+            check("generated view checks (A2UI)", generated_views)
+            check("Copilot SDK library", agent_runtime_library)
+            check("router tools process (mikrotik-mcp)", router_tools_process)
     finally:
         running.stop()
     return results
