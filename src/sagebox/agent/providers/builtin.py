@@ -22,6 +22,10 @@ class CopilotProvider:
             "Signs in with your own GitHub token through the Copilot SDK. It needs a fine-grained token and a Copilot "
             "subscription. SageBox never reads the token of the GitHub CLI or of an editor."
         ),
+        refusal_hint=(
+            "The account needs a Copilot plan, and the token must be allowed to use it: a fine-grained token with the "
+            "Copilot Requests permission."
+        ),
     )
 
     def session_provider(self, settings: ProviderSettings, secret: str | None) -> SessionProvider:
@@ -46,6 +50,7 @@ class OpenAIProvider:
         default_base_url="https://api.openai.com/v1",
         help_url="https://platform.openai.com/api-keys",
         note="Uses an API key. Signing in with a ChatGPT account is not offered yet; docs/provider-auth.md says why.",
+        refusal_hint="Check that the API key is valid, that its project may use the model, and that the account has credit.",
     )
 
     def session_provider(self, settings: ProviderSettings, secret: str | None) -> SessionProvider:
@@ -74,6 +79,7 @@ class AnthropicProvider:
         default_base_url="https://api.anthropic.com",
         help_url="https://console.anthropic.com/settings/keys",
         note="Uses an API key. Anthropic does not allow other apps to offer Claude.ai sign-in.",
+        refusal_hint="Check that the API key is valid and that the account has credit.",
     )
 
     def session_provider(self, settings: ProviderSettings, secret: str | None) -> SessionProvider:
@@ -98,6 +104,7 @@ class CompatibleProvider:
         help_url="https://github.com/ollama/ollama/blob/main/docs/openai.md",
         key_label="API key (optional)",
         note="For Ollama, vLLM, LiteLLM and other servers that speak the OpenAI chat completions protocol. Your prompts go to that server.",
+        refusal_hint="Check the API key field and that the server accepts that key.",
     )
 
     def session_provider(self, settings: ProviderSettings, secret: str | None) -> SessionProvider:

@@ -61,6 +61,20 @@ async def test_a_run_streams_ag_ui_events_and_stores_the_conversation() -> None:
     assert (stored["provider"], stored["model"]) == ("openai", "")
 
 
+async def test_a_refused_key_gets_the_advice_of_its_provider() -> None:
+    setup = Setup(script_of(Fail("The model service refused the request (HTTP 401).", "authorization")))
+    chat = setup.chats.create()
+    frames = await setup.say(chat["id"], "hello")
+    error = next(f for f in frames if f["type"] == "RUN_ERROR")
+    assert "HTTP 401" in error["message"] and "API key is valid" in error["message"]
+    assert "API key is valid" in setup.chats.get(chat["id"])["messages"][-1]["content"]  # stored with the advice
+
+    plain = Setup(script_of(Fail("The agent stopped: boom", "run_failed")))
+    other = plain.chats.create()
+    unchanged = next(f for f in await plain.say(other["id"], "hello") if f["type"] == "RUN_ERROR")
+    assert unchanged["message"] == "The agent stopped: boom"
+
+
 async def test_the_runtime_gets_the_tools_history_and_the_router_in_view() -> None:
     setup = Setup(script_of(Say("Hello there.")))
     chat = setup.chats.create()

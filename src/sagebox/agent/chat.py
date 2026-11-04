@@ -181,7 +181,7 @@ class ChatService:
         )
         calls: dict[str, dict[str, Any]] = {}
         async for event in self._runtime.run(request):
-            event = self._cleaned(event)
+            event = self._explained(self._cleaned(event), provider.info.refusal_hint)
             self._persist(chat_id, event, calls)
             yield event
             while surfaces:
@@ -215,6 +215,13 @@ class ChatService:
             return ToolFinished(event.call_id, event.name, event.ok, self._redactor.text(event.result))
         if isinstance(event, RunFailed):
             return RunFailed(self._redactor.text(event.message), event.code)
+        return event
+
+    @staticmethod
+    def _explained(event: AgentEvent, hint: str) -> AgentEvent:
+        """A refused key or token gets the provider's advice on what to check."""
+        if isinstance(event, RunFailed) and event.code == "authorization" and hint:
+            return RunFailed(f"{event.message.rstrip()} {hint}", event.code)
         return event
 
     def _with_context(self, text: str, router_id: str | None) -> str:

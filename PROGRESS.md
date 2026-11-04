@@ -95,6 +95,7 @@ Python 3.11 or newer (the Copilot SDK and Starlette 1.x require it). Test matrix
 - **Bug found by a test:** validators written with `re.match(r"...$")` accept a trailing newline (`$` matches before it). All validators use `fullmatch`.
 - **Apply path changed from the plan:** instead of typing commands into the console one at a time, the approved script is uploaded over SFTP and run with `/import ... verbose=yes` inside Safe Mode (clean per-line errors, blocks work, no echo parsing). `/import ... dry-run` is a router-side check of command and parameter names. Needs the `ftp` policy. See ADR 0004.
 - **Search:** the plan says FTS5; the S4 implementation uses an in-memory index instead (no SQLite extension needed, fast enough for the command database). `docs/architecture.md` is updated in S4.
+- **Live Copilot check (2026-11-04):** the maintainer allowed one try with their GitHub CLI login. The runtime started and signed in with that OAuth token (`gho_`), but the Copilot service answered the first request (the model list) with HTTP 403, "unauthorized: not authorized to use this Copilot feature", and a chat turn ended with an authorization error. No chat with a real model has happened. It is not known whether the account has a Copilot plan or whether Copilot refuses this token type. The check found two weak messages: Settings said "Could not reach the service (JsonRpcError)" for a refusal, and the chat said only that the credentials may be invalid. Both now give the service's answer and what to check (`ProviderInfo.refusal_hint`), with tests for the parsing of the runtime's error, the Settings messages and the chat hint.
 
 ## Findings from the research and spikes
 
@@ -112,13 +113,13 @@ Python 3.11 or newer (the Copilot SDK and Starlette 1.x require it). Test matrix
 None of these blocks the build.
 
 1. A GitHub OAuth App or GitHub App owned by the organization for "Sign in with GitHub" (Copilot). Until then: a pasted fine-grained token.
-2. A real provider key for live agent tests (never put it in the repository). Automated tests use a mock server.
+2. A real provider key for live agent tests (never put it in the repository). Automated tests use a mock server. The `gh` login was tried on 2026-11-04 and refused by Copilot (HTTP 403); a fine-grained token with the Copilot Requests permission, or an OpenAI or Anthropic key, is still needed.
 3. routeros-skills references: they are bundled in the installers now (MikroTik's documentation keeps its own copyright; the notice ships with them). Keep that for a private PoC, decide again before a public release.
 4. Make the repository public later? It would lift the Actions minute limit and make "Sign in with ChatGPT" possible.
 
 ## Known gaps
 
-- **Not tested against real services** (nobody had a key or a token): the Copilot sign-in path and the `model` default of the Copilot provider, OpenAI and Anthropic keys, and a real model writing views or proposing changes. The mock-model tests prove the plumbing, not the model's judgement. The system prompt and the `render_ui` description are untested with a real model and will need tuning.
+- **Not tested against real services** (nobody had a usable key or token; Copilot refused the maintainer's `gh` login on 2026-11-04): the Copilot sign-in path and the `model` default of the Copilot provider, OpenAI and Anthropic keys, and a real model writing views or proposing changes. The mock-model tests prove the plumbing, not the model's judgement. The system prompt and the `render_ui` description are untested with a real model and will need tuning.
 - A chat that survives an app restart gets its history as text, not as the SDK's own session.
 - No MAC-layer connections, no RoMON, no code signing or notarization, no auto-update, no MSI, `.rpm`, Linux arm64 or macOS Intel build.
 - mikrotik-mcp itself still accepts any SSH host key; SageBox replaces that policy in its child process.

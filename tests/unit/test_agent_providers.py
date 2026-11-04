@@ -16,6 +16,12 @@ def test_the_registry_has_the_four_providers() -> None:
         get_provider("nope")
 
 
+def test_every_provider_says_what_to_check_when_its_key_is_refused() -> None:
+    for provider in PROVIDERS.values():
+        assert provider.info.refusal_hint.endswith(".")
+        assert "refusal_hint" not in provider.info.to_dict()  # it is said after a refusal, not shown on the settings screen
+
+
 def test_copilot_needs_a_fine_grained_github_token() -> None:
     provider = get_provider("copilot")
     with pytest.raises(ProviderNotReady, match="GitHub token"):

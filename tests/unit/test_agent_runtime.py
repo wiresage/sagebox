@@ -155,6 +155,54 @@ def test_the_runtime_does_not_inherit_github_tokens() -> None:
     assert {"GH_TOKEN", "GITHUB_TOKEN", "COPILOT_GITHUB_TOKEN"} <= runtime._SCRUBBED_ENV
 
 
+#: A refusal as the runtime reports it (captured from the real service, shortened): one long JSON-RPC error with the response headers.
+REFUSAL = (
+    'JSON-RPC Error -32603: Request models.list failed with message: GenericFailure, {"kind":"http","status":403,'
+    '"statusText":"Forbidden","body":"unauthorized: not authorized to use this Copilot feature\\n","hasRequestId":true,'
+    '"headers":[{"name":"x-github-request-id","value":"FE02:22D8B0:915727"}],"capturedAssignmentContext":null}'
+)
+
+
+def test_a_refusal_by_the_model_service_is_told_apart_from_other_errors() -> None:
+    refused = runtime.service_refusal(RuntimeError(REFUSAL))
+    assert refused is not None and refused.status == 403
+    assert refused.detail == "unauthorized: not authorized to use this Copilot feature"
+    assert "FE02" not in str(refused)  # the response headers are dropped
+    assert runtime.service_refusal(RuntimeError("Connection closed")) is None
+    busy = runtime.service_refusal(RuntimeError('{"kind":"http","status":503,"body":"busy"}'))
+    assert busy is not None and (busy.status, busy.detail) == (503, "busy")
+
+
+async def test_listing_models_turns_a_refusal_into_a_short_error_and_passes_other_errors_on() -> None:
+    class Refusing:
+        async def list_models(self) -> list[Any]:
+            raise RuntimeError(REFUSAL)
+
+    class Broken:
+        async def list_models(self) -> list[Any]:
+            raise OSError("pipe closed")
+
+    live = runtime.CopilotRuntime()
+    live._clients.update({"refused": Refusing(), "broken": Broken()})
+    with pytest.raises(runtime.ServiceRefused) as caught:
+        await live.list_models(SessionProvider(model=None, github_token="refused"))
+    assert caught.value.status == 403
+    with pytest.raises(OSError, match="pipe closed"):
+        await live.list_models(SessionProvider(model=None, github_token="broken"))
+
+
+async def test_a_session_the_service_refuses_ends_the_run_with_an_authorization_failure(monkeypatch: pytest.MonkeyPatch) -> None:
+    live = runtime.CopilotRuntime()
+
+    async def refuse(_request: RunRequest) -> Any:
+        raise RuntimeError(REFUSAL)
+
+    monkeypatch.setattr(live, "_session", refuse)
+    events = [e async for e in live.run(request(provider=SessionProvider(model=None, github_token="tok")))]
+    failure = next(e for e in events if isinstance(e, RunFailed))
+    assert failure.code == "authorization" and "HTTP 403" in failure.message and "FE02" not in failure.message
+
+
 async def test_the_scripted_runtime_plays_its_script_and_calls_real_tools() -> None:
     async def list_routers(_args: dict[str, Any]) -> str:
         return json.dumps(["a"])

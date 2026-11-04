@@ -28,6 +28,8 @@ class ProviderInfo:
     key_label: str = "API key"
     #: One or two plain sentences for the settings screen: what signing in means for this provider.
     note: str = ""
+    #: What to check when the service refuses the key or token (HTTP 401 or 403). Said after the refusal; not part of ``to_dict``.
+    refusal_hint: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         return {

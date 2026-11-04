@@ -37,6 +37,42 @@ _SCRUBBED_ENV = frozenset({"GH_TOKEN", "GITHUB_TOKEN", "COPILOT_GITHUB_TOKEN", "
 DEFER_TOOLS_ABOVE = 24
 _HISTORY_MESSAGES = 20
 _HISTORY_CHARS = 12_000
+_HTTP_FAILURE = re.compile(r'"kind"\s*:\s*"http"\s*,\s*"status"\s*:\s*(\d{3})')
+_HTTP_BODY = re.compile(r'"body"\s*:\s*"((?:[^"\\]|\\.)*)"')
+
+
+class ServiceRefused(Exception):
+    """The model service answered and said no. The runtime reports that as one long JSON-RPC error that carries the response
+    headers; this keeps the HTTP status and the service's own words and drops the rest."""
+
+    def __init__(self, status: int, detail: str = "") -> None:
+        super().__init__(f"HTTP {status}" + (f": {detail}" if detail else ""))
+        self.status = status
+        self.detail = detail
+
+
+def service_refusal(exc: BaseException) -> ServiceRefused | None:
+    """The refusal inside an SDK error, or None when the error is not an HTTP answer of the model service."""
+    text = str(exc)
+    status = _HTTP_FAILURE.search(text)
+    if status is None:
+        return None
+    detail = ""
+    body = _HTTP_BODY.search(text)
+    if body is not None:
+        with contextlib.suppress(ValueError):
+            detail = " ".join(str(json.loads(f'"{body.group(1)}"')).split())[:200]
+    return ServiceRefused(int(status.group(1)), detail)
+
+
+def _failure(exc: Exception, lead: str, code: str) -> RunFailed:
+    """An SDK error as a failure the person can read: a refusal by the service in plain words, anything else with its type."""
+    refusal = service_refusal(exc)
+    if refusal is not None:
+        return RunFailed(
+            f"The model service refused the request ({refusal}).", "authorization" if refusal.status in (401, 403) else code
+        )
+    return RunFailed(f"{lead}: {type(exc).__name__}: {exc}", code)
 
 
 @dataclass(frozen=True)
@@ -87,7 +123,7 @@ class CopilotRuntime:
             live, fresh = await self._session(request)
         except Exception as exc:
             log.warning("agent session failed to start: %r", exc)
-            yield RunFailed(f"The agent could not start: {type(exc).__name__}: {exc}", "start_failed")
+            yield _failure(exc, "The agent could not start", "start_failed")
             return
 
         queue: asyncio.Queue[AgentEvent | None] = asyncio.Queue()
@@ -110,7 +146,7 @@ class CopilotRuntime:
             yield RunFailed(f"The agent did not finish within {int(RUN_TIMEOUT)} seconds and was stopped.", "timeout")
         except Exception as exc:
             log.warning("agent run failed: %r", exc)
-            yield RunFailed(f"The agent stopped: {type(exc).__name__}: {exc}", "run_failed")
+            yield _failure(exc, "The agent stopped", "run_failed")
         finally:
             unsubscribe()
             if not finished:
@@ -129,7 +165,13 @@ class CopilotRuntime:
 
     async def list_models(self, provider: SessionProvider) -> list[str]:
         client = await self._client(provider.github_token)
-        return sorted({str(model.id) for model in await client.list_models()})
+        try:
+            return sorted({str(model.id) for model in await client.list_models()})
+        except Exception as exc:
+            refusal = service_refusal(exc)
+            if refusal is None:
+                raise
+            raise refusal from exc
 
     async def close(self) -> None:
         async with self._lock:
@@ -351,6 +393,7 @@ class Call:
 @dataclass(frozen=True)
 class Fail:
     message: str
+    code: str | None = None
 
 
 Step = Say | Call | Fail
@@ -383,7 +426,7 @@ class ScriptedRuntime:
                 result = as_text(await tool.handler(step.arguments)) if tool else f"Error: no tool named {step.tool}."
                 yield ToolFinished(call_id, step.tool, not result.startswith("Error: "), result)
             else:
-                yield RunFailed(step.message)
+                yield RunFailed(step.message, step.code)
                 return
 
     async def cancel(self, chat_id: str) -> None:
@@ -416,5 +459,7 @@ __all__ = [
     "RunRequest",
     "Say",
     "ScriptedRuntime",
+    "ServiceRefused",
     "echo_script",
+    "service_refusal",
 ]

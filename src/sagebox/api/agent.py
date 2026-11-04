@@ -14,7 +14,9 @@ from pydantic import BaseModel, Field
 from sagebox.agent.chat import ChatBusy, ChatNotFound
 from sagebox.agent.events import dump
 from sagebox.agent.providers import PROVIDERS, ProviderNotReady, get_provider
+from sagebox.agent.providers.base import ProviderInfo
 from sagebox.agent.providers.models import list_models
+from sagebox.agent.runtime import ServiceRefused
 from sagebox.agent.service import AgentService
 from sagebox.api.deps import State, problem
 from sagebox.state import AppState
@@ -85,6 +87,16 @@ def delete_provider_key(provider_id: str, state: State) -> Any:
         return problem(404, "provider_not_found", exc.args[0])
 
 
+def _refusal_note(info: ProviderInfo, refused: ServiceRefused) -> str:
+    """What the settings screen says when the service answered but refused: its status and words, then what to check."""
+    detail = f": {refused.detail}" if refused.detail else ""
+    if refused.status in (401, 403):
+        return f"{info.label} refused the request (HTTP {refused.status}{detail}). {info.refusal_hint}".strip()
+    if refused.status == 429:
+        return f"{info.label} is limiting this account (HTTP 429). Wait a little and try again."
+    return f"{info.label} answered HTTP {refused.status}{detail}."
+
+
 async def _models(state: AppState, provider_id: str) -> tuple[list[str], bool, str | None]:
     """Model ids a provider offers, whether the list came from the service, and a note when it did not."""
     agent = agent_of(state)
@@ -102,6 +114,8 @@ async def _models(state: AppState, provider_id: str) -> tuple[list[str], bool, s
             models = await asyncio.to_thread(list_models, provider.info, chosen, secret)
     except ProviderNotReady as exc:
         return suggestions, False, str(exc)
+    except ServiceRefused as exc:
+        return suggestions, False, _refusal_note(provider.info, exc)
     except httpx.HTTPStatusError as exc:
         return suggestions, False, f"The server answered {exc.response.status_code}. Check the key and the address."
     except Exception as exc:

@@ -9,7 +9,8 @@ import pytest
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
-from sagebox.agent.runtime import ScriptedRuntime, echo_script
+from sagebox.agent.providers import SessionProvider
+from sagebox.agent.runtime import ScriptedRuntime, ServiceRefused, echo_script
 from sagebox.agent.service import build_agent_service
 from sagebox.app import create_app
 from sagebox.security import COOKIE_NAME, TOKEN_HEADER
@@ -81,6 +82,26 @@ def test_bad_provider_requests_are_answered_with_a_reason(client: TestClient) ->
     assert client.put("/api/providers/openai", json={"api_key": "   "}).status_code == 400
     assert client.put("/api/agent/provider", json={"provider": "anthropic"}).json() == {"active": "anthropic"}
     assert client.get("/api/providers").json()["active"] == "anthropic"
+
+
+class RefusingRuntime(ScriptedRuntime):
+    async def list_models(self, provider: SessionProvider) -> list[str]:
+        raise ServiceRefused(403, "unauthorized: not authorized to use this Copilot feature")
+
+
+def test_a_refused_token_is_explained_on_the_settings_screen(state: AppState) -> None:
+    state.agent = build_agent_service(state, runtime=RefusingRuntime(echo_script))
+    state.demo = False  # the model list is not faked outside demo mode
+    client = TestClient(
+        create_app(state, token=TOKEN, port=PORT), base_url=f"http://127.0.0.1:{PORT}", headers={TOKEN_HEADER: TOKEN}
+    )
+    client.put("/api/providers/copilot", json={"api_key": "github_pat_test"})
+    models = client.get("/api/providers/copilot/models").json()
+    assert models["live"] is False and "HTTP 403" in models["message"] and "Copilot plan" in models["message"]
+    assert "not authorized to use this Copilot feature" in models["message"]
+    test = client.post("/api/providers/copilot/test").json()
+    assert test["ok"] is False and "refused the request" in test["message"]
+    assert "github_pat_test" not in json.dumps([models, test])
 
 
 def test_the_model_list_falls_back_to_suggestions_in_demo_mode(client: TestClient) -> None:
