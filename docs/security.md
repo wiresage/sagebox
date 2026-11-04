@@ -36,7 +36,6 @@ What SageBox protects, how, where a test checks it, and what it does not protect
 - **The redactor is pattern based.** A secret in an unusual shape, or in a free-text comment, can get through; masking known secrets and the common key names is a best effort, not a guarantee.
 - **The installers are not signed or notarized**, and the Copilot runtime download is verified by the SDK, not by SageBox. See [packaging.md](packaging.md).
 - **An abbreviated hardware-only command** (`/sys rout upg`) is not in the command database and can pass with the typed confirmation.
-- **mikrotik-mcp 0.26.2 annotates `clear_logs` as read-only.** SageBox holds that tool back by name. To report upstream.
 - **MNDP discovery** is tested with packets built from the documented layout, not captured from a real network.
 - **Not tested against real services:** the Copilot sign-in path, OpenAI and Anthropic keys, a real model writing views. The tests use mock servers and scripted runtimes.
 - **A local user who can read your process memory or your keychain session** can read the secrets SageBox holds. SageBox does not defend against an attacker who already runs as you.

@@ -5,8 +5,7 @@ only read as ``AgentTool`` objects, so the runtime never talks to the child and 
 Three layers keep the model from changing a router through this path:
 
 1. the child runs in read-only mode, so mikrotik-mcp registers no tool that is not annotated as reading;
-2. only tools with a reading name (``get_``, ``list_`` and a few more) are exposed, and a short list is held back by name because
-   mikrotik-mcp 0.26.2 annotates ``clear_logs`` as read-only (see docs/security.md);
+2. only tools with a reading name (``get_``, ``list_`` and a few more) are exposed, and a short list is held back by name;
 3. a change reaches a router only through the change engine, after a person approved the exact commands.
 
 Routers whose SSH host key SageBox has not pinned are not given to the child at all.
@@ -40,10 +39,10 @@ log = logging.getLogger(__name__)
 
 #: Tool names that read. Anything else mikrotik-mcp lists is not exposed, whatever its annotation says.
 READ_PREFIXES = ("get_", "list_", "search_", "check_", "test_")
-#: Read-looking tools held back: ``clear_logs`` is annotated read-only by mikrotik-mcp 0.26.2 but deletes the log (the prefix rule
-#: already drops it; it stays here so the reason is written down), ``monitor_logs`` streams, ``scan_wireless_networks`` drives the
-#: radio, ``export_section`` dumps configuration, ``list_devices`` repeats ``list_routers``, ``safe_mode_status`` is for mikrotik-mcp's own
-#: Safe Mode session.
+#: Held back by name: ``clear_logs`` only explains that RouterOS cannot clear its log (it never touches the router, but its name
+#: promises a change), ``monitor_logs`` streams, ``scan_wireless_networks`` drives the radio, ``export_section`` dumps configuration,
+#: ``list_devices`` repeats ``list_routers``, ``safe_mode_status`` is for mikrotik-mcp's own Safe Mode session. The prefix rule
+#: already drops all of them except ``list_devices``; the list keeps the reasons written down.
 HELD_BACK = frozenset(
     {"clear_logs", "monitor_logs", "scan_wireless_networks", "export_section", "list_devices", "safe_mode_status"}
 )

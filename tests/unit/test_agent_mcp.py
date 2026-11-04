@@ -27,7 +27,7 @@ from support.ssh_server import FakeSSHServer
         ("search_logs", True),
         ("check_route_path", True),
         ("test_dns_query", True),
-        ("clear_logs", False),  # annotated read-only by mikrotik-mcp 0.26.2, but it deletes the log
+        ("clear_logs", False),  # only explains that RouterOS cannot clear its log, and its name promises a change
         ("monitor_logs", False),
         ("scan_wireless_networks", False),
         ("export_section", False),
