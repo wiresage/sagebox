@@ -121,7 +121,7 @@ The transport is SSH ([ADR 0004](adr/0004-routeros-transport.md)). Reasons in sh
 
 **Building commands.** Reads use fixed command templates. Any value that comes from a user or a model passes a validator and a quoting helper before it is placed in a command, and equality filters are limited to known property names. The rules in mikrotik-mcp's `AGENTS.md` apply: a write that prints anything is a refusal, positions are never used as ids, `[find]` that matches nothing succeeds silently, and enum values are quoted.
 
-**Discovery.** `routeros/mndp.py` listens on UDP 5678 and sends the discovery request. The packet layout (a four byte header with a sequence number, then TLVs of 16-bit type and 16-bit length in network byte order; types 1 MAC, 5 identity, 7 version, 8 platform, 10 uptime, 11 software id, 12 board, 14 unpack, 15 IPv6, 16 interface name, 17 IPv4) follows the [Wireshark dissector](https://github.com/wireshark/wireshark/blob/master/epan/dissectors/packet-mndp.c). The first slice that touches it captures real packets from the lab and stores them as test fixtures. Selecting a neighbor pre-fills the "add router" form. Connecting by MAC is out of scope.
+**Discovery.** `routeros/mndp.py` listens on UDP 5678 and sends the discovery request. The packet layout (a four byte header with a sequence number, then TLVs of 16-bit type and 16-bit length in network byte order; types 1 MAC, 5 identity, 7 version, 8 platform, 10 uptime, 11 software id, 12 board, 14 unpack, 15 IPv6, 16 interface name, 17 IPv4) follows the [Wireshark dissector](https://github.com/wireshark/wireshark/blob/master/epan/dissectors/packet-mndp.c). The lab containers use QEMU user-mode networking and never send MNDP, so the parser is tested with packets built from this layout, and a capture from a real network is still missing. Selecting a neighbor pre-fills the "add router" form. Connecting by MAC is out of scope.
 
 **Lab.** The test lab is the one mikrotik-mcp ships (`routeros-docker/docker-compose.yml`, two RouterOS CHR containers in QEMU). SageBox integration tests read the lab addresses from environment variables, are marked `integration`, never run by default and never touch a real router.
 
@@ -258,7 +258,7 @@ SageBox mirrors the WireSage repositories. Where mikrotik-mcp has no equivalent,
 | Version | GitVersion from commit messages, placeholder `0.0.0` in `pyproject.toml`, CI writes the real value | mikrotik-mcp |
 | Prose | Plain sentences, no em dashes | routeros-lsp, routeros-skills |
 
-During the PoC the maintainer asked for direct pushes to `master`. AGENTS.md will say so and switch to pull requests once the repository has more than one contributor.
+During the PoC the maintainer asked for direct pushes to `master`. AGENTS.md says so, and says to switch to pull requests once the repository has more than one contributor.
 
 ## 12. Packaging, CI and release
 
@@ -272,17 +272,17 @@ Installers are built with PyInstaller (one-directory bundles) and one native wra
 
 ## 13. Risks and open questions
 
-Risks that the first slices must retire:
+Risks that the first slices had to retire. Where the status changed after the build, the item says so:
 
 1. **A2UI maturity.** Everything is 0.x and published daily (`@a2ui/react` 0.15.0 and `a2ui-core` 0.5.0 appeared on 2026-11-02). Mitigation: exact pins, one isolated module per side, the catalog as our own JSON Schema, a contract test.
-2. **Copilot runtime.** A 153 MB binary fetched on first use, owned by GitHub. Mitigation: the `AgentRuntime` interface, `COPILOT_CLI_PATH` for offline installs, a network check during a chat to confirm that only the chosen provider is contacted (not yet done: the spike used a local mock server).
+2. **Copilot runtime.** A 153 MB binary fetched on first use, owned by GitHub. Mitigation: the `AgentRuntime` interface, `COPILOT_CLI_PATH` for offline installs, a network check during a chat to confirm that only the chosen provider is contacted. Status: done in slice S6 for a BYOK chat against a mock server (only the configured base URL was contacted); not repeated with a real provider.
 3. **QtWebEngine in CI and in frozen bundles.** Mitigation: Qt stays out of unit tests, `--self-test` starts the server and loads the page without a visible window, and a manual dispatch job runs the frozen app.
-4. **macOS and Linux installers cannot be run on the development machine** (Windows 11). Mitigation: Linux packaging is rehearsed in a local container; macOS is verified only by CI and by whoever has a Mac.
+4. **macOS and Linux installers cannot be run on the development machine** (Windows 11). Mitigation: Linux packaging is rehearsed in a local container; macOS is verified only by CI and by whoever has a Mac. Status: still open, nobody has run the macOS or Linux installers on a real desktop (phase 4 in [roadmap.md](roadmap.md)).
 5. **Free-plan CI minutes** (section 12).
 
-Questions only the maintainer can answer, none of which blocks the build:
+Questions only the maintainer can answer, none of which blocks the build (the work behind them is in [roadmap.md](roadmap.md)):
 
 1. A GitHub OAuth App or GitHub App registered by the organization would give a "Sign in with GitHub" button for Copilot. Until then the PoC takes a fine-grained token (`github_pat_`) pasted into settings.
-2. Real provider keys are needed to try the agent against a live model. Automated tests use a local mock server that speaks the OpenAI protocol.
-3. Bundle the routeros-skills references or download them on first run? (7.3)
+2. Real provider keys are needed to try the agent against a live model. Automated tests use a local mock server that speaks the OpenAI protocol. Status: still open. Copilot refused the maintainer's `gh` login on 2026-11-04 and the maintainer parked the test.
+3. Bundle the routeros-skills references or download them on first run? (7.3) Status: decided for the proof of concept. They are bundled, and the installers carry MikroTik's notice. Decide again before a public release.
 4. Is "Sign in with ChatGPT" worth pursuing once the repository is public? ([provider-auth.md](provider-auth.md))

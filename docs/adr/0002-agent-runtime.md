@@ -44,7 +44,7 @@ Run against a local mock OpenAI server, so no key and no cost.
 - `CopilotClient(env=...)` replaces the child environment. With only one variable set, the runtime failed on Windows with `os error 10106` (Winsock) until the full environment was passed.
 - The runtime downloads on first use or with `python -m copilot download-runtime`: 153 MB on Windows, checked against a checksum file, cached in a configurable directory (`COPILOT_CLI_EXTRACT_DIR`, or `COPILOT_CLI_PATH` to point at a copy).
 
-Not yet verified: a real provider call, the network destinations of the runtime during a chat, and macOS and Linux behavior. The first agent slice starts with these checks.
+Open after the spike: a real provider call, the network destinations of the runtime during a chat, and macOS and Linux behavior. The first agent slice ran these checks; see "As built" at the end.
 
 ## Consequences
 
@@ -56,3 +56,9 @@ Not yet verified: a real provider call, the network destinations of the runtime 
 ## Revisit when
 
 A spike result above fails on macOS or Linux, the runtime contacts hosts other than the chosen provider, or the SDK's BYOK mode loses a provider.
+
+## As built (2026-11-04)
+
+- **Network destinations.** With a proxy that refuses every connection, a BYOK chat attempted only the configured base URL (6 retries) and no other host, also during 3 seconds of idle. Telemetry is switched off with `COPILOT_TELEMETRY_DISABLED`. The first start downloads the runtime itself, about 150 MB.
+- **A real provider call has not happened.** The runtime accepted the maintainer's `gh` login (an OAuth token) and the Copilot service refused it with HTTP 403, "not authorized to use this Copilot feature". It is not known whether that account has a Copilot plan or whether Copilot refuses this token type. Phase 3 in [roadmap.md](../roadmap.md) has the next step.
+- **macOS and Linux.** A chat with the Copilot runtime has not been tried there. CI runs the self-test of each installed copy, and nobody has run the installers on a real Mac or Linux desktop.

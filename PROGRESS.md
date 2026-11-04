@@ -1,15 +1,17 @@
 # PROGRESS
 
-Last updated: 2026-11-03 (after S10). This file lets work resume in a new session. Keep it current after every slice.
+Last updated: 2026-11-04 (after the live Copilot check and the roadmap). This file lets work resume in a new session. Keep it current after every slice.
 
 ## State
 
-**Phase 1 (research and plan) was approved on 2026-11-02. Phase 2 (build) is under way:** S0 to S10 are done. The pre-release `v0.1.0-alpha.1` is cut (see the last entry of the build log).
+**Phase 1 (research and plan) was approved on 2026-11-02. Phase 2 (build) is done:** S0 to S10 are finished and the pre-release `v0.1.0-alpha.1` is published. Three commits came after the tag (a docs correction, a test change and a fix for the messages shown when a model service refuses a token), so the installers lack that fix.
+
+**The incoming phases** are in [docs/roadmap.md](docs/roadmap.md): 3 live model (parked by the maintainer on 2026-11-04, it needs a credential), 4 sign-in and distribution, 5 depth and design.
 
 ## How to resume
 
 1. Read [docs/architecture.md](docs/architecture.md) and the five records in [docs/adr/](docs/adr/). [docs/provider-auth.md](docs/provider-auth.md) has the sign-in findings.
-2. Pick the first unchecked slice below.
+2. All slices below are done. Pick the next piece of work from [docs/roadmap.md](docs/roadmap.md).
 3. Local setup (Windows 11 development machine): Python 3.13, Node 22.14, Docker Desktop, `gh` logged in as `jeff-nasseri`. The installed `uv` is 0.5.9, too old for this repository (`required-version >=0.11`, CI pins 0.13.x). The build sessions used a separate uv 0.13.6 (`python -m venv <dir>; <dir>/Scripts/pip install uv==0.13.6`) instead of updating the global one.
 4. Commit email: `git config user.email sir.jeff.nasseri@gmail.com` per repository. Conventional Commits, small commits, push to `master` (the maintainer asked for direct pushes during the PoC).
 5. Lab (RouterOS CHR in Docker, shared with mikrotik-mcp): start it with `docker compose -p routeros-docker -f B:\root\ops\mikrotik-mcp\mikroitk-mcp-repository\routeros-docker\docker-compose.yml -f B:\root\ops\mikrotik-mcp\health-check\lab-override.yml up -d`. RouterA is 7.25 (SSH 2222, REST 80, API 8728), RouterB is 7.23.8 (SSH 2223, REST 8081, API 8738). Credentials are in `B:\root\ops\mikrotik-mcp\inventory.yml`; never copy them into this repository.
@@ -96,6 +98,7 @@ Python 3.11 or newer (the Copilot SDK and Starlette 1.x require it). Test matrix
 - **Apply path changed from the plan:** instead of typing commands into the console one at a time, the approved script is uploaded over SFTP and run with `/import ... verbose=yes` inside Safe Mode (clean per-line errors, blocks work, no echo parsing). `/import ... dry-run` is a router-side check of command and parameter names. Needs the `ftp` policy. See ADR 0004.
 - **Search:** the plan says FTS5; the S4 implementation uses an in-memory index instead (no SQLite extension needed, fast enough for the command database). `docs/architecture.md` is updated in S4.
 - **Live Copilot check (2026-11-04):** the maintainer allowed one try with their GitHub CLI login. The runtime started and signed in with that OAuth token (`gho_`), but the Copilot service answered the first request (the model list) with HTTP 403, "unauthorized: not authorized to use this Copilot feature", and a chat turn ended with an authorization error. No chat with a real model has happened. It is not known whether the account has a Copilot plan or whether Copilot refuses this token type. The check found two weak messages: Settings said "Could not reach the service (JsonRpcError)" for a refusal, and the chat said only that the credentials may be invalid. Both now give the service's answer and what to check (`ProviderInfo.refusal_hint`), with tests for the parsing of the runtime's error, the Settings messages and the chat hint.
+- **Finalization for the incoming phases (2026-11-04):** new `docs/roadmap.md` with phases 3 to 5 (what each needs from the maintainer, the work, when it is done). Statements that had gone stale were brought in line with the build: the MNDP fixtures sentence and the risk and question lists in `docs/architecture.md`, and the open checks of ADR 0002 (now with an "As built" section). Repository at that point: one branch (`master`), one tag (`v0.1.0-alpha.1` on `7e6cb94`), no open pull requests or issues.
 
 ## Findings from the research and spikes
 
@@ -113,7 +116,7 @@ Python 3.11 or newer (the Copilot SDK and Starlette 1.x require it). Test matrix
 None of these blocks the build.
 
 1. A GitHub OAuth App or GitHub App owned by the organization for "Sign in with GitHub" (Copilot). Until then: a pasted fine-grained token.
-2. A real provider key for live agent tests (never put it in the repository). Automated tests use a mock server. The `gh` login was tried on 2026-11-04 and refused by Copilot (HTTP 403); a fine-grained token with the Copilot Requests permission, or an OpenAI or Anthropic key, is still needed.
+2. A real provider key for live agent tests (never put it in the repository). Automated tests use a mock server. The `gh` login was tried on 2026-11-04 and refused by Copilot (HTTP 403); a fine-grained token with the Copilot Requests permission, or an OpenAI or Anthropic key, is still needed. The maintainer was asked for one on 2026-11-04 and said not now, so the test is parked (phase 3 of the roadmap).
 3. routeros-skills references: they are bundled in the installers now (MikroTik's documentation keeps its own copyright; the notice ships with them). Keep that for a private PoC, decide again before a public release.
 4. Make the repository public later? It would lift the Actions minute limit and make "Sign in with ChatGPT" possible.
 

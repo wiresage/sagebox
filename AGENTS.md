@@ -9,7 +9,7 @@ SageBox is an AI-native desktop manager for MikroTik RouterOS, a proof of concep
 - Python 3.11 or newer. FastAPI backend on loopback, React, Vite and TypeScript front end (`frontend/`), PySide6 window (optional extra `desktop`), SQLite, OS keychain for secrets.
 - The agent runs on the GitHub Copilot SDK alone, with its bring-your-own-key mode for OpenAI and Anthropic. Router tools come from [mikrotik-mcp](https://github.com/wiresage/mikrotik-mcp), knowledge from [routeros-skills](https://github.com/wiresage/routeros-skills), script checks from [routeros-lsp](https://github.com/wiresage/routeros-lsp).
 - [uv](https://docs.astral.sh/uv/) is the toolchain (0.11 or newer; the CI pins 0.13). `pyproject.toml` declares ranges, `uv.lock` pins what CI and the installers use. Commit `uv.lock` with every dependency change (`uv lock`); CI fails a stale lock. Never edit `uv.lock` by hand.
-- Read [docs/architecture.md](docs/architecture.md) and [docs/adr/](docs/adr/) before changing structure. [PROGRESS.md](PROGRESS.md) says what is built and what comes next; keep it current.
+- Read [docs/architecture.md](docs/architecture.md) and [docs/adr/](docs/adr/) before changing structure. [PROGRESS.md](PROGRESS.md) says what is built and keeps the build log; [docs/roadmap.md](docs/roadmap.md) says what comes next (phases 3 to 5). Keep both current.
 
 ## Setup commands
 
