@@ -1,7 +1,8 @@
 """The whole agent stack against a real router: the real Copilot runtime, the real mikrotik-mcp child process with pinned host keys,
 SageBox's own SSH tools and the bundled skills. Only the model is a mock, scripted to call the tools.
 
-Needs the lab (router A) and the Copilot runtime (set ``COPILOT_CLI_EXTRACT_DIR`` to keep the download). Everything here reads.
+Needs the lab (it runs once per lab router) and the Copilot runtime (set ``COPILOT_CLI_EXTRACT_DIR`` to keep the download).
+Everything here reads.
 """
 
 from __future__ import annotations
@@ -31,18 +32,18 @@ def mock() -> Iterator[MockLLM]:
 
 
 @pytest.fixture
-async def stack(lab_a_endpoint: Endpoint, mock: MockLLM) -> AsyncIterator[tuple[AppState, AgentService]]:
+async def stack(lab_endpoint_fixture: Endpoint, mock: MockLLM) -> AsyncIterator[tuple[AppState, AgentService]]:
     state = build_state(factory=ssh_factory)
     router = state.inventory.create(
         RouterCreate(
             title="lab",
-            host=lab_a_endpoint.host,
-            port=lab_a_endpoint.port,
-            username=lab_a_endpoint.username,
-            password=lab_a_endpoint.password,
+            host=lab_endpoint_fixture.host,
+            port=lab_endpoint_fixture.port,
+            username=lab_endpoint_fixture.username,
+            password=lab_endpoint_fixture.password,
         )
     )
-    state.inventory.set_host_key(router.id, lab_a_endpoint.pinned_fingerprint)
+    state.inventory.set_host_key(router.id, lab_endpoint_fixture.pinned_fingerprint)
     service = build_agent_service(state, runtime=CopilotRuntime(), bridge=McpBridge(state))
     service.config.set_secret("compatible", "mock-key")
     service.config.save("compatible", model="mock-model", base_url=mock.url)
@@ -62,7 +63,7 @@ def results(frames: list[dict[str, object]]) -> list[str]:
 
 
 async def test_the_assistant_reads_a_real_router_through_both_tool_paths(
-    stack: tuple[AppState, AgentService], mock: MockLLM, lab_a_endpoint: Endpoint
+    stack: tuple[AppState, AgentService], mock: MockLLM, lab_endpoint_fixture: Endpoint
 ) -> None:
     _state, service = stack
     mock.responses[:] = [
@@ -84,7 +85,7 @@ async def test_the_assistant_reads_a_real_router_through_both_tool_paths(
     assert rows["router"] == "lab" and rows["shown"] >= 1  # through SageBox's own session
     assert "loaded successfully" in skill
     assert frames[-1]["type"] == "RUN_FINISHED"
-    assert lab_a_endpoint.password not in json.dumps(mock.requests)  # the router password never reached the model
+    assert lab_endpoint_fixture.password not in json.dumps(mock.requests)  # the router password never reached the model
 
 
 async def test_a_changed_host_key_stops_the_router_tools(stack: tuple[AppState, AgentService], mock: MockLLM) -> None:

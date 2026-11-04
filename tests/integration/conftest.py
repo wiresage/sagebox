@@ -54,12 +54,3 @@ def lab_session(lab_endpoint_fixture: Endpoint) -> Iterator[RouterSession]:
 def lab_writes() -> None:
     if os.environ.get("SAGEBOX_LAB_ALLOW_WRITES") != "1":
         pytest.skip("SAGEBOX_LAB_ALLOW_WRITES=1 is needed for tests that change the lab router")
-
-
-@pytest.fixture(scope="module")
-def lab_a_endpoint() -> Endpoint:
-    """Router A only, for tests that need one real router and not both."""
-    endpoint = lab_endpoint("A")
-    if endpoint is None:
-        pytest.skip("SAGEBOX_LAB_A is not set")
-    return endpoint
