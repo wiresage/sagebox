@@ -13,7 +13,7 @@ What SageBox protects, how, where a test checks it, and what it does not protect
 | Risk | Control | Checked by |
 |---|---|---|
 | The assistant changes a router | The model has no write tool. `propose_change` records a pending change; only the UI routes can approve, and approval needs the card's one-time nonce and the SHA-256 of the exact commands. The approved script is applied inside RouterOS Safe Mode, held until you keep it, reverted by a timer or when SageBox closes, and by RouterOS itself if SageBox crashes. | `test_no_agent_code_calls_the_approval_methods`, `test_changes.py`, `test_changes_lab.py` (real RouterOS 7.25) |
-| A change does something the card does not show | The policy refuses reboot, shutdown, reset, backup restore, package and firmware changes, `/import`, `:execute`, stored script runs and downloads, read through the routeros-lsp resolver so abbreviations (`/sys reb`) are seen for what they are. A script with a masked secret (`***`) is refused. Commands the checker cannot place need a typed confirmation, and are refused when they contain risky words. | `test_changes.py` |
+| A change does something the card does not show | The policy refuses reboot, shutdown, reset, backup restore, package and firmware changes, `/import`, `:execute`, stored script runs and downloads, read through the routeros-lsp resolver so abbreviations (`/sys reb`) are seen for what they are. A script with a masked secret (`***`) is refused. Commands the checker cannot place need a typed confirmation, and are refused when they contain a risky word or a bare word that starts one (`/sys rout upg`). | `test_changes.py` |
 | A model or a form runs code | A generated view is data in A2UI v0.9 from a catalog SageBox owns: twelve components, no HTML, style, script, URL or function call. The server refuses anything else, the renderer checks again, and Markdown in answers is rendered as React elements only. A form button can only name a typed action that renders its command from a template after strict validation. | `test_genui.py`, `catalog.test.tsx`, `Markdown.test.tsx` |
 | Prompt injection through router data | The assistant's tools only read. Tool results are marked as data in the system prompt, and anything that matters still has to pass the approval card, which shows the exact commands. | `test_agent_tools.py` |
 | Secrets reach a model | Every user message, tool result and model output passes the redactor: known secrets (router passwords, provider keys) and patterns (`password=`, keys, private key blocks). mikrotik-mcp runs with its own secret hiding on. | `test_redaction.py`, `test_agent_chat.py`, `test_agent_copilot.py` |
@@ -30,12 +30,16 @@ What SageBox protects, how, where a test checks it, and what it does not protect
 - The first chat downloads the Copilot runtime from GitHub. Building the installers downloads the RouterOS skills from GitHub.
 - No telemetry, no crash reports, no update checks.
 
+## What is kept on this computer
+
+- Router records, settings, chat history and the change history are in a SQLite file in the data folder ([packaging.md](packaging.md) says where it is). Router passwords and provider keys are in the OS keychain and nowhere else.
+- The Copilot runtime keeps its own copy of each chat in `copilot/session-state` in the data folder, so that a chat continues after a restart with every message and tool result. It holds what the model saw, with secrets masked, and no provider key. Deleting a chat removes it. `v0.1.0-alpha.1` did not remove it: delete the `copilot/session-state` folder to clean up after that build.
+
 ## Known gaps
 
 - **The model can still be talked into a harmful but valid change.** The card is the defense: read the commands. There is no semantic review of what a change does to your network.
 - **The redactor is pattern based.** A secret in an unusual shape, or in a free-text comment, can get through; masking known secrets and the common key names is a best effort, not a guarantee.
 - **The installers are not signed or notarized**, and the Copilot runtime download is verified by the SDK, not by SageBox. See [packaging.md](packaging.md).
-- **An abbreviated hardware-only command** (`/sys rout upg`) is not in the command database and can pass with the typed confirmation.
 - **MNDP discovery** is tested with packets built from the documented layout, not captured from a real network.
 - **Not tested against real services:** the Copilot sign-in path, OpenAI and Anthropic keys, a real model writing views. The tests use mock servers and scripted runtimes.
 - **A local user who can read your process memory or your keychain session** can read the secrets SageBox holds. SageBox does not defend against an attacker who already runs as you.

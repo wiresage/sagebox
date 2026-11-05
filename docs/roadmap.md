@@ -6,7 +6,7 @@ The proof of concept is finished: slices S0 to S10 are built and the pre-release
 |---|---|---|---|
 | 3. Live model | Run the assistant with a real model and tune it | A Copilot token, or an OpenAI or Anthropic key | Parked by the maintainer on 2026-11-04 |
 | 4. Sign-in and distribution | Sign in with GitHub, signed installers, a decision on visibility | An organization owner, signing credentials, a yes or no on going public | Not started |
-| 5. Depth and design | Close the known gaps, grow the catalog, a design pass | Product choices as they come up | Not started |
+| 5. Depth and design | Close the known gaps, grow the catalog, a design pass | Product choices as they come up | Started on 2026-11-05 |
 
 Phase 3 comes first because the prompt, the catalog and the sign-in work all depend on how a real model behaves, and so far only scripted and mock models have driven the app. Some items in phases 4 and 5 need no credential and can start at any time; they say so.
 
@@ -45,13 +45,16 @@ Phase 3 comes first because the prompt, the catalog and the sign-in work all dep
 
 None of this needs a credential, and each item stands alone. The first group comes from the known gaps. The second group is ideas that need the maintainer's choice.
 
-**From the known gaps.**
+**From the known gaps, done on 2026-11-05.**
 
-- Capture MNDP packets on a real network and add them as test fixtures (`src/sagebox/routeros/mndp.py`). The lab containers never send MNDP.
-- Close the hole in the change policy: an abbreviated hardware-only command such as `/sys rout upg` passes with the typed confirmation (`src/sagebox/changes/policy.py`, [security.md](security.md)).
-- Resume a chat after a restart with the SDK's own session instead of replaying the history as text (`src/sagebox/agent/chat.py`).
+- The change policy refuses an abbreviated hardware-only command such as `/sys rout upg` (`src/sagebox/changes/policy.py`).
+- A chat resumes after a restart with the runtime's saved session instead of a text summary, and deleting a chat removes the saved copy (`src/sagebox/agent/runtime.py`). The second part fixed a bug: the copy used to stay behind.
+- RouterOS releases that lack `:serialize` are refused with a message that says to update the router. Supporting them is not planned.
+
+**From the known gaps, still open.**
+
+- Capture MNDP packets on a real network and add them as test fixtures (`src/sagebox/routeros/mndp.py`). The lab containers never send MNDP, so this needs a network with MikroTik devices on it.
 - Make mikrotik-mcp check SSH host keys itself, a change in that repository, so that the replacement in `src/sagebox/agent/mcp_child.py` can go.
-- Decide what to do with RouterOS releases that lack `:serialize`: support them, or refuse them with a clear message.
 
 **Ideas, not decided.**
 
