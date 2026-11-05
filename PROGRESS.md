@@ -6,7 +6,7 @@ Last updated: 2026-11-05 (after the first Phase 5 items). This file lets work re
 
 **Phase 1 (research and plan) was approved on 2026-11-02. Phase 2 (build) is done:** S0 to S10 are finished and the pre-release `v0.1.0-alpha.1` is published. Three commits came after the tag (a docs correction, a test change and a fix for the messages shown when a model service refuses a token), so the installers lack that fix.
 
-**The incoming phases** are in [docs/roadmap.md](docs/roadmap.md): 3 live model (parked by the maintainer on 2026-11-04, it needs a credential), 4 sign-in and distribution, 5 depth and design. Phase 5 started on 2026-11-05 with the items that need no credential (see the last build log entry).
+**The incoming phases** are in [docs/roadmap.md](docs/roadmap.md): 3 live model (parked by the maintainer on 2026-11-04, it needs a credential), 4 sign-in and distribution, 5 depth and design. The Phase 5 items that need no credential are done (2026-11-05, see the last build log entry); MNDP from a real network and the design work are what is left of it. `master` is ahead of the `v0.1.0-alpha.1` installers by four fixes; `v0.1.0-alpha.2` would ship them.
 
 ## How to resume
 
@@ -103,7 +103,8 @@ Python 3.11 or newer (the Copilot SDK and Starlette 1.x require it). Test matrix
   - **Change policy:** an abbreviated hardware-only command such as `/sys rout upg` is refused now. The command database has no `/system routerboard`, so the resolver cannot expand it; a bare word of two or more letters that starts `reboot`, `shutdown`, `reset-configuration`, `upgrade` or `downgrade` is read as that word on a line the resolver could not place. Parameters (`auto-upgrade=yes`), scripting words (`:do`, `do={`) and quoted text are not read as menu words. Tests for both directions; the new cases fail on the old code.
   - **RouterOS without `:serialize`:** decided to refuse, as before, but the message no longer says "needs RouterOS 7" (an early 7.x release lacks the command too) and an API test covers the 422 `router_unsupported` answer.
   - **Saved chats (found by a spike with the real runtime):** the Copilot runtime keeps every chat on disk (`copilot/session-state/<id>/events.jsonl` holds the conversation; it holds no provider key), and the old `forget` only disconnected, so **deleting a chat left its copy behind**, also after the app closed. Fixed together with the resume item: a session is now named `<chat id>-<hash of the setup>`, a restarted app resumes it with every message and tool result instead of a text summary, a changed model, key, tool set or prompt starts over (the old session is removed), a saved session that will not open is replaced, and deleting a chat removes its saved sessions (starting the runtime to do it when files are left and no runtime is running). Fake-SDK unit tests, and real-runtime tests against the mock model for the resume, the text fallback and the deletion (with and without a restart); they fail on the old runtime. Chats deleted by `v0.1.0-alpha.1` left copies in `copilot/session-state` of the data folder; delete that folder to clean up.
-  - **Not done:** MNDP packets from a real network (needs a network with MikroTik devices), and the host key policy in mikrotik-mcp itself (a change in that repository).
+  - **Not done:** MNDP packets from a real network (needs a network with MikroTik devices).
+  - **Decided against:** a change to the host key policy in mikrotik-mcp itself. The maintainer said on 2026-11-05 that no pull request is needed there, so SageBox keeps replacing the policy in its child process.
 
 ## Findings from the research and spikes
 
@@ -129,7 +130,7 @@ None of these blocks the build.
 
 - **Not tested against real services** (nobody had a usable key or token; Copilot refused the maintainer's `gh` login on 2026-11-04): the Copilot sign-in path and the `model` default of the Copilot provider, OpenAI and Anthropic keys, and a real model writing views or proposing changes. The mock-model tests prove the plumbing, not the model's judgement. The system prompt and the `render_ui` description are untested with a real model and will need tuning.
 - No MAC-layer connections, no RoMON, no code signing or notarization, no auto-update, no MSI, `.rpm`, Linux arm64 or macOS Intel build.
-- mikrotik-mcp itself still accepts any SSH host key; SageBox replaces that policy in its child process.
+- mikrotik-mcp itself still accepts any SSH host key; SageBox replaces that policy in its child process, and the maintainer decided to leave mikrotik-mcp as it is.
 - RouterOS releases without `:serialize` are refused when you connect, with a message that says to update the router (tested with a scripted answer; the lab has no such release). The lab tests (session, change engine, whole agent) run on both lab routers, 7.25 and 7.23.8; they all passed on 2026-11-04.
 - MNDP is tested with packets built from the documented layout, not captured from a network.
 - The macOS build and the macOS and Linux installers were verified by CI only (Linux also in a container); nobody ran them on a Mac or a Linux desktop.

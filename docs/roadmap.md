@@ -6,7 +6,7 @@ The proof of concept is finished: slices S0 to S10 are built and the pre-release
 |---|---|---|---|
 | 3. Live model | Run the assistant with a real model and tune it | A Copilot token, or an OpenAI or Anthropic key | Parked by the maintainer on 2026-11-04 |
 | 4. Sign-in and distribution | Sign in with GitHub, signed installers, a decision on visibility | An organization owner, signing credentials, a yes or no on going public | Not started |
-| 5. Depth and design | Close the known gaps, grow the catalog, a design pass | Product choices as they come up | Started on 2026-11-05 |
+| 5. Depth and design | Close the known gaps, grow the catalog, a design pass | Product choices as they come up | Gaps that need no credential done on 2026-11-05; the rest is open |
 
 Phase 3 comes first because the prompt, the catalog and the sign-in work all depend on how a real model behaves, and so far only scripted and mock models have driven the app. Some items in phases 4 and 5 need no credential and can start at any time; they say so.
 
@@ -39,7 +39,7 @@ Phase 3 comes first because the prompt, the catalog and the sign-in work all dep
 
 **Done when.** The installers are signed and open without a warning, the Copilot sign-in works without a pasted token, and the visibility question is answered and acted on.
 
-**A new pre-release.** `master` holds fixes that the `v0.1.0-alpha.1` installers lack, the clearer messages when a model service refuses a token. Cut `v0.1.0-alpha.2` when a change that people see lands next to it. A full installer run costs about 200 billed minutes on the Free plan, so cut one on purpose ([releasing.md](releasing.md)).
+**A new pre-release.** `master` holds fixes that the `v0.1.0-alpha.1` installers lack: the clearer messages when a model service refuses a token, the refusal of abbreviated hardware commands, and the removal of a deleted chat's saved copy (alpha.1 leaves it behind, see [security.md](security.md)). Cut `v0.1.0-alpha.2` to ship them. A full installer run costs about 200 billed minutes on the Free plan, so cut one on purpose ([releasing.md](releasing.md)).
 
 ## Phase 5: depth and design
 
@@ -54,7 +54,8 @@ None of this needs a credential, and each item stands alone. The first group com
 **From the known gaps, still open.**
 
 - Capture MNDP packets on a real network and add them as test fixtures (`src/sagebox/routeros/mndp.py`). The lab containers never send MNDP, so this needs a network with MikroTik devices on it.
-- Make mikrotik-mcp check SSH host keys itself, a change in that repository, so that the replacement in `src/sagebox/agent/mcp_child.py` can go.
+
+**Decided against.** mikrotik-mcp accepts any SSH host key. The maintainer decided on 2026-11-05 not to change mikrotik-mcp for this, so SageBox keeps replacing that policy in the child process (`src/sagebox/agent/mcp_child.py`).
 
 **Ideas, not decided.**
 
