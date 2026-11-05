@@ -19,6 +19,7 @@ from copilot.session_events import (
     ToolExecutionStartData,
 )
 
+from sagebox import paths
 from sagebox.agent import runtime
 from sagebox.agent.events import RunFailed, TextDelta, TextDone, ToolFinished, ToolStarted
 from sagebox.agent.providers.base import SessionProvider
@@ -149,6 +150,127 @@ def test_a_new_session_gets_the_earlier_messages_as_text() -> None:
     )
     long = request(history=[("user", "x" * 5000)] * 10)
     assert len(runtime._prompt_with_history(long)) < runtime._HISTORY_CHARS + 500
+
+
+class FakeSDK:
+    """Stands in for the SDK client. It keeps the sessions it was asked to make, as the runtime keeps them on disk."""
+
+    def __init__(self) -> None:
+        self.saved: list[str] = []
+        self.calls: list[tuple[str, str]] = []
+        self.refuse_resume = False
+
+    @staticmethod
+    def session(session_id: str, resumed: bool) -> Any:
+        async def disconnect() -> None:
+            return None
+
+        return SimpleNamespace(id=session_id, resumed=resumed, disconnect=disconnect)
+
+    async def get_session_metadata(self, session_id: str) -> Any:
+        return SimpleNamespace(session_id=session_id) if session_id in self.saved else None
+
+    async def resume_session(self, session_id: str, **_options: Any) -> Any:
+        self.calls.append(("resume", session_id))
+        if self.refuse_resume:
+            raise RuntimeError("cannot open the saved session")
+        return self.session(session_id, resumed=True)
+
+    async def create_session(self, *, session_id: str, **_options: Any) -> Any:
+        self.calls.append(("create", session_id))
+        self.saved.append(session_id)
+        return self.session(session_id, resumed=False)
+
+    async def list_sessions(self) -> list[Any]:
+        return [SimpleNamespace(session_id=s) for s in self.saved]
+
+    async def delete_session(self, session_id: str) -> None:
+        self.calls.append(("delete", session_id))
+        self.saved.remove(session_id)
+
+
+def runtime_with(sdk: FakeSDK) -> runtime.CopilotRuntime:
+    live = runtime.CopilotRuntime()
+    live._clients[None] = sdk
+    return live
+
+
+async def test_a_chat_gets_a_session_named_after_it_and_the_next_run_reuses_it() -> None:
+    sdk = FakeSDK()
+    live = runtime_with(sdk)
+    first, fresh = await live._session(request())
+    assert fresh and sdk.calls == [("create", sdk.saved[0])]
+    assert sdk.saved[0].startswith("c1-") and "sk-1" not in sdk.saved[0]
+    again, fresh = await live._session(request())
+    assert again is first and not fresh and len(sdk.calls) == 1
+
+
+async def test_a_restarted_app_resumes_the_saved_session_instead_of_replaying_text() -> None:
+    sdk = FakeSDK()
+    await runtime_with(sdk)._session(request())
+    sdk.calls.clear()
+    resumed, fresh = await runtime_with(sdk)._session(request())  # a new process: nothing live, the saved session is still there
+    assert not fresh and resumed.session.resumed
+    assert [kind for kind, _ in sdk.calls] == ["resume"]
+
+
+async def test_a_changed_setup_starts_over_and_the_old_session_is_removed() -> None:
+    sdk = FakeSDK()
+    live = runtime_with(sdk)
+    await live._session(request())
+    old = list(sdk.saved)
+    _, fresh = await live._session(request(provider=SessionProvider(model="other", provider={"type": "openai"})))
+    assert fresh and len(sdk.saved) == 1 and sdk.saved != old
+
+
+async def test_a_saved_session_that_will_not_open_is_replaced() -> None:
+    sdk = FakeSDK()
+    await runtime_with(sdk)._session(request())
+    sdk.refuse_resume = True
+    sdk.calls.clear()
+    _, fresh = await runtime_with(sdk)._session(request())
+    assert fresh and [kind for kind, _ in sdk.calls] == ["resume", "delete", "create"]
+    assert len(sdk.saved) == 1
+
+
+async def test_forgetting_a_chat_removes_its_saved_sessions_and_leaves_the_others() -> None:
+    sdk = FakeSDK()
+    live = runtime_with(sdk)
+    for chat_id in ("c1", "c10", "c2"):
+        await live._session(request(chat_id=chat_id))
+    await live.forget("c1")
+    assert sorted(s.split("-")[0] for s in sdk.saved) == ["c10", "c2"]  # c10 starts with c1 but is another chat
+    assert "c1" not in live._live
+
+
+async def test_forgetting_a_chat_does_not_start_the_runtime_when_it_saved_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
+    live = runtime.CopilotRuntime()
+
+    async def must_not_start(_token: str | None) -> Any:
+        raise AssertionError("the runtime must not start for this")
+
+    monkeypatch.setattr(live, "_client", must_not_start)
+    await live.forget("c1")
+
+
+async def test_forgetting_a_chat_starts_the_runtime_when_it_left_files_behind(monkeypatch: pytest.MonkeyPatch) -> None:
+    (paths.copilot_home() / "session-state" / "c1-abc").mkdir(parents=True)
+    sdk = FakeSDK()
+    sdk.saved.append("c1-abc")
+    live = runtime.CopilotRuntime()
+
+    async def start(_token: str | None) -> Any:
+        return sdk
+
+    monkeypatch.setattr(live, "_client", start)
+    await live.forget("c1")
+    assert sdk.saved == []
+
+    async def fail(_token: str | None) -> Any:
+        raise OSError("no runtime")
+
+    monkeypatch.setattr(live, "_client", fail)
+    await live.forget("c1")  # a runtime that will not start must not stop a chat from being deleted
 
 
 def test_the_runtime_does_not_inherit_github_tokens() -> None:

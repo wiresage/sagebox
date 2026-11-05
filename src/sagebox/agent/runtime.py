@@ -18,6 +18,7 @@ import os
 import re
 from collections.abc import AsyncIterator, Callable, Sequence
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any, Protocol
 
 from sagebox import paths
@@ -82,7 +83,8 @@ class RunRequest:
     provider: SessionProvider
     tools: list[AgentTool]
     system_prompt: str
-    #: Earlier ``(role, text)`` messages of the chat, oldest first. Used only when the runtime has no live session for the chat.
+    #: Earlier ``(role, text)`` messages of the chat, oldest first. Used only when the runtime has neither a live nor a saved session
+    #: for the chat.
     history: list[tuple[str, str]] = field(default_factory=list)
 
 
@@ -160,8 +162,19 @@ class CopilotRuntime:
                 await live.session.abort()
 
     async def forget(self, chat_id: str) -> None:
+        """The chat is deleted: end its session and remove what the runtime saved of it. The saved files hold the conversation."""
         async with self._lock:
             await self._drop(chat_id)
+            client = next(iter(self._clients.values()), None)
+            if client is None:
+                if not _saved_sessions(chat_id):
+                    return  # nothing on disk, so there is no reason to start the runtime
+                try:
+                    client = await self._client(None)
+                except Exception as exc:
+                    log.warning("could not start the runtime to remove the saved sessions of chat %s: %r", chat_id, exc)
+                    return
+            await self._delete_saved(client, chat_id)
 
     async def list_models(self, provider: SessionProvider) -> list[str]:
         client = await self._client(provider.github_token)
@@ -213,9 +226,35 @@ class CopilotRuntime:
                 return live, False
             await self._drop(request.chat_id)
             client = await self._client(request.provider.github_token)
-            session = await client.create_session(**_session_arguments(request))
+            session_id = _session_id(request.chat_id, key)
+            session = await self._resume(client, session_id, request)
+            fresh = session is None
+            if session is None:
+                await self._delete_saved(client, request.chat_id)  # what an earlier setup of this chat left behind
+                session = await client.create_session(session_id=session_id, **_session_arguments(request))
             live = self._live[request.chat_id] = _Live(key, session)
-            return live, True
+            return live, fresh
+
+    @staticmethod
+    async def _resume(client: Any, session_id: str, request: RunRequest) -> Any | None:
+        """The session the runtime saved for this chat and setup in an earlier run, or None if there is none or it will not open.
+        The conversation then continues with every message, tool call and result, not with a text summary of them."""
+        try:
+            if await client.get_session_metadata(session_id) is None:
+                return None
+            return await client.resume_session(session_id, **_session_arguments(request))
+        except Exception as exc:
+            log.warning("could not resume the saved session of chat %s: %r", request.chat_id, exc)
+            return None
+
+    @staticmethod
+    async def _delete_saved(client: Any, chat_id: str) -> None:
+        try:
+            for saved in await client.list_sessions():
+                if str(saved.session_id).startswith(f"{chat_id}-"):
+                    await client.delete_session(saved.session_id)
+        except Exception as exc:
+            log.warning("could not remove the saved sessions of chat %s: %r", chat_id, exc)
 
     async def _drop(self, chat_id: str) -> None:
         live = self._live.pop(chat_id, None)
@@ -234,6 +273,17 @@ def _session_key(request: RunRequest) -> str:
         "prompt": request.system_prompt,
     }
     return hashlib.sha256(json.dumps(material, sort_keys=True, default=str).encode()).hexdigest()
+
+
+def _session_id(chat_id: str, key: str) -> str:
+    """The runtime's name for the session of a chat: the chat and the setup it was made for. A saved session is found again after
+    a restart, and a changed model, key or tool set never reopens the old one. The key is a hash, so no secret ends up in a name."""
+    return f"{chat_id}-{key[:12]}"
+
+
+def _saved_sessions(chat_id: str) -> list[Path]:
+    """The folders where the runtime keeps its saved sessions of a chat, found without starting the runtime."""
+    return list((paths.copilot_home() / "session-state").glob(f"{chat_id}-*"))
 
 
 def _session_arguments(request: RunRequest) -> dict[str, Any]:
