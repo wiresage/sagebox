@@ -34,14 +34,38 @@ FORBIDDEN: dict[tuple[str, ...], str] = {
 
 #: The command database comes from a CHR and lacks hardware-only menus (``/system routerboard``, ``/system upgrade``), so a
 #: statement the resolver cannot place is also read for these words. A match is refused, because a wrong guess here costs a reboot.
-_RISKY_WORD = re.compile(r"(?<![\w-])(reboot|shutdown|reset-configuration|upgrade|downgrade)(?![\w-])", re.IGNORECASE)
+_RISKY_WORDS = ("reboot", "shutdown", "reset-configuration", "upgrade", "downgrade")
+_RISKY_WORD = re.compile(rf"(?<![\w-])({'|'.join(_RISKY_WORDS)})(?![\w-])", re.IGNORECASE)
 _STRING = re.compile(r'"(?:\\.|[^"\\])*"')
 _COMMENT = re.compile(r"(^|\s)#.*$")
+#: Brackets and separators that can stick to a word, and what a menu word looks like. A word with ``=``, ``:`` or ``$`` in it is a
+#: parameter, a scripting command or a variable and is not read as a menu word.
+_STICKY = re.compile(r"[\[\]{}();]")
+_MENU_WORD = re.compile(r"[a-z][a-z-]+")
 
 
 def _code(line: str) -> str:
     """The line without quoted text and comments, so ``comment="reboot later"`` is not a reboot."""
     return _COMMENT.sub("", _STRING.sub('""', line))
+
+
+def _risky(line: str) -> tuple[str, str] | None:
+    """What an unplaced command says and the risky word it means, if it spells one out or could be short for one.
+
+    RouterOS takes any unambiguous prefix of a word, so ``/sys rout upg`` is ``/system routerboard upgrade``. The command database
+    cannot say which words a hardware-only menu has, so a bare word that starts a risky word is read as that word.
+    """
+    code = _code(line)
+    spelled = _RISKY_WORD.search(code)
+    if spelled:
+        word = spelled.group(1).lower()
+        return word, word
+    for token in re.split(r"[\s/]+", _STICKY.sub(" ", code).lower()):
+        if _MENU_WORD.fullmatch(token):
+            for word in _RISKY_WORDS:
+                if word.startswith(token):
+                    return token, word
+    return None
 
 
 @dataclass(frozen=True)
@@ -92,8 +116,12 @@ def assess(script: str) -> Assessment:
     unresolved = sorted({f.line for f in findings if f.rule in ("schema/unknown-command", "schema/ambiguous-name")})
     for number in unresolved:
         text = lines[number - 1] if 0 < number <= len(lines) else ""
-        word = _RISKY_WORD.search(_code(text))
-        if word:
-            reason = f"'{word.group(1).lower()}' in a command that could not be checked. Reboots, resets and upgrades are not part of a change."
+        risky = _risky(text)
+        if risky:
+            said, word = risky
+            meant = "" if said == word else f" (short for '{word}')"
+            reason = (
+                f"'{said}'{meant} in a command that could not be checked. Reboots, resets and upgrades are not part of a change."
+            )
             refusals.append(Refusal(number, text.strip()[:120], reason))
     return Assessment(findings=findings, refusals=refusals, unresolved=unresolved)

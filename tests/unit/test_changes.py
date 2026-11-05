@@ -92,6 +92,7 @@ def test_a_script_with_errors_is_recorded_as_invalid_and_refused(lab: Lab) -> No
         "/system package update install",
         "/system upgrade upgrade",
         "/system routerboard upgrade",
+        "/sys rout upg",
         "/import file-name=x.rsc",
         ':execute "/system reboot"',
         "/system script run x",
@@ -109,6 +110,30 @@ def test_commands_that_safe_mode_cannot_protect_or_that_hide_what_runs_are_refus
 def test_a_forbidden_word_inside_a_string_is_not_a_forbidden_command(lab: Lab) -> None:
     change = lab.propose('/interface vlan add name=vlan31 vlan-id=31 interface=ether1 comment="reboot later"')
     assert change.status is ChangeStatus.PENDING
+
+
+@pytest.mark.parametrize(
+    "script",
+    ["/sys rout upg", "/sys rout up", "/sys/rout/upg", "/sys upg upg", "{ /sys rout upg }", "[/sys rout upg]", "/SYS ROUT UPG"],
+)
+def test_an_abbreviated_hardware_command_is_read_as_the_risky_word_it_could_be(script: str) -> None:
+    # The command database comes from a CHR and has no /system routerboard, so the resolver cannot expand the abbreviation. RouterOS can.
+    assessment = assess(script)
+    assert assessment.unresolved == [1] and assessment.blocked
+    assert "short for 'upgrade'" in assessment.refusals[0].reason
+
+
+@pytest.mark.parametrize(
+    "script",
+    [
+        "/system routerboard print",
+        "/system routerboard settings set auto-upgrade=yes",
+        ":foreach i in={1;2} do={ /system routerboard print }",
+    ],
+)
+def test_hardware_commands_that_cannot_reboot_still_wait_for_the_typed_confirmation(script: str) -> None:
+    assessment = assess(script)
+    assert assessment.unresolved == [1] and not assessment.refusals and not assessment.blocked
 
 
 @pytest.mark.parametrize(
