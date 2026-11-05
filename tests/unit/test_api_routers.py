@@ -206,6 +206,18 @@ def test_a_wrong_router_password_is_reported(ssh_client: tuple[TestClient, FakeS
     assert response.json()["code"] == "router_auth_failed"
 
 
+def test_a_router_without_serialize_is_refused_with_a_reason(ssh_client: tuple[TestClient, FakeSSHServer]) -> None:
+    client, server = ssh_client
+    server.handler = lambda command: "bad command name serialize (line 1 column 7)"
+    rid = add_ssh_router(client, server)
+    client.post(f"/api/routers/{rid}/trust", json={"fingerprint": server.fingerprint})
+    response = client.post(f"/api/routers/{rid}/connect")
+    assert response.status_code == 422
+    body = response.json()
+    assert body["code"] == "router_unsupported"
+    assert ":serialize" in body["message"] and "update the router" in body["message"]
+
+
 def test_an_unreachable_router_is_reported() -> None:
     client = make_client(build_state(demo=False))
     created = client.post("/api/routers", json={"title": "gone", "host": "127.0.0.1", "port": 1})

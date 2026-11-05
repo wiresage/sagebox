@@ -114,7 +114,8 @@ class RouterSession:
         except json.JSONDecodeError:
             if "serialize" in text.lower() or text.startswith("bad command name") or "no such command" in text.lower():
                 raise UnsupportedRouterOS(
-                    "This router cannot answer in JSON (the :serialize command is missing). SageBox needs RouterOS 7."
+                    "This router cannot answer in JSON because its RouterOS has no :serialize command. "
+                    "SageBox needs a RouterOS 7 release that has it, so update the router."
                 ) from None
             raise CommandFailed(text[:500] or "The router returned nothing.") from None
 
