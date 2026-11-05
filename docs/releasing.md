@@ -10,8 +10,8 @@ A release is a version tag. Pushing it builds the installers on Windows, macOS a
 
 ```bash
 git switch master && git pull
-git tag -a v0.1.0-alpha.2 -m "SageBox 0.1.0-alpha.2"
-git push origin v0.1.0-alpha.2
+git tag -a v0.1.0-alpha.3 -m "SageBox 0.1.0-alpha.3"
+git push origin v0.1.0-alpha.3
 ```
 
 4. Watch the run: `gh run watch --repo wiresage/sagebox`. A tag with a suffix becomes a pre-release; a tag without one is a normal release.
@@ -39,6 +39,6 @@ The organization is on the GitHub Free plan: 2,000 minutes a month for private r
 ## When something goes wrong
 
 - **One system failed.** Re-run only the failed job from the run page (`gh run rerun --failed <id>`). A queued macOS runner can take a while; waiting costs no minutes.
-- **A bad release is out.** Delete it and the tag, fix, and tag again with the next number: `gh release delete v0.1.0-alpha.2 --cleanup-tag --yes`. Do not reuse a version that anyone may have downloaded.
+- **A bad release is out.** Delete it and the tag, fix, and tag again with the next number: `gh release delete v0.1.0-alpha.3 --cleanup-tag --yes`. Do not reuse a version that anyone may have downloaded.
 - **The self-test fails in CI but not on your machine.** Run the Linux build in the container (`packaging/linux/rehearse.sh`, see [packaging.md](packaging.md)) or download the artifact of a manual run and run `sagebox-cli self-test` from it.
 - **Signing.** Not set up yet; see [packaging.md](packaging.md).

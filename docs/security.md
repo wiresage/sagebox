@@ -33,7 +33,7 @@ What SageBox protects, how, where a test checks it, and what it does not protect
 ## What is kept on this computer
 
 - Router records, settings, chat history and the change history are in a SQLite file in the data folder ([packaging.md](packaging.md) says where it is). Router passwords and provider keys are in the OS keychain and nowhere else.
-- The Copilot runtime keeps its own copy of each chat in `copilot/session-state` in the data folder, so that a chat continues after a restart with every message and tool result. It holds what the model saw, with secrets masked, and no provider key. Deleting a chat removes it. `v0.1.0-alpha.1` did not remove it: delete the `copilot/session-state` folder to clean up after that build.
+- The Copilot runtime keeps its own copy of each chat in `copilot/session-state` in the data folder, so that a chat continues after a restart with every message and tool result. It holds what the model saw, with secrets masked, and no provider key. Deleting a chat removes it (`v0.1.0-alpha.1` did not; delete the `copilot/session-state` folder to clean up after that build).
 
 ## Known gaps
 

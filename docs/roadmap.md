@@ -1,6 +1,6 @@
 # Roadmap
 
-The proof of concept is finished: slices S0 to S10 are built and the pre-release `v0.1.0-alpha.1` is published. This page lists the phases that come after it. Each phase says what it needs from the maintainer, what the work is and when it counts as done. [PROGRESS.md](../PROGRESS.md) has the build log and the known gaps, and the documents linked below have the detail. Nothing here is started unless its status says so.
+The proof of concept is finished: slices S0 to S10 are built and the pre-releases `v0.1.0-alpha.1` and `v0.1.0-alpha.2` are published. This page lists the phases that come after it. Each phase says what it needs from the maintainer, what the work is and when it counts as done. [PROGRESS.md](../PROGRESS.md) has the build log and the known gaps, and the documents linked below have the detail. Nothing here is started unless its status says so.
 
 | Phase | Goal | Needs from the maintainer | Status |
 |---|---|---|---|
@@ -39,7 +39,7 @@ Phase 3 comes first because the prompt, the catalog and the sign-in work all dep
 
 **Done when.** The installers are signed and open without a warning, the Copilot sign-in works without a pasted token, and the visibility question is answered and acted on.
 
-**A new pre-release.** `master` holds fixes that the `v0.1.0-alpha.1` installers lack: the clearer messages when a model service refuses a token, the refusal of abbreviated hardware commands, and the removal of a deleted chat's saved copy (alpha.1 leaves it behind, see [security.md](security.md)). Cut `v0.1.0-alpha.2` to ship them. A full installer run costs about 200 billed minutes on the Free plan, so cut one on purpose ([releasing.md](releasing.md)).
+**Pre-releases.** `v0.1.0-alpha.2` (2026-11-05) carries the fixes made after alpha.1: the clearer messages when a model service refuses a token, the refusal of abbreviated hardware commands, and the removal of a deleted chat's saved copy (alpha.1 leaves it behind, see [security.md](security.md)). Cut the next one when a change that people see lands. A full installer run costs about 200 billed minutes on the Free plan, so cut one on purpose ([releasing.md](releasing.md)).
 
 ## Phase 5: depth and design
 

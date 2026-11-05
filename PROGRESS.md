@@ -4,10 +4,9 @@ Last updated: 2026-11-05 (after the first Phase 5 items). This file lets work re
 
 ## State
 
-**Phase 1 (research and plan) was approved on 2026-11-02. Phase 2 (build) is done:** S0 to S10 are finished and the pre-release `v0.1.0-alpha.1` is published. Three commits came after the tag (a docs correction, a test change and a fix for the messages shown when a model service refuses a token), so the installers lack that fix.
+**Phase 1 (research and plan) was approved on 2026-11-02. Phase 2 (build) is done:** S0 to S10 are finished and the pre-release `v0.1.0-alpha.1` is published. `v0.1.0-alpha.2` (2026-11-05) followed with the four fixes made after it: the clearer messages when a model service refuses a token, the refusal of abbreviated hardware commands, the `:serialize` message, and the resume and removal of saved chats.
 
-**The incoming phases** are in [docs/roadmap.md](docs/roadmap.md): 3 live model (parked by the maintainer on 2026-11-04, it needs a credential), 4 sign-in and distribution, 5 depth and design. The Phase 5 items that need no credential are done (2026-11-05, see the last build log entry); MNDP from a real network and the design work are what is left of it. `master` is ahead of the `v0.1.0-alpha.1` installers by four fixes; `v0.1.0-alpha.2` would ship them.
-
+**The incoming phases** are in [docs/roadmap.md](docs/roadmap.md): 3 live model (parked by the maintainer on 2026-11-04, it needs a credential), 4 sign-in and distribution, 5 depth and design. The Phase 5 items that need no credential are done (2026-11-05, see the last build log entry); MNDP from a real network and the design work are what is left of it.
 ## How to resume
 
 1. Read [docs/architecture.md](docs/architecture.md) and the five records in [docs/adr/](docs/adr/). [docs/provider-auth.md](docs/provider-auth.md) has the sign-in findings.
@@ -105,6 +104,7 @@ Python 3.11 or newer (the Copilot SDK and Starlette 1.x require it). Test matrix
   - **Saved chats (found by a spike with the real runtime):** the Copilot runtime keeps every chat on disk (`copilot/session-state/<id>/events.jsonl` holds the conversation; it holds no provider key), and the old `forget` only disconnected, so **deleting a chat left its copy behind**, also after the app closed. Fixed together with the resume item: a session is now named `<chat id>-<hash of the setup>`, a restarted app resumes it with every message and tool result instead of a text summary, a changed model, key, tool set or prompt starts over (the old session is removed), a saved session that will not open is replaced, and deleting a chat removes its saved sessions (starting the runtime to do it when files are left and no runtime is running). Fake-SDK unit tests, and real-runtime tests against the mock model for the resume, the text fallback and the deletion (with and without a restart); they fail on the old runtime. Chats deleted by `v0.1.0-alpha.1` left copies in `copilot/session-state` of the data folder; delete that folder to clean up.
   - **Not done:** MNDP packets from a real network (needs a network with MikroTik devices).
   - **Decided against:** a change to the host key policy in mikrotik-mcp itself. The maintainer said on 2026-11-05 that no pull request is needed there, so SageBox keeps replacing the policy in its child process.
+- **Release `v0.1.0-alpha.2` (2026-11-05):** the maintainer said to cut it; the tag is on `bb64f21`. The release workflow passed on all three systems (each installer built, installed and self-tested) and published a pre-release with the Windows setup, the macOS dmg, the `.deb`, the AppImage and `SHA256SUMS`. The repository is private, so the release page is not public. As with alpha.1, CI ran the installers and nobody did by hand.
 
 ## Findings from the research and spikes
 
