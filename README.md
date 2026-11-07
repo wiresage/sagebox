@@ -23,7 +23,7 @@ SageBox does what WinBox does for everyday work (connect to a router, look at it
 - Add routers, with the password in the OS keychain and the SSH host key pinned after you confirm its fingerprint. Find them on the network with MNDP discovery.
 - A dashboard (identity, version, CPU, memory, uptime), tables for interfaces, IP addresses, routes, firewall rules, DHCP leases and logs, a menu browser for any RouterOS menu, a terminal and `Ctrl+K` search.
 - The assistant (`Ctrl+J`): pick GitHub Copilot, OpenAI, Anthropic or an OpenAI-compatible server (Ollama and the like), store the key in the keychain, and chat about the connected router. It has the router tools of [mikrotik-mcp](https://github.com/wiresage/mikrotik-mcp), the 34 skills of [routeros-skills](https://github.com/wiresage/routeros-skills) and the script check.
-- Two kinds of generated view: a read-only one (a live traffic chart) and a form whose button proposes a configuration change.
+- Generated views: a live traffic chart, forms, and live tables the assistant can open in a modal and make editable (add, change, disable, remove). Every edit is only a proposal.
 - Changes: proposed by the assistant or a form, checked, approved by you on a card that shows the exact commands, applied inside Safe Mode and held until you keep or revert them (or a timer reverts them), with a history.
 
 What does not work, or was not tested: signing and auto-update, MAC-layer connections and RoMON, and everything that needs a key or a token nobody had: the Copilot sign-in, OpenAI and Anthropic keys and a real model writing views were only tested against mock servers and scripted runs. [docs/security.md](docs/security.md) lists the gaps, and [PROGRESS.md](PROGRESS.md) the rest.
