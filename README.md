@@ -58,6 +58,7 @@ A Python core (FastAPI on `127.0.0.1`, SQLite, the OS keychain) serves a React a
 - [docs/development.md](docs/development.md), [docs/packaging.md](docs/packaging.md), [docs/releasing.md](docs/releasing.md)
 - [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md): conventions for agents and people
 - [docs/roadmap.md](docs/roadmap.md): the phases after the proof of concept, what each needs and when it is done
+- [screenshots/](screenshots/): the screens as they look today, for design work
 - [PROGRESS.md](PROGRESS.md): build log, what is done, what is open
 
 ## Companion projects

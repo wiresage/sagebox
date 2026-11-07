@@ -61,7 +61,7 @@ None of this needs a credential, and each item stands alone. The first group com
 
 - MAC-layer connections and RoMON, which WinBox has and the proof of concept left out.
 - More catalog components and generated views, driven by what Phase 3 shows a real model asking for.
-- A visual design pass. The proof of concept is deliberately plain.
+- A visual design pass. The proof of concept is deliberately plain; [screenshots/](../screenshots/README.md) has the screens as they are today.
 - Views and actions that span several routers.
 
 ## Rules for every phase
