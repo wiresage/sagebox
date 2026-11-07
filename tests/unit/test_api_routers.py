@@ -204,6 +204,9 @@ def test_a_wrong_router_password_is_reported(ssh_client: tuple[TestClient, FakeS
     response = client.post(f"/api/routers/{rid}/connect")
     assert response.status_code == 403
     assert response.json()["code"] == "router_auth_failed"
+    log = " | ".join(response.json()["log"])  # the steps of the attempt, for the person to read
+    assert "SSH banner" in log and "Logging in as admin" in log and "rejected the user name or password" in log
+    assert "wrong" not in log  # never the password
 
 
 def test_a_router_without_serialize_is_refused_with_a_reason(ssh_client: tuple[TestClient, FakeSSHServer]) -> None:

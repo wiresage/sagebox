@@ -48,17 +48,24 @@ class RouterSession:
         self._command_timeout = command_timeout
         self._transport: paramiko.Transport | None = None
         self._lock = threading.Lock()
+        #: The steps of the last connection attempt, one line each (see ``transport.note``).
+        self.log: list[str] = []
 
     # connection -------------------------------------------------------------------------------------------------------
 
     def connect(self) -> None:
         with self._lock:
-            self._ensure_locked()
+            self.log = []
+            try:
+                self._ensure_locked()
+            except RouterOSError as exc:
+                exc.log = tuple(self.log)
+                raise
 
     def _ensure_locked(self) -> paramiko.Transport:
         if self._transport is None or not self._transport.is_active():
             self._drop_locked()
-            self._transport = open_transport(self.endpoint)
+            self._transport = open_transport(self.endpoint, log=self.log)
         return self._transport
 
     def _drop_locked(self) -> None:

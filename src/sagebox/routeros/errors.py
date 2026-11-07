@@ -6,6 +6,9 @@ from __future__ import annotations
 class RouterOSError(Exception):
     """Base class."""
 
+    #: One line per step of the connection attempt that ended in this error. The person sees it when a login fails.
+    log: tuple[str, ...] = ()
+
 
 class RouterConnectionError(RouterOSError):
     """The router could not be reached, did not answer in time, or the connection dropped."""

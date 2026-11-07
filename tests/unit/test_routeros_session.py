@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import socket
 from collections.abc import Iterator
 
 import pytest
@@ -17,7 +18,7 @@ from sagebox.routeros.errors import (
     UnsupportedRouterOS,
 )
 from sagebox.routeros.session import RouterSession, normalise_script
-from sagebox.routeros.transport import decode_output, fetch_host_key
+from sagebox.routeros.transport import Endpoint, _handshake_failure, decode_output, fetch_host_key, open_transport
 from support.ssh_server import FakeSSHServer
 
 
@@ -115,6 +116,19 @@ def test_read_single_and_info(server: FakeSSHServer) -> None:
     session = RouterSession(server.endpoint(pinned=server.fingerprint))
     info = session.info()
     assert (info.identity, info.version, info.cpu_count, info.memory_used_percent) == ("lab", "7.25 (stable)", 4, 50)
+
+
+def test_a_port_that_does_not_speak_ssh_is_a_connection_error_that_names_the_port() -> None:
+    with socket.socket() as silent:  # accepts the connection and never sends a banner, as WinBox's port does to an SSH client
+        silent.bind(("127.0.0.1", 0))
+        silent.listen()
+        port = silent.getsockname()[1]
+        log: list[str] = []
+        with pytest.raises(RouterConnectionError, match="did not answer as an SSH server"):
+            open_transport(Endpoint("127.0.0.1", port, "admin", "x"), timeout=1.0, log=log)
+    assert any("No SSH handshake" in line for line in log)
+    assert "WinBox" in _handshake_failure(Endpoint("127.0.0.1", 8291, "admin"), RuntimeError("banner"))
+    assert "WinBox" not in _handshake_failure(Endpoint("127.0.0.1", 2222, "admin"), RuntimeError("banner"))
 
 
 def test_a_non_json_answer_is_a_command_failure(server: FakeSSHServer) -> None:

@@ -80,23 +80,23 @@ def install_error_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(AuthenticationFailed)
     async def _auth(_: Request, exc: AuthenticationFailed) -> JSONResponse:
-        return problem(403, "router_auth_failed", str(exc))
+        return problem(403, "router_auth_failed", str(exc), log=list(exc.log))
 
     @app.exception_handler(RouterConnectionError)
     async def _unreachable(_: Request, exc: RouterConnectionError) -> JSONResponse:
-        return problem(502, "router_unreachable", str(exc))
+        return problem(502, "router_unreachable", str(exc), log=list(exc.log))
 
     @app.exception_handler(UnsupportedRouterOS)
     async def _unsupported(_: Request, exc: UnsupportedRouterOS) -> JSONResponse:
-        return problem(422, "router_unsupported", str(exc))
+        return problem(422, "router_unsupported", str(exc), log=list(exc.log))
 
     @app.exception_handler(CommandFailed)
     async def _command_failed(_: Request, exc: CommandFailed) -> JSONResponse:
-        return problem(422, "router_command_failed", exc.message)
+        return problem(422, "router_command_failed", exc.message, log=list(exc.log))
 
     @app.exception_handler(RouterOSError)
     async def _other(_: Request, exc: RouterOSError) -> JSONResponse:
-        return problem(502, "router_error", str(exc))
+        return problem(502, "router_error", str(exc), log=list(exc.log))
 
     @app.exception_handler(ValueError)
     async def _value(_: Request, exc: ValueError) -> JSONResponse:

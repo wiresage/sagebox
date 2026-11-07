@@ -10,6 +10,8 @@ from pydantic import BaseModel
 
 from sagebox.api.deps import State
 from sagebox.inventory import Router, RouterCreate, RouterUpdate
+from sagebox.routeros.errors import RouterOSError
+from sagebox.routeros.transport import note
 from sagebox.routeros.views import TABLES, menu_for_browser, table
 from sagebox.secrets.redaction import redact_data
 
@@ -64,7 +66,15 @@ def delete_router(router_id: str, state: State) -> None:
 def connect(router_id: str, state: State) -> dict[str, Any]:
     """Open the session. Answers 409 with the fingerprint while the host key is not trusted yet."""
     api = state.connections.get(router_id)
-    return {"connected": True, "info": api.info().to_dict()}
+    try:
+        info = api.info()
+    except RouterOSError as exc:  # logged in, but the router would not give its version: say so in the log the person sees
+        step: list[str] = list(getattr(api, "log", []))
+        note(step, f"Logged in, but reading the version and identity failed: {exc}")
+        exc.log = tuple(step)
+        state.connections.close(router_id)
+        raise
+    return {"connected": True, "info": info.to_dict()}
 
 
 @router.post("/routers/{router_id}/trust")
