@@ -319,6 +319,11 @@
           "title": "Component",
           "type": "string"
         },
+        "editable": {
+          "default": false,
+          "title": "Editable",
+          "type": "boolean"
+        },
         "id": {
           "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,39}$",
           "title": "Id",
@@ -484,6 +489,58 @@
         "source"
       ],
       "title": "LineChart",
+      "type": "object"
+    },
+    "Modal": {
+      "additionalProperties": false,
+      "description": "A button that opens a dialog holding the child. The child is anything in the catalog, a table or a form for example.",
+      "properties": {
+        "child": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,39}$",
+          "title": "Child",
+          "type": "string"
+        },
+        "component": {
+          "const": "Modal",
+          "title": "Component",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,39}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "label": {
+          "maxLength": 200,
+          "title": "Label",
+          "type": "string"
+        },
+        "open": {
+          "default": false,
+          "title": "Open",
+          "type": "boolean"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title"
+        }
+      },
+      "required": [
+        "id",
+        "component",
+        "label",
+        "child"
+      ],
+      "title": "Modal",
       "type": "object"
     },
     "Row": {

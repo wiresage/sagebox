@@ -399,3 +399,97 @@ def test_a_change_the_checks_refuse_is_reported_as_refused(
     )
     assert response.status_code == 422 and response.json()["code"] == "change_refused"
     assert "reboot" in response.json()["message"].lower()
+
+
+# editable tables and modals -----------------------------------------------------------------------------------------------
+
+
+EDITABLE_IN_A_MODAL = [
+    {
+        "id": "root",
+        "component": "Modal",
+        "label": "Interfaces",
+        "title": "Interfaces on demo-edge",
+        "open": True,
+        "child": "table",
+    },
+    {
+        "id": "table",
+        "component": "DataTable",
+        "editable": True,
+        "source": {"feed": "table", "router": "demo-edge", "table": "ip-addresses"},
+    },
+]
+
+
+def test_a_modal_holds_any_component_and_an_editable_table_needs_a_live_editable_source() -> None:
+    view = build_view("Addresses", EDITABLE_IN_A_MODAL)
+    assert view.messages[1]["updateComponents"]["components"][0]["open"] is True
+    assert "Modal" in COMPONENTS and "Modal:" in DESCRIPTION and "editable" in DESCRIPTION
+
+    def problems(table: dict[str, Any]) -> list[str]:
+        with pytest.raises(InvalidView) as caught:
+            build_view("x", [{"id": "root", "component": "DataTable", "editable": True, **table}])
+        return caught.value.problems
+
+    assert "needs a live source" in problems({"columns": ["a"], "rows": [["b"]]})[0]
+    assert "cannot be edited" in problems({"source": {"feed": "table", "router": "demo-edge", "table": "logs"}})[0]
+    with pytest.raises(InvalidView, match="not in the list"):
+        build_view("x", [{"id": "root", "component": "Modal", "label": "Open", "child": "nothing"}])
+
+
+def test_a_button_cannot_borrow_the_table_edit_action() -> None:
+    button = [
+        {
+            "id": "root",
+            "component": "Button",
+            "child": "t",
+            "action": {"event": {"name": "routeros.edit_row", "context": {"router": "x"}}},
+        },
+        {"id": "t", "component": "Text", "text": "Remove"},
+    ]
+    with pytest.raises(InvalidView, match="unknown action"):
+        build_view("x", button)
+    assert "routeros.edit_row" not in ACTIONS
+
+
+def test_the_table_edit_action_renders_a_template_and_names_the_row() -> None:
+    _inputs, rendered = render_action(
+        "routeros.edit_row",
+        {
+            "router": "demo-edge",
+            "table": "ip-addresses",
+            "op": "set",
+            "id": "*2",
+            "values": {"comment": "uplink"},
+            "label": "10.0.0.1/24 on ether1",
+        },
+    )
+    assert rendered.script == '/ip address set *2 comment="uplink"'
+    assert rendered.title == "Change 10.0.0.1/24 on ether1 in IP addresses" and "comment" in rendered.summary
+    for bad in (
+        {"router": "demo-edge", "table": "ip-addresses", "op": "set", "id": "*2; x", "values": {"comment": "x"}},
+        {"router": "demo-edge", "table": "ip-addresses", "op": "explode", "id": "*2"},
+        {"router": "demo-edge", "table": "nope", "op": "remove", "id": "*2"},
+        {"router": "demo-edge", "table": "ip-addresses", "op": "remove", "id": "*2", "extra": 1},
+    ):
+        with pytest.raises(InvalidInputs):
+            render_action("routeros.edit_row", bad)
+
+
+def test_an_edit_from_a_table_becomes_a_change_that_waits_for_approval(client: TestClient) -> None:
+    ask = {
+        "name": "routeros.edit_row",
+        "context": {
+            "router": "demo-edge",
+            "table": "ip-addresses",
+            "op": "add",
+            "values": {"address": "10.9.9.1/24", "interface": "ether1"},
+        },
+    }
+    response = client.post("/api/genui/actions", json=ask)
+    assert response.status_code == 200
+    change = client.get(f"/api/changes/{response.json()['change_id']}").json()
+    assert change["status"] == "pending" and change["commands"] == "/ip address add address=10.9.9.1/24 interface=ether1\n"
+    refused = client.post("/api/genui/actions", json={**ask, "context": {**ask["context"], "values": {"address": "nope"}}})
+    assert refused.status_code == 422 and refused.json()["code"] == "invalid_action_inputs"

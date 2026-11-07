@@ -22,6 +22,9 @@ _EXAMPLE = (
     '{"id":"go-label","component":"Text","text":"Propose the change"},'
     '{"id":"go","component":"Button","variant":"primary","child":"go-label","action":{"event":{"name":"routeros.add_vlan",'
     '"context":{"router":"demo-edge","name":"vlan30","vlan_id":{"path":"/form/vid"},"interface":"ether1"}}}}] with data {"form":{"vid":"30"}}.'
+    ' Example, an editable table in a modal that opens at once: components [{"id":"root","component":"Modal","label":"Open the addresses",'
+    '"title":"IP addresses on demo-edge","open":true,"child":"t"},'
+    '{"id":"t","component":"DataTable","editable":true,"source":{"feed":"table","router":"demo-edge","table":"ip-addresses"}}].'
 )
 
 
@@ -42,7 +45,7 @@ def ui_tools() -> list[AgentTool]:
     return [
         AgentTool(
             "render_ui",
-            "Show the person a view instead of describing it: a live traffic chart, a table of a router's rows, a form. "
+            "Show the person a view instead of describing it: a live traffic chart, a table of a router's rows that they can edit, a form, all of it optionally in a modal. "
             "Give a title, the flat list of components, and optionally the data model they bind to.\n"
             + DESCRIPTION
             + "\nActions a Button may name:\n"

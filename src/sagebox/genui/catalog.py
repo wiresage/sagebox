@@ -66,6 +66,17 @@ class Card(_Component):
     title: DynamicString | None = None
 
 
+class Modal(_Component):
+    """A button that opens a dialog holding the child. The child is anything in the catalog, a table or a form for example."""
+
+    component: Literal["Modal"]
+    label: Label
+    title: Label | None = None
+    child: ComponentId
+    #: Open the dialog as soon as the view is shown, for "show me X in a popup".
+    open: bool = False
+
+
 class Divider(_Component):
     component: Literal["Divider"]
 
@@ -138,6 +149,9 @@ class DataTable(_Component):
     component: Literal["DataTable"]
     title: Label | None = None
     source: TableSource | None = None
+    #: With a live source: rows get Edit, Enable or Disable and Remove buttons, and an Add button when the table allows it. Every
+    #: change is proposed and waits for approval. Only tables with an edit spec (``routeros/edits.py``) can be editable.
+    editable: bool = False
     columns: Annotated[list[Label], Field(max_length=12)] | None = None
     rows: Annotated[list[Annotated[list[str | int | float | bool], Field(max_length=12)]], Field(max_length=200)] | None = None
 
@@ -150,11 +164,37 @@ class CodeBlock(_Component):
 
 COMPONENTS: dict[str, type[_Component]] = {
     model.model_fields["component"].annotation.__args__[0]: model  # type: ignore[union-attr]
-    for model in (Text, Column, Row, Card, Divider, Button, TextField, SelectField, StatCard, LineChart, DataTable, CodeBlock)
+    for model in (
+        Text,
+        Column,
+        Row,
+        Card,
+        Modal,
+        Divider,
+        Button,
+        TextField,
+        SelectField,
+        StatCard,
+        LineChart,
+        DataTable,
+        CodeBlock,
+    )
 }
 
 ComponentModel = Annotated[
-    Text | Column | Row | Card | Divider | Button | TextField | SelectField | StatCard | LineChart | DataTable | CodeBlock,
+    Text
+    | Column
+    | Row
+    | Card
+    | Modal
+    | Divider
+    | Button
+    | TextField
+    | SelectField
+    | StatCard
+    | LineChart
+    | DataTable
+    | CodeBlock,
     Field(discriminator="component"),
 ]
 component_adapter: TypeAdapter[Any] = TypeAdapter(ComponentModel)
@@ -164,7 +204,7 @@ def children_of(component: _Component) -> list[str]:
     """The ids a component holds as children, in order."""
     if isinstance(component, Column | Row):
         return list(component.children)
-    if isinstance(component, Card | Button):
+    if isinstance(component, Card | Button | Modal):
         return [component.child]
     return []
 
@@ -182,11 +222,12 @@ Text values are a literal string or a binding {"path": "/some/pointer"} into "da
 - Text: text, variant (h2, h3, body, caption). Markdown is shown as plain formatting, never as HTML.
 - Column: children [ids], align. Row: children [ids], align, justify.
 - Card: child id, optional title. Divider.
+- Modal: label (the button that opens it), optional title, child id (anything: a table, a form), open (true shows it at once). Use it when the person asks for a modal, popup or dialog, or for content that is long.
 - Button: child id (a Text), action {"event": {"name": <action>, "context": {<input>: literal or {"path": ...}}}}, variant (primary, default).
   The action name must be one of the actions listed below; pressing it proposes a change that the person must still approve.
 - TextField: label, value {"path": "/form/x"}, variant (shortText, number), placeholder. SelectField: label, value {"path": ...}, options [{label, value}].
 - StatCard: label, value, optional hint.
 - LineChart: optional title, source {"feed": "interface-traffic", "router": <title>, "interface": <name>}, height. Live rx and tx of one interface.
-- DataTable: optional title, and either source {"feed": "table", "router": <title>, "table": <view>} (live; views: interfaces, ip-addresses, routes, firewall-filter, firewall-nat, dhcp-leases, logs) or columns [labels] with rows [[values]].
+- DataTable: optional title, editable (true on a live source gives the person Edit, Enable/Disable, Remove and Add; every change still waits for approval; tables: interfaces, ip-addresses, routes, firewall-filter, firewall-nat, dhcp-leases), and either source {"feed": "table", "router": <title>, "table": <view>} (live; views: interfaces, ip-addresses, routes, firewall-filter, firewall-nat, dhcp-leases, logs) or columns [labels] with rows [[values]].
 - CodeBlock: code, language (routeros, text). Read only.
 Nothing else is accepted: no HTML, style, script, URL, image or function call."""

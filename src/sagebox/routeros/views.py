@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from sagebox.routeros.edits import EDITS
 from sagebox.routeros.quoting import valid_menu_path
 
 
@@ -40,6 +41,8 @@ class TableSpec:
             "columns": [c.to_dict() for c in self.columns],
             "limit": self.limit,
             "tail": self.tail,
+            #: What a person may add, change or remove in this table, or None when it is read only.
+            "edit": EDITS[self.name].to_dict() if self.name in EDITS else None,
         }
 
 

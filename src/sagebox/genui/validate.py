@@ -25,7 +25,8 @@ from a2ui.core.schema.v0_9.server_to_client import (
 from pydantic import ValidationError
 
 from sagebox.genui.actions import ACTIONS, ActionNotFound, context_problems
-from sagebox.genui.catalog import CATALOG_ID, ROOT_ID, Button, children_of, component_adapter
+from sagebox.genui.catalog import CATALOG_ID, ROOT_ID, Button, DataTable, children_of, component_adapter
+from sagebox.routeros.edits import EDITS
 
 MAX_COMPONENTS = 80
 MAX_DEPTH = 8
@@ -90,6 +91,7 @@ def build_view(title: str, components: Any, data: Any = None) -> View:
 
     problems += _graph_problems(parsed)
     problems += _action_problems(parsed)
+    problems += _edit_problems(parsed)
     if problems:
         raise InvalidView(problems)
 
@@ -156,4 +158,18 @@ def _action_problems(parsed: dict[str, Any]) -> list[str]:
                 problems.append(f"Button '{component.id}': {problem}.")
         except ActionNotFound:
             problems.append(f"Button '{component.id}': unknown action '{event.name}'. Known actions: {', '.join(ACTIONS)}.")
+    return problems
+
+
+def _edit_problems(parsed: dict[str, Any]) -> list[str]:
+    problems: list[str] = []
+    for component in parsed.values():
+        if not isinstance(component, DataTable) or not component.editable:
+            continue
+        if component.source is None:
+            problems.append(f"DataTable '{component.id}': editable needs a live source, not fixed rows.")
+        elif component.source.table not in EDITS:
+            problems.append(
+                f"DataTable '{component.id}': the table '{component.source.table}' cannot be edited. Editable: {', '.join(EDITS)}."
+            )
     return problems
