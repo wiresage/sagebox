@@ -83,7 +83,15 @@ def _start(endpoint: Endpoint, timeout: float, log: list[str] | None = None) -> 
         sock = socket.create_connection((endpoint.host, endpoint.port), timeout=timeout)
     except OSError as exc:
         note(log, f"The TCP connection failed: {exc.strerror or exc}")
-        raise RouterConnectionError(f"Could not connect to {endpoint.host}:{endpoint.port}: {exc.strerror or exc}") from exc
+        hint = (
+            " Nothing is listening on that port. SageBox needs the router's SSH port (22). A router in Docker has it on another number, "
+            "which `docker ps` shows (for example 0.0.0.0:2222->22 means 2222)."
+            if isinstance(exc, ConnectionRefusedError)
+            else ""
+        )
+        raise RouterConnectionError(
+            f"Could not connect to {endpoint.host}:{endpoint.port}: {exc.strerror or exc}.{hint}"
+        ) from exc
     note(log, "TCP connection open. Waiting for the SSH banner")
     transport = paramiko.Transport(sock)
     transport.banner_timeout = timeout

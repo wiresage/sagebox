@@ -172,3 +172,15 @@ def test_decode_output_falls_back_through_encodings() -> None:
 def test_normalise_script() -> None:
     assert normalise_script("a\r\nb\r\n\r\n") == "a\nb\n"
     assert normalise_script("a") == "a\n"
+
+
+def test_a_closed_port_says_nothing_is_listening_and_where_docker_keeps_ssh(monkeypatch: pytest.MonkeyPatch) -> None:
+    def refuse(*_args: object, **_kwargs: object) -> socket.socket:
+        raise ConnectionRefusedError(10061, "No connection could be made because the target machine actively refused it")
+
+    monkeypatch.setattr(socket, "create_connection", refuse)  # a real closed port takes seconds to be refused on Windows
+    log: list[str] = []
+    with pytest.raises(RouterConnectionError, match="Nothing is listening") as caught:
+        open_transport(Endpoint("localhost", 22, "admin", "x"), log=log)
+    assert "docker ps" in str(caught.value) and "localhost:22" in str(caught.value)
+    assert any("The TCP connection failed" in line for line in log)
