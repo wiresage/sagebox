@@ -107,13 +107,14 @@ export type ProviderStatus = {
   label: string
   auth: 'api_key' | 'github_token' | 'none'
   default_model: string
-  suggested_models: string[]
   needs_base_url: boolean
   default_base_url: string
   help_url: string
   key_label: string
   note: string
   model: string
+  /** "" is the model's own default; otherwise low, medium, high, xhigh or max. */
+  effort: string
   base_url: string
   has_key: boolean
   ready: boolean
@@ -123,6 +124,8 @@ export type ProviderStatus = {
 export type ProvidersResponse = { active: string; providers: ProviderStatus[] }
 
 export type ModelList = { models: string[]; live: boolean; message: string | null }
+
+export type ProviderTest = { ok: boolean; message: string; models: string[] }
 
 export type ChatSummary = { id: string; title: string; provider: string; model: string; created_at: string; updated_at: string }
 

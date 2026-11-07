@@ -7,9 +7,10 @@ export type ToolState = 'running' | 'ok' | 'failed'
 export type ToolItem = { kind: 'tool'; id: string; name: string; args: string; result: string | null; state: ToolState }
 
 export type ChatItem =
-  | { kind: 'user'; id: string; text: string }
-  | { kind: 'assistant'; id: string; text: string }
+  | { kind: 'user'; id: string; text: string; at?: string; messageId?: number }
+  | { kind: 'assistant'; id: string; text: string; at?: string; messageId?: number }
   | ToolItem
+  | { kind: 'note'; id: string; text: string }
   | { kind: 'error'; id: string; text: string }
   | { kind: 'change'; id: string; changeId: string }
   | { kind: 'ui'; id: string; title: string; messages: unknown[] }
@@ -18,7 +19,12 @@ export type ChatState = { items: ChatItem[]; running: boolean; status: string | 
 
 export type WireEvent = { type: string } & Record<string, unknown>
 
-export type ChatAction = { type: 'user'; id: string; text: string } | { type: 'event'; event: WireEvent } | { type: 'closed' }
+export type ChatAction =
+  | { type: 'user'; id: string; text: string; at?: string }
+  | { type: 'event'; event: WireEvent }
+  | { type: 'closed' }
+  | { type: 'replace'; items: ChatItem[] }
+  | { type: 'note'; id: string; text: string }
 
 export function initialChatState(items: ChatItem[] = []): ChatState {
   return { items, running: false, status: null }
@@ -101,7 +107,15 @@ function applyEvent(state: ChatState, event: WireEvent): ChatState {
 export function chatReducer(state: ChatState, action: ChatAction): ChatState {
   switch (action.type) {
     case 'user':
-      return { ...state, running: true, items: [...state.items, { kind: 'user', id: action.id, text: action.text }] }
+      return {
+        ...state,
+        running: true,
+        items: [...state.items, action.at ? { kind: 'user', id: action.id, text: action.text, at: action.at } : { kind: 'user', id: action.id, text: action.text }],
+      }
+    case 'replace':
+      return { ...state, items: action.items }
+    case 'note':
+      return { ...state, items: [...state.items, { kind: 'note', id: action.id, text: action.text }] }
     case 'event':
       return applyEvent(state, action.event)
     case 'closed':
@@ -113,8 +127,8 @@ export function itemsFromStored(messages: StoredMessage[]): ChatItem[] {
   const items: ChatItem[] = []
   for (const message of messages) {
     const id = `s-${message.id}`
-    if (message.role === 'user') items.push({ kind: 'user', id, text: message.content })
-    else if (message.role === 'assistant') items.push({ kind: 'assistant', id, text: message.content })
+    if (message.role === 'user') items.push({ kind: 'user', id, text: message.content, at: message.created_at, messageId: message.id })
+    else if (message.role === 'assistant') items.push({ kind: 'assistant', id, text: message.content, at: message.created_at, messageId: message.id })
     else if (message.role === 'error') items.push({ kind: 'error', id, text: message.content })
     else if (message.role === 'sagebox.change' && typeof message.payload?.change_id === 'string')
       items.push({ kind: 'change', id, changeId: message.payload.change_id })

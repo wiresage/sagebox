@@ -3,13 +3,16 @@ import { lazy, Suspense, useEffect, useReducer, useRef, useState } from 'react'
 
 import { api, describeError } from '../api/client'
 import { agentKeys, useChat, useChats, useDeleteChat, useProviders, useSession } from '../api/hooks'
-import type { ChatSummary } from '../api/types'
+import type { ChatDetail, ChatSummary } from '../api/types'
 import { chatReducer, initialChatState, itemsFromStored, toolTitle, type ChatItem, type ToolItem } from '../lib/chat'
+import { helpText, matchCommands, usageText, type SlashCommand } from '../lib/commands'
 import { href } from '../lib/route'
+import { formatWhen, fullWhen } from '../lib/when'
 import { ApprovalCard } from './ApprovalCard'
 import { Dialog } from './Dialog'
 import { Icon } from './Icon'
 import { Markdown } from './Markdown'
+import { ModelBar } from './ModelBar'
 
 // The A2UI renderer and the component catalog are large and only a generated view needs them.
 const GenUiView = lazy(() => import('../genui/GenUiView').then((module) => ({ default: module.GenUiView })))
@@ -64,16 +67,64 @@ function ToolView({ item }: { item: ToolItem }) {
   )
 }
 
-function ItemView({ item, chatId }: { item: ChatItem; chatId: string | null }) {
-  switch (item.kind) {
-    case 'user':
-      return <div className="msg user">{item.text}</div>
-    case 'assistant':
-      return item.text ? (
+type Said = Extract<ChatItem, { kind: 'user' | 'assistant' }>
+
+type MessageHandlers = {
+  onMenu: (x: number, y: number, item: Said) => void
+  onCopy: (item: Said) => void
+  onRewind: (item: Said, edit: boolean) => void
+  busy: boolean
+}
+
+/** A message of the person or of the assistant. On hover it shows when it was written, and offers copy and rewind. */
+function Message({ item, handlers }: { item: Said; handlers: MessageHandlers }) {
+  const canRewind = item.messageId !== undefined && !handlers.busy
+  return (
+    <div
+      className={`msg-wrap ${item.kind}`}
+      onContextMenu={(event) => {
+        event.preventDefault()
+        handlers.onMenu(event.clientX, event.clientY, item)
+      }}
+    >
+      {item.kind === 'user' ? (
+        <div className="msg user">{item.text}</div>
+      ) : item.text ? (
         <div className="msg assistant">
           <Markdown text={item.text} />
         </div>
-      ) : null
+      ) : null}
+      {item.at ? (
+        <div className="msg-meta">
+          <time dateTime={item.at} title={fullWhen(item.at)}>
+            {formatWhen(item.at)}
+          </time>
+          <button type="button" className="icon-button" aria-label="Copy" title="Copy" onClick={() => handlers.onCopy(item)}>
+            <Icon name="copy" size={14} />
+          </button>
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="Rewind from here"
+            title="Rewind from here: remove everything after this message"
+            disabled={!canRewind}
+            onClick={() => handlers.onRewind(item, false)}
+          >
+            <Icon name="rewind" size={14} />
+          </button>
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+function ItemView({ item, chatId, handlers }: { item: ChatItem; chatId: string | null; handlers: MessageHandlers }) {
+  switch (item.kind) {
+    case 'user':
+    case 'assistant':
+      return <Message item={item} handlers={handlers} />
+    case 'note':
+      return <pre className="msg note">{item.text}</pre>
     case 'tool':
       return <ToolView item={item} />
     case 'change':
@@ -99,20 +150,32 @@ function ChatSession({
   routerId,
   ready,
   onCreated,
+  onNew,
 }: {
   chatId: string | null
   initial: ChatItem[]
   routerId: string | null
   ready: boolean
   onCreated: (id: string) => void
+  onNew: () => void
 }) {
   const client = useQueryClient()
+  const providers = useProviders()
   const [state, dispatch] = useReducer(chatReducer, initial, initialChatState)
   const [draft, setDraft] = useState('')
+  const [pick, setPick] = useState(0)
+  const [menu, setMenu] = useState<{ x: number; y: number; item: Said } | null>(null)
   const socket = useRef<{ id: string; ws: WebSocket } | null>(null)
   const sent = useRef(0)
   const log = useRef<HTMLDivElement>(null)
   const stick = useRef(true)
+  const input = useRef<HTMLTextAreaElement>(null)
+  const running = useRef(false)
+  useEffect(() => {
+    running.current = state.running
+  }, [state.running])
+  const commands = matchCommands(draft)
+  const active = providers.data?.providers.find((p) => p.id === providers.data?.active)
 
   useEffect(() => () => socket.current?.ws.close(), [])
 
@@ -126,9 +189,12 @@ function ChatSession({
     }
     element.addEventListener('scroll', onScroll)
     const content = element.firstElementChild
-    const observer = typeof ResizeObserver === 'undefined' || !content ? null : new ResizeObserver(() => {
-      if (stick.current) element.scrollTop = element.scrollHeight
-    })
+    const observer =
+      typeof ResizeObserver === 'undefined' || !content
+        ? null
+        : new ResizeObserver(() => {
+            if (stick.current) element.scrollTop = element.scrollHeight
+          })
     if (content) observer?.observe(content)
     return () => {
       element.removeEventListener('scroll', onScroll)
@@ -138,6 +204,22 @@ function ChatSession({
   useEffect(() => {
     if (stick.current && log.current) log.current.scrollTop = log.current.scrollHeight
   }, [state.items, state.status])
+
+  useEffect(() => {
+    if (!menu) return
+    const close = () => setMenu(null)
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') close()
+    }
+    window.addEventListener('click', close)
+    window.addEventListener('resize', close)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('click', close)
+      window.removeEventListener('resize', close)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [menu])
 
   async function open(id: string): Promise<WebSocket> {
     const existing = socket.current
@@ -149,6 +231,15 @@ function ChatSession({
         const event = JSON.parse(String(message.data)) as { type: string }
         dispatch({ type: 'event', event })
         if (event.type === 'RUN_FINISHED' || event.type === 'RUN_ERROR') void client.invalidateQueries({ queryKey: agentKeys.chats })
+        if (event.type === 'RUN_FINISHED') {
+          // The stored messages carry the time and the id that the time on hover, copy and rewind need.
+          void api
+            .get<ChatDetail>(`/api/chats/${encodeURIComponent(id)}`)
+            .then((detail) => {
+              if (!running.current) dispatch({ type: 'replace', items: itemsFromStored(detail.messages) })
+            })
+            .catch(() => undefined)
+        }
       } catch {
         // a frame that is not JSON is not ours
       }
@@ -170,7 +261,7 @@ function ChatSession({
     setDraft('')
     stick.current = true
     sent.current += 1
-    dispatch({ type: 'user', id: `u-${sent.current}`, text })
+    dispatch({ type: 'user', id: `u-${sent.current}`, text, at: new Date().toISOString() })
     try {
       let id = chatId
       if (id === null) {
@@ -189,27 +280,79 @@ function ChatSession({
     socket.current?.ws.send(JSON.stringify({ type: 'cancel' }))
   }
 
+  /** A line that only this window shows (the answer to a command). It is not stored and not sent to the model. */
+  function note(text: string) {
+    sent.current += 1
+    dispatch({ type: 'note', id: `n-${sent.current}`, text })
+  }
+
+  function choose(command: SlashCommand) {
+    setPick(0)
+    if (command.prompt) {
+      setDraft(command.prompt)
+      return
+    }
+    setDraft('')
+    if (command.name === 'help') note(helpText())
+    else if (command.name === 'usage') note(usageText(state.items, active?.model || active?.default_model || '', active?.effort ?? ''))
+    else if (command.name === 'new') onNew()
+  }
+
+  async function copy(item: Said) {
+    try {
+      await navigator.clipboard.writeText(item.text)
+    } catch {
+      note('Could not copy to the clipboard.')
+    }
+  }
+
+  /** Cut the chat back to a message. Editing removes the message too and puts its words back in the box. */
+  async function rewind(item: Said, edit: boolean) {
+    if (!chatId || item.messageId === undefined || running.current) return
+    try {
+      const detail = await api.post<ChatDetail>(`/api/chats/${encodeURIComponent(chatId)}/rewind`, {
+        message_id: item.messageId,
+        inclusive: edit,
+      })
+      dispatch({ type: 'replace', items: itemsFromStored(detail.messages) })
+      if (edit) {
+        setDraft(item.text)
+        window.setTimeout(() => input.current?.focus(), 0) // ready to change the words and send again
+      }
+      void client.invalidateQueries({ queryKey: agentKeys.chats })
+    } catch (error) {
+      note(describeError(error))
+    }
+  }
+
+  const handlers: MessageHandlers = {
+    onMenu: (x, y, item) => setMenu({ x, y, item }),
+    onCopy: (item) => void copy(item),
+    onRewind: (item, edit) => void rewind(item, edit),
+    busy: state.running,
+  }
+
   return (
     <>
       <div className="chat-log" ref={log}>
         <div className="chat-log-inner" aria-live="polite">
-        {state.items.length === 0 ? (
-          <div className="chat-empty">
-            <p>Ask about your routers. The assistant reads them with read-only tools and the RouterOS knowledge bundled with SageBox.</p>
-            <div className="chips">
-              {EXAMPLES.map((example) => (
-                <button key={example} type="button" className="chip-button" disabled={!ready} onClick={() => void send(example)}>
-                  {example}
-                </button>
-              ))}
+          {state.items.length === 0 ? (
+            <div className="chat-empty">
+              <p>Ask about your routers. The assistant reads them with read-only tools and the RouterOS knowledge bundled with SageBox. Type / for commands.</p>
+              <div className="chips">
+                {EXAMPLES.map((example) => (
+                  <button key={example} type="button" className="chip-button" disabled={!ready} onClick={() => void send(example)}>
+                    {example}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
-        ) : null}
-        {state.items.map((item) => (
-          <ItemView key={`${item.kind}-${item.id}`} item={item} chatId={chatId} />
-        ))}
-        {state.status ? <div className="chat-status">{state.status}</div> : null}
-        {state.running && !state.status ? <div className="chat-status">Working...</div> : null}
+          ) : null}
+          {state.items.map((item) => (
+            <ItemView key={`${item.kind}-${item.id}`} item={item} chatId={chatId} handlers={handlers} />
+          ))}
+          {state.status ? <div className="chat-status">{state.status}</div> : null}
+          {state.running && !state.status ? <div className="chat-status">Working...</div> : null}
         </div>
       </div>
       <form
@@ -219,20 +362,60 @@ function ChatSession({
           void send(draft)
         }}
       >
-        <textarea
-          value={draft}
-          rows={2}
-          aria-label="Message"
-          placeholder={ready ? 'Ask about your routers...' : 'Set up a provider first'}
-          disabled={!ready}
-          onChange={(event) => setDraft(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
-              event.preventDefault()
-              void send(draft)
-            }
-          }}
-        />
+        <div className="composer-main">
+          {commands.length > 0 ? (
+            <ul className="cmd-menu" role="listbox" aria-label="Commands">
+              {commands.map((command, index) => (
+                <li key={command.name} role="option" aria-selected={index === pick}>
+                  <button
+                    type="button"
+                    className={index === pick ? 'active' : undefined}
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => choose(command)}
+                  >
+                    <span className="mono">/{command.name}</span> <span className="muted">{command.description}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <textarea
+            ref={input}
+            value={draft}
+            rows={2}
+            aria-label="Message"
+            placeholder={ready ? 'Ask about your routers, or type / for commands' : 'Set up a provider first'}
+            disabled={!ready}
+            onChange={(event) => {
+              setDraft(event.target.value)
+              setPick(0)
+            }}
+            onKeyDown={(event) => {
+              if (commands.length > 0 && !event.nativeEvent.isComposing) {
+                if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                  event.preventDefault()
+                  setPick((current) => (current + (event.key === 'ArrowDown' ? 1 : commands.length - 1)) % commands.length)
+                  return
+                }
+                if (event.key === 'Enter' || event.key === 'Tab') {
+                  event.preventDefault()
+                  const chosen = commands[Math.min(pick, commands.length - 1)]
+                  if (chosen) choose(chosen)
+                  return
+                }
+                if (event.key === 'Escape') {
+                  setDraft('')
+                  return
+                }
+              }
+              if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+                event.preventDefault()
+                void send(draft)
+              }
+            }}
+          />
+          <ModelBar />
+        </div>
         {state.running ? (
           <button type="button" onClick={stop}>
             Stop
@@ -243,6 +426,21 @@ function ChatSession({
           </button>
         )}
       </form>
+      {menu ? (
+        <div className="ctx-menu" role="menu" style={{ left: Math.min(menu.x, window.innerWidth - 190), top: Math.min(menu.y, window.innerHeight - 130) }}>
+          {menu.item.kind === 'user' ? (
+            <button type="button" role="menuitem" disabled={state.running || menu.item.messageId === undefined} onClick={() => void rewind(menu.item, true)}>
+              <Icon name="edit" size={14} /> Edit
+            </button>
+          ) : null}
+          <button type="button" role="menuitem" onClick={() => void copy(menu.item)}>
+            <Icon name="copy" size={14} /> Copy
+          </button>
+          <button type="button" role="menuitem" disabled={state.running || menu.item.messageId === undefined} onClick={() => void rewind(menu.item, false)}>
+            <Icon name="rewind" size={14} /> Rewind from here
+          </button>
+        </div>
+      ) : null}
     </>
   )
 }
@@ -283,6 +481,7 @@ function ChatLoader({
       routerId={routerId}
       ready={ready}
       onCreated={onCreated}
+      onNew={onNew}
     />
   )
 }
@@ -318,8 +517,8 @@ export function ChatPanel({ routerId, onClose }: { routerId: string | null; onCl
           <option value="">New chat</option>
           {view.chatId && !known ? <option value={view.chatId}>This chat</option> : null}
           {(chats.data ?? []).map((chat) => (
-            <option key={chat.id} value={chat.id}>
-              {chat.title}
+            <option key={chat.id} value={chat.id} title={fullWhen(chat.updated_at)}>
+              {chat.title} · {formatWhen(chat.updated_at)}
             </option>
           ))}
         </select>

@@ -1384,3 +1384,198 @@ kbd {
   gap: 10px;
   min-width: 0;
 }
+
+.nav-note {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+  white-space: normal;
+}
+
+.conn-log {
+  margin: 12px 0 0;
+}
+
+.conn-log summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+
+.conn-log pre {
+  margin: 6px 0 0;
+  padding: 10px 12px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font: 12px/1.5 var(--mono);
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+/* chat: message time and actions, context menu, commands, model bar */
+.msg-wrap {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.msg-wrap.user {
+  align-self: flex-end;
+  align-items: flex-end;
+  max-width: 88%;
+}
+
+.msg-wrap.assistant {
+  align-self: stretch;
+}
+
+.msg-wrap .msg.user {
+  max-width: 100%;
+}
+
+.msg-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  font-size: 11.5px;
+  color: var(--muted);
+  opacity: 0;
+  transition: opacity 0.1s;
+}
+
+.msg-wrap:hover .msg-meta,
+.msg-wrap:focus-within .msg-meta {
+  opacity: 1;
+}
+
+.msg-meta .icon-button {
+  color: var(--muted);
+}
+
+.msg-meta .icon-button:hover:not(:disabled) {
+  color: var(--ink);
+}
+
+.msg.note {
+  margin: 0;
+  padding: 8px 11px;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+  color: var(--muted);
+  font: inherit;
+  font-size: 12.5px;
+  white-space: pre-wrap;
+}
+
+.ctx-menu {
+  position: fixed;
+  z-index: 50;
+  display: grid;
+  min-width: 170px;
+  padding: 4px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.3);
+}
+
+.ctx-menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: none;
+  background: transparent;
+  text-align: left;
+  padding: 6px 10px;
+}
+
+.ctx-menu button:hover:not(:disabled) {
+  background: var(--chip);
+}
+
+.composer-main {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.cmd-menu {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 20;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  max-height: 240px;
+  overflow-y: auto;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.3);
+}
+
+.cmd-menu button {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  border: none;
+  background: transparent;
+  text-align: left;
+  padding: 5px 8px;
+}
+
+.cmd-menu button.active,
+.cmd-menu button:hover {
+  background: var(--chip);
+}
+
+.model-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.model-bar label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.model-bar select {
+  width: auto;
+  max-width: 170px;
+  padding: 2px 6px;
+  font-size: 12px;
+}
+
+.chat-head select {
+  max-width: 200px;
+}
+
+.test-result summary {
+  cursor: pointer;
+}
+
+.model-list {
+  max-height: 180px;
+  overflow-y: auto;
+  margin: 6px 0 0;
+  padding-left: 18px;
+  font-size: 12.5px;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}

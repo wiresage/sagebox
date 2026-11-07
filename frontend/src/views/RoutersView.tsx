@@ -72,6 +72,7 @@ function RouterForm({ router, prefill, onDone }: { router: Router | null; prefil
           <label className="narrow">
             SSH port
             <input required type="number" min={1} max={65535} value={draft.port} onChange={set('port')} />
+            <span className="hint">{draft.port === '8291' ? '8291 is the WinBox port. SageBox uses SSH, usually port 22.' : 'SageBox connects over SSH, usually port 22 (not the WinBox port 8291).'}</span>
           </label>
         </div>
         <div className="row">

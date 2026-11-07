@@ -19,6 +19,8 @@ const PATHS = {
   history: 'M3 12a9 9 0 109-9 9 9 0 00-6.7 3 M3 4v5h5 M12 8v5l3 2',
   refresh: 'M20 11a8 8 0 10-2.3 5.7 M20 4v7h-7',
   list: 'M8 6h13 M8 12h13 M8 18h13 M3 6h.01 M3 12h.01 M3 18h.01',
+  copy: 'M9 9h11v11H9z M5 15V4h11',
+  rewind: 'M9 14L4 9l5-5 M4 9h10a6 6 0 010 12h-3',
   radar: 'M12 12m-9 0a9 9 0 1018 0 9 9 0 10-18 0 M12 12l6-4 M12 12m-4 0a4 4 0 108 0 4 4 0 10-8 0',
 } as const
 

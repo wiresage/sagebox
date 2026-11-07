@@ -78,52 +78,29 @@ class MainWindow(QMainWindow):
         settings.setAttribute(QWebEngineSettings.WebAttribute.PluginsEnabled, False)
         settings.setAttribute(QWebEngineSettings.WebAttribute.JavascriptCanAccessClipboard, True)  # the Copy button on code
         self.setCentralWidget(self.view)
-        self._build_menu()
+        self._add_shortcuts()
         self._restore_geometry()
         self.view.load(QUrl(server.url))
 
-    def _build_menu(self) -> None:
-        bar = self.menuBar()
-
-        file_menu = bar.addMenu("&File")
-        quit_action = QAction("&Quit", self, shortcut=QKeySequence(QKeySequence.StandardKey.Quit))
-        quit_action.triggered.connect(self.close)
-        file_menu.addAction(quit_action)
-
-        view_menu = bar.addMenu("&View")
-        reload_action = QAction("&Reload", self, shortcut=QKeySequence(QKeySequence.StandardKey.Refresh))
-        reload_action.triggered.connect(self.view.reload)
-        view_menu.addAction(reload_action)
-        for label, key, delta in (
-            ("Zoom &in", QKeySequence.StandardKey.ZoomIn, 0.1),
-            ("Zoom &out", QKeySequence.StandardKey.ZoomOut, -0.1),
+    def _add_shortcuts(self) -> None:
+        """No menu bar: the window is the page. The keys a menu would have carried still work."""
+        for key, handler in (
+            (QKeySequence(QKeySequence.StandardKey.Quit), self.close),
+            (QKeySequence(QKeySequence.StandardKey.Refresh), self.view.reload),
+            (QKeySequence(QKeySequence.StandardKey.ZoomIn), lambda: self._zoom(0.1)),
+            (QKeySequence(QKeySequence.StandardKey.ZoomOut), lambda: self._zoom(-0.1)),
+            (QKeySequence("Ctrl+0"), lambda: self.view.setZoomFactor(1.0)),
+            (
+                QKeySequence(QKeySequence.StandardKey.FullScreen),
+                lambda: self.showNormal() if self.isFullScreen() else self.showFullScreen(),
+            ),
         ):
-            action = QAction(label, self, shortcut=QKeySequence(key))
-            action.triggered.connect(
-                lambda _checked=False, d=delta: self.view.setZoomFactor(max(0.4, min(3.0, self.view.zoomFactor() + d)))
-            )
-            view_menu.addAction(action)
-        reset = QAction("&Actual size", self, shortcut=QKeySequence("Ctrl+0"))
-        reset.triggered.connect(lambda: self.view.setZoomFactor(1.0))
-        view_menu.addAction(reset)
-        full = QAction("&Full screen", self, shortcut=QKeySequence(QKeySequence.StandardKey.FullScreen))
-        full.triggered.connect(lambda: self.showNormal() if self.isFullScreen() else self.showFullScreen())
-        view_menu.addAction(full)
+            action = QAction(self, shortcut=key)
+            action.triggered.connect(handler)
+            self.addAction(action)
 
-        help_menu = bar.addMenu("&Help")
-        browser = QAction("Open in the &browser", self)
-        browser.triggered.connect(lambda: webbrowser.open(self._server.url))
-        help_menu.addAction(browser)
-        about = QAction("&About SageBox", self)
-        about.triggered.connect(
-            lambda: QMessageBox.about(
-                self,
-                "About SageBox",
-                f"SageBox {__version__}\nAn AI-native desktop manager for MikroTik RouterOS.\n\n"
-                "MikroTik, RouterOS and WinBox are trademarks of MikroTik. Not affiliated with or endorsed by MikroTik.",
-            )
-        )
-        help_menu.addAction(about)
+    def _zoom(self, delta: float) -> None:
+        self.view.setZoomFactor(max(0.4, min(3.0, self.view.zoomFactor() + delta)))
 
     def _restore_geometry(self) -> None:
         geometry = QSettings("WireSage", "SageBox").value("window/geometry")

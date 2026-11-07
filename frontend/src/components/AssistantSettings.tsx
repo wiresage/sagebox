@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
 import { describeError } from '../api/client'
-import { useClearProviderKey, useProviderModels, useProviders, useSaveProvider, useSetActiveProvider, useTestProvider } from '../api/hooks'
+import { useClearProviderKey, useProviders, useSaveProvider, useSetActiveProvider, useTestProvider } from '../api/hooks'
 import type { ProviderStatus } from '../api/types'
 import { useToast } from './toast-context'
 
@@ -10,17 +10,14 @@ function ProviderForm({ provider }: { provider: ProviderStatus }) {
   const save = useSaveProvider()
   const clear = useClearProviderKey()
   const test = useTestProvider()
-  const models = useProviderModels(provider.id, provider.ready)
   const [apiKey, setApiKey] = useState('')
-  const [model, setModel] = useState(provider.model)
   const [baseUrl, setBaseUrl] = useState(provider.base_url)
-  const listId = `models-${provider.id}`
-  const suggestions = models.data?.models ?? provider.suggested_models
+  const typed = apiKey.trim()
 
   function submit() {
-    const body: { model: string; base_url?: string; api_key?: string } = { model }
+    const body: { base_url?: string; api_key?: string } = {}
     if (provider.needs_base_url) body.base_url = baseUrl
-    if (apiKey.trim()) body.api_key = apiKey.trim()
+    if (typed) body.api_key = typed
     save.mutate(
       { id: provider.id, body },
       {
@@ -31,6 +28,11 @@ function ProviderForm({ provider }: { provider: ProviderStatus }) {
         },
       },
     )
+  }
+
+  // A key can be tried before it is saved: what is typed in the form is what gets tested.
+  function tryIt() {
+    test.mutate({ id: provider.id, body: { api_key: typed || undefined, base_url: provider.needs_base_url ? baseUrl : undefined } })
   }
 
   return (
@@ -58,7 +60,10 @@ function ProviderForm({ provider }: { provider: ProviderStatus }) {
           spellCheck={false}
           value={apiKey}
           placeholder={provider.has_key ? 'Saved in the OS keychain. Type to replace it.' : ''}
-          onChange={(event) => setApiKey(event.target.value)}
+          onChange={(event) => {
+            setApiKey(event.target.value)
+            test.reset()
+          }}
         />
       </label>
       {provider.help_url ? (
@@ -67,33 +72,34 @@ function ProviderForm({ provider }: { provider: ProviderStatus }) {
         </p>
       ) : null}
 
-      <label>
-        Model {provider.id === 'copilot' ? '(empty: the runtime chooses)' : ''}
-        <input
-          list={listId}
-          value={model}
-          placeholder={provider.default_model || 'model name'}
-          onChange={(event) => setModel(event.target.value)}
-          spellCheck={false}
-        />
-        <datalist id={listId}>
-          {suggestions.map((name) => (
-            <option key={name} value={name} />
-          ))}
-        </datalist>
-      </label>
-      {models.data?.message ? <p className="muted">{models.data.message}</p> : null}
-
       {save.isError ? <p className="error-text">{describeError(save.error)}</p> : null}
-      {test.data ? <p className={test.data.ok ? 'ok-text' : 'error-text'}>{test.data.message}</p> : null}
+      {test.data ? (
+        test.data.ok ? (
+          <details className="test-result" open>
+            <summary className="ok-text">{test.data.message}</summary>
+            <p className="muted">
+              Pick the model in the assistant (Ctrl J){typed ? ', after you save the key' : ''}. These are the models this key can use:
+            </p>
+            <ul className="model-list">
+              {test.data.models.map((name) => (
+                <li key={name} className="mono">
+                  {name}
+                </li>
+              ))}
+            </ul>
+          </details>
+        ) : (
+          <p className="error-text">{test.data.message}</p>
+        )
+      ) : null}
       {test.isError ? <p className="error-text">{describeError(test.error)}</p> : null}
 
       <div className="actions">
         <button type="submit" className="primary" disabled={save.isPending}>
           Save
         </button>
-        <button type="button" disabled={!provider.ready || test.isPending} onClick={() => test.mutate(provider.id)}>
-          Test connection
+        <button type="button" disabled={(!provider.ready && !typed) || test.isPending} onClick={tryIt}>
+          {test.isPending ? 'Testing...' : 'Test connection'}
         </button>
         <button type="button" className="danger" disabled={!provider.has_key || clear.isPending} onClick={() => clear.mutate(provider.id)}>
           Remove key

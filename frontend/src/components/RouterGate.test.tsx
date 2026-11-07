@@ -94,4 +94,21 @@ describe('RouterGate', () => {
     expect(screen.getByText('Could not connect to 192.0.2.1:22')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /try again/i })).toBeInTheDocument()
   })
+
+  it('shows what happened step by step when a login fails, so the person can see where it stopped', async () => {
+    const log = ['13:55:22.516  Opening a TCP connection to 192.0.2.1:8291', '13:55:32.595  No SSH handshake: Error reading SSH protocol banner']
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(respond(502, { code: 'router_unreachable', message: '8291 is the WinBox port.', log }))
+    renderGate()
+    expect(await screen.findByText('Connection log')).toBeInTheDocument()
+    expect(screen.getByText(/Opening a TCP connection to 192.0.2.1:8291/)).toBeInTheDocument()
+    expect(screen.getByText(/No SSH handshake/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /edit the router/i })).toBeInTheDocument()
+  })
+
+  it('shows no log section when the answer carries none', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(respond(502, { code: 'router_unreachable', message: 'Could not connect' }))
+    renderGate()
+    await screen.findByText('Could not use Lab')
+    expect(screen.queryByText('Connection log')).not.toBeInTheDocument()
+  })
 })

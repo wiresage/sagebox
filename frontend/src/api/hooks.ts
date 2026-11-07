@@ -10,6 +10,7 @@ import type {
   MenuData,
   ModelList,
   NeighborsResponse,
+  ProviderTest,
   ProvidersResponse,
   ProviderStatus,
   Router,
@@ -61,9 +62,16 @@ export function useDeleteRouter() {
 
 /** Opens (or reuses) the session. Fails with code `host_key_unknown` until the user trusts the key. */
 export function useConnection(routerId: string) {
+  const client = useQueryClient()
   return useQuery({
     queryKey: keys.connection(routerId),
-    queryFn: () => api.post<{ connected: boolean; info: RouterInfo }>(`/api/routers/${routerId}/connect`),
+    queryFn: async () => {
+      try {
+        return await api.post<{ connected: boolean; info: RouterInfo }>(`/api/routers/${routerId}/connect`)
+      } finally {
+        void client.invalidateQueries({ queryKey: keys.routers }) // the list says which routers are logged in; the menus follow it
+      }
+    },
     retry: false,
     staleTime: 30_000,
     refetchOnWindowFocus: false,
@@ -159,7 +167,7 @@ export function useProviders() {
 export function useSaveProvider() {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, body }: { id: string; body: { model?: string; base_url?: string; api_key?: string } }) =>
+    mutationFn: ({ id, body }: { id: string; body: { model?: string; base_url?: string; api_key?: string; effort?: string } }) =>
       api.put<ProviderStatus>(`/api/providers/${id}`, body),
     onSuccess: (_status, { id }) => {
       void client.invalidateQueries({ queryKey: agentKeys.providers })
@@ -195,7 +203,10 @@ export function useProviderModels(id: string, enabled: boolean) {
 }
 
 export function useTestProvider() {
-  return useMutation({ mutationFn: (id: string) => api.post<{ ok: boolean; message: string }>(`/api/providers/${id}/test`) })
+  // What the person typed and has not saved is sent along, so a key can be tried before it is kept.
+  return useMutation({
+    mutationFn: ({ id, body }: { id: string; body: { api_key?: string; base_url?: string } }) => api.post<ProviderTest>(`/api/providers/${id}/test`, body),
+  })
 }
 
 export function useChats() {

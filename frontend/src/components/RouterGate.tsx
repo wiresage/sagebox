@@ -15,6 +15,18 @@ function Notice({ tone = 'info', title, children }: { tone?: 'info' | 'warn' | '
   )
 }
 
+/** What happened during the attempt, step by step, so the person can see where it stopped. */
+function ConnectionLog({ data }: { data: Record<string, unknown> }) {
+  const lines = Array.isArray(data.log) ? data.log.map(String) : []
+  if (lines.length === 0) return null
+  return (
+    <details className="conn-log" open>
+      <summary>Connection log</summary>
+      <pre>{lines.join('\n')}</pre>
+    </details>
+  )
+}
+
 /** Makes sure the session to a router is open before showing the view, and walks the user through trusting its SSH key. */
 export function RouterGate({ router, children }: { router: Router; children: ReactNode }) {
   const connection = useConnection(router.id)
@@ -97,6 +109,7 @@ export function RouterGate({ router, children }: { router: Router; children: Rea
       return (
         <Notice tone="warn" title="The router rejected the login">
           <p>{describeError(error)}</p>
+          <ConnectionLog data={data} />
           <div className="actions">
             <a className="button primary" href={href.routers()}>
               <Icon name="edit" /> Edit the router
@@ -112,10 +125,14 @@ export function RouterGate({ router, children }: { router: Router; children: Rea
     return (
       <Notice tone="bad" title={`Could not use ${router.title}`}>
         <p>{describeError(error)}</p>
+        <ConnectionLog data={data} />
         <div className="actions">
           <button type="button" className="primary" onClick={() => void connection.refetch()}>
             <Icon name="refresh" /> Try again
           </button>
+          <a className="button" href={href.routers()}>
+            <Icon name="edit" /> Edit the router
+          </a>
         </div>
       </Notice>
     )

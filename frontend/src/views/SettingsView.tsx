@@ -91,6 +91,12 @@ export function SettingsView() {
             <dd>{session.data.keychain ? 'available' : 'not available: SageBox cannot save passwords'}</dd>
             <dt>Mode</dt>
             <dd>{session.data.demo ? 'demo (fake routers, nothing is saved)' : 'normal'}</dd>
+            <dt>Links</dt>
+            <dd className="links">
+              <a href="https://sagebox.dev">sagebox.dev</a>
+              <a href="https://wiresage.dev">wiresage.dev</a>
+              <a href="https://mikrotik-mcp.com">mikrotik-mcp.com</a>
+            </dd>
           </dl>
         </div>
       ) : null}

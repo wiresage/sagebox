@@ -49,13 +49,11 @@ function groupSpecs(specs: TableSpec[]): [string, TableSpec[]][] {
 
 function Sidebar({
   route,
-  routers,
   selected,
   specs,
   waiting,
 }: {
   route: Route
-  routers: Router[]
   selected: Router | null
   specs: TableSpec[]
   waiting: number
@@ -72,7 +70,13 @@ function Sidebar({
         <Icon name="router" /> Routers
       </a>
 
-      {selected ? (
+      {selected && !selected.connected ? (
+        <div className="nav-label" title={`${selected.host}:${selected.port}`}>
+          {selected.title}
+          <span className="nav-note">Not logged in. Open it from Routers.</span>
+        </div>
+      ) : null}
+      {selected?.connected ? (
         <>
           <div className="nav-label" title={`${selected.host}:${selected.port}`}>
             {selected.title}
@@ -100,7 +104,7 @@ function Sidebar({
             </a>
           </div>
         </>
-      ) : routers.length === 0 ? null : null}
+      ) : null}
 
       <div className="nav-spacer" />
       <a className={active('changes')} href={href.changes()}>
@@ -225,7 +229,6 @@ export default function App() {
     <div className={chatOpen ? 'app with-chat' : 'app'}>
       <Sidebar
         route={route}
-        routers={routerList}
         selected={selected}
         specs={specs.data ?? []}
         waiting={(changes.data ?? []).filter(needsDecision).length}
