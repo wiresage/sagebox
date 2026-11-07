@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 
 import type { Column, Row } from '../api/types'
 import { cellText } from '../lib/format'
@@ -42,11 +42,17 @@ export function DataTable({
   rows,
   empty = 'Nothing to show.',
   initialSort = null,
+  toolbar,
+  rowActions,
 }: {
   columns: Column[]
   rows: Row[]
   empty?: string
   initialSort?: Sort
+  /** Next to the filter, for example an Add button. */
+  toolbar?: ReactNode
+  /** A cell at the end of each row, for example Edit and Remove. */
+  rowActions?: (row: Row) => ReactNode
 }) {
   const [filter, setFilter] = useState('')
   const [sort, setSort] = useState<Sort>(initialSort)
@@ -81,6 +87,7 @@ export function DataTable({
         <span className="muted">
           {visible.length === rows.length ? `${rows.length} rows` : `${visible.length} of ${rows.length} rows`}
         </span>
+        {toolbar ? <span className="table-toolbar">{toolbar}</span> : null}
       </div>
       <div className="table-scroll">
         <table className="data">
@@ -94,6 +101,7 @@ export function DataTable({
                   </button>
                 </th>
               ))}
+              {rowActions ? <th aria-label="Actions" /> : null}
             </tr>
           </thead>
           <tbody>
@@ -104,11 +112,12 @@ export function DataTable({
                     <Cell column={c} value={row[c.key]} />
                   </td>
                 ))}
+                {rowActions ? <td className="row-actions">{rowActions(row)}</td> : null}
               </tr>
             ))}
             {visible.length === 0 ? (
               <tr>
-                <td colSpan={columns.length} className="empty">
+                <td colSpan={columns.length + (rowActions ? 1 : 0)} className="empty">
                   {empty}
                 </td>
               </tr>

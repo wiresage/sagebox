@@ -60,7 +60,13 @@ export type TableSpec = {
   columns: Column[]
   limit: number
   tail: boolean
+  /** What a person may add, change or remove in this table; null when it is read only. */
+  edit: TableEdit | null
 }
+
+export type EditField = { name: string; label: string; kind: string; options: string[]; required: boolean }
+
+export type TableEdit = { fields: EditField[]; can_add: boolean; can_remove: boolean; can_toggle: boolean }
 
 export type Row = Record<string, unknown>
 

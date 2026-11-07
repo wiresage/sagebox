@@ -149,6 +149,15 @@ export function itemsFromStored(messages: StoredMessage[]): ChatItem[] {
   return items
 }
 
+/** The surface id of a generated view: the same for the streamed item and the stored one, so the view is not redrawn when the chat is reloaded. */
+export function surfaceIdOf(messages: unknown[]): string {
+  for (const message of messages) {
+    const surface = (message as { createSurface?: { surfaceId?: unknown } })?.createSurface
+    if (typeof surface?.surfaceId === 'string') return surface.surfaceId
+  }
+  return ''
+}
+
 /** One line for a tool call: its name and the most telling argument. */
 export function toolTitle(item: ToolItem): string {
   let args: Record<string, unknown> = {}

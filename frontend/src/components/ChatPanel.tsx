@@ -4,7 +4,8 @@ import { lazy, Suspense, useEffect, useReducer, useRef, useState } from 'react'
 import { api, describeError } from '../api/client'
 import { agentKeys, useChat, useChats, useDeleteChat, useProviders, useSession } from '../api/hooks'
 import type { ChatDetail, ChatSummary } from '../api/types'
-import { chatReducer, initialChatState, itemsFromStored, toolTitle, type ChatItem, type ToolItem } from '../lib/chat'
+import { chatReducer, initialChatState, itemsFromStored, surfaceIdOf, toolTitle, type ChatItem, type ToolItem } from '../lib/chat'
+import { CHAT_DEFAULT_WIDTH, CHAT_MIN_WIDTH, clampChatWidth } from '../lib/chatWidth'
 import { helpText, matchCommands, usageText, type SlashCommand } from '../lib/commands'
 import { href } from '../lib/route'
 import { formatWhen, fullWhen } from '../lib/when'
@@ -118,7 +119,7 @@ function Message({ item, handlers }: { item: Said; handlers: MessageHandlers }) 
   )
 }
 
-function ItemView({ item, chatId, handlers }: { item: ChatItem; chatId: string | null; handlers: MessageHandlers }) {
+function ItemView({ item, chatId, handlers, live }: { item: ChatItem; chatId: string | null; handlers: MessageHandlers; live: boolean }) {
   switch (item.kind) {
     case 'user':
     case 'assistant':
@@ -132,7 +133,7 @@ function ItemView({ item, chatId, handlers }: { item: ChatItem; chatId: string |
     case 'ui':
       return (
         <Suspense fallback={<p className="muted">Drawing the view...</p>}>
-          <GenUiView title={item.title} messages={item.messages} chatId={chatId} />
+          <GenUiView title={item.title} messages={item.messages} chatId={chatId} live={live} />
         </Suspense>
       )
     case 'error':
@@ -171,6 +172,8 @@ function ChatSession({
   const stick = useRef(true)
   const input = useRef<HTMLTextAreaElement>(null)
   const running = useRef(false)
+  // The views the chat already had when it was opened. Any other view was made in this window, so a modal it asks to open may open.
+  const [openedWith] = useState(() => new Set(initial.filter((item) => item.kind === 'ui').map((item) => surfaceIdOf(item.messages))))
   useEffect(() => {
     running.current = state.running
   }, [state.running])
@@ -349,7 +352,7 @@ function ChatSession({
             </div>
           ) : null}
           {state.items.map((item) => (
-            <ItemView key={`${item.kind}-${item.id}`} item={item} chatId={chatId} handlers={handlers} />
+            <ItemView key={item.kind === 'ui' ? `ui-${surfaceIdOf(item.messages) || item.id}` : `${item.kind}-${item.id}`} item={item} chatId={chatId} handlers={handlers} live={item.kind === 'ui' && !openedWith.has(surfaceIdOf(item.messages))} />
           ))}
           {state.status ? <div className="chat-status">{state.status}</div> : null}
           {state.running && !state.status ? <div className="chat-status">Working...</div> : null}
@@ -486,7 +489,8 @@ function ChatLoader({
   )
 }
 
-export function ChatPanel({ routerId, onClose }: { routerId: string | null; onClose: () => void }) {
+/** Which chat is open, the list of chats and the provider problem, shared by the side panel and the assistant page. */
+function useChatWorkspace() {
   const providers = useProviders()
   const session = useSession()
   const chats = useChats()
@@ -508,37 +512,15 @@ export function ChatPanel({ routerId, onClose }: { routerId: string | null; onCl
     setView((current) => ({ ...current, chatId, fresh: true }))
   }
 
+  return { chats: chats.data ?? [], view, known, problem, confirming, setConfirming, remove, select, created }
+}
+
+type Workspace = ReturnType<typeof useChatWorkspace>
+
+function Conversation({ workspace, routerId }: { workspace: Workspace; routerId: string | null }) {
+  const { view, problem, select, created, confirming, setConfirming, remove } = workspace
   return (
-    <aside className="chat" aria-label="Assistant">
-      <header className="chat-head">
-        <h2>Assistant</h2>
-        <span className="spacer" />
-        <select aria-label="Chat history" value={view.chatId ?? ''} onChange={(event) => select(event.target.value || null)}>
-          <option value="">New chat</option>
-          {view.chatId && !known ? <option value={view.chatId}>This chat</option> : null}
-          {(chats.data ?? []).map((chat) => (
-            <option key={chat.id} value={chat.id} title={fullWhen(chat.updated_at)}>
-              {chat.title} · {formatWhen(chat.updated_at)}
-            </option>
-          ))}
-        </select>
-        <button type="button" className="icon-button" aria-label="New chat" title="New chat" onClick={() => select(null)}>
-          <Icon name="plus" />
-        </button>
-        <button
-          type="button"
-          className="icon-button"
-          aria-label="Delete this chat"
-          title="Delete this chat"
-          disabled={view.chatId === null}
-          onClick={() => setConfirming(true)}
-        >
-          <Icon name="trash" />
-        </button>
-        <button type="button" className="icon-button" aria-label="Close the assistant" title="Close" onClick={onClose}>
-          <Icon name="x" />
-        </button>
-      </header>
+    <>
       {problem ? (
         <div className="chat-banner">
           {problem} <a href={href.settings()}>Open settings</a>
@@ -574,6 +556,135 @@ export function ChatPanel({ routerId, onClose }: { routerId: string | null; onCl
           </div>
         </Dialog>
       ) : null}
+    </>
+  )
+}
+
+/** The grip on the left edge of the panel: drag it, or use the arrow keys, to change the width. A double click restores the default. */
+function Resizer({ width, onResize }: { width: number; onResize: (width: number) => void }) {
+  function drag(event: React.PointerEvent<HTMLDivElement>) {
+    event.preventDefault()
+    const grip = event.currentTarget
+    grip.setPointerCapture(event.pointerId)
+    const move = (moved: PointerEvent) => onResize(clampChatWidth(window.innerWidth - moved.clientX, window.innerWidth))
+    const stop = () => {
+      grip.removeEventListener('pointermove', move)
+      grip.removeEventListener('pointerup', stop)
+      grip.removeEventListener('pointercancel', stop)
+    }
+    grip.addEventListener('pointermove', move)
+    grip.addEventListener('pointerup', stop)
+    grip.addEventListener('pointercancel', stop)
+  }
+  return (
+    <div
+      className="chat-resizer"
+      role="separator"
+      aria-orientation="vertical"
+      aria-label="Resize the assistant"
+      aria-valuemin={CHAT_MIN_WIDTH}
+      aria-valuenow={width}
+      tabIndex={0}
+      title="Drag to resize. Double click to reset."
+      onPointerDown={drag}
+      onDoubleClick={() => onResize(CHAT_DEFAULT_WIDTH)}
+      onKeyDown={(event) => {
+        if (event.key === 'ArrowLeft') onResize(clampChatWidth(width + 24, window.innerWidth))
+        else if (event.key === 'ArrowRight') onResize(clampChatWidth(width - 24, window.innerWidth))
+      }}
+    />
+  )
+}
+
+export function ChatPanel({
+  routerId,
+  width,
+  onResize,
+  onClose,
+}: {
+  routerId: string | null
+  width: number
+  onResize: (width: number) => void
+  onClose: () => void
+}) {
+  const workspace = useChatWorkspace()
+  const { chats, view, known, select, setConfirming } = workspace
+  return (
+    <aside className="chat" aria-label="Assistant">
+      <Resizer width={width} onResize={onResize} />
+      <header className="chat-head">
+        <h2>Assistant</h2>
+        <span className="spacer" />
+        <select aria-label="Chat history" value={view.chatId ?? ''} onChange={(event) => select(event.target.value || null)}>
+          <option value="">New chat</option>
+          {view.chatId && !known ? <option value={view.chatId}>This chat</option> : null}
+          {chats.map((chat) => (
+            <option key={chat.id} value={chat.id} title={fullWhen(chat.updated_at)}>
+              {chat.title} · {formatWhen(chat.updated_at)}
+            </option>
+          ))}
+        </select>
+        <button type="button" className="icon-button" aria-label="New chat" title="New chat" onClick={() => select(null)}>
+          <Icon name="plus" />
+        </button>
+        <button
+          type="button"
+          className="icon-button"
+          aria-label="Delete this chat"
+          title="Delete this chat"
+          disabled={view.chatId === null}
+          onClick={() => setConfirming(true)}
+        >
+          <Icon name="trash" />
+        </button>
+        <button type="button" className="icon-button" aria-label="Close the assistant" title="Close" onClick={onClose}>
+          <Icon name="x" />
+        </button>
+      </header>
+      <Conversation workspace={workspace} routerId={routerId} />
     </aside>
+  )
+}
+
+/** The assistant on a page of its own: the chats on the left, the conversation as wide as the window allows. */
+export function AssistantPage({ routerId }: { routerId: string | null }) {
+  const workspace = useChatWorkspace()
+  const { chats, view, select, setConfirming } = workspace
+  return (
+    <section className="assistant-page" aria-label="Assistant">
+      <nav className="chat-list" aria-label="Chats">
+        <button type="button" className="primary" onClick={() => select(null)}>
+          <Icon name="plus" size={16} /> New chat
+        </button>
+        <ul>
+          {chats.map((chat) => (
+            <li key={chat.id}>
+              <button type="button" className={chat.id === view.chatId ? 'active' : undefined} onClick={() => select(chat.id)} title={fullWhen(chat.updated_at)}>
+                <span className="chat-list-title">{chat.title}</span>
+                <span className="muted">{formatWhen(chat.updated_at)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        {chats.length === 0 ? <p className="muted">Your chats show up here.</p> : null}
+      </nav>
+      <div className="assistant-main">
+        <header className="chat-head">
+          <h2>{chats.find((chat) => chat.id === view.chatId)?.title ?? 'New chat'}</h2>
+          <span className="spacer" />
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="Delete this chat"
+            title="Delete this chat"
+            disabled={view.chatId === null}
+            onClick={() => setConfirming(true)}
+          >
+            <Icon name="trash" />
+          </button>
+        </header>
+        <Conversation workspace={workspace} routerId={routerId} />
+      </div>
+    </section>
   )
 }

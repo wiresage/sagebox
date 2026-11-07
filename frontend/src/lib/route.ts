@@ -7,6 +7,7 @@ export type Route =
   | { kind: 'menu'; routerId: string; path: string }
   | { kind: 'terminal'; routerId: string }
   | { kind: 'changes' }
+  | { kind: 'assistant' }
   | { kind: 'settings' }
 
 export function parseHash(hash: string): Route {
@@ -14,6 +15,7 @@ export function parseHash(hash: string): Route {
   const parts = pathPart.split('/').filter(Boolean).map(decodeURIComponent)
   if (parts[0] === 'settings') return { kind: 'settings' }
   if (parts[0] === 'changes') return { kind: 'changes' }
+  if (parts[0] === 'assistant') return { kind: 'assistant' }
   if (parts[0] === 'r' && parts[1]) {
     const routerId = parts[1]
     switch (parts[2]) {
@@ -40,6 +42,7 @@ export const href = {
   menu: (routerId: string, path: string) => `#/r/${encodeURIComponent(routerId)}/menu?path=${encodeURIComponent(path)}`,
   terminal: (routerId: string) => `#/r/${encodeURIComponent(routerId)}/terminal`,
   changes: () => '#/changes',
+  assistant: () => '#/assistant',
   settings: () => '#/settings',
 }
 

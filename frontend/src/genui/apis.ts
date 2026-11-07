@@ -30,6 +30,17 @@ export const apis = {
       .strict(),
   },
   Card: { name: 'Card', schema: z.object({ child: componentId('The content of the card.'), title: dynamicString('A heading.').optional() }).strict() },
+  Modal: {
+    name: 'Modal',
+    schema: z
+      .object({
+        label: z.string(),
+        title: z.string().optional(),
+        child: componentId('The content of the dialog.'),
+        open: z.boolean().default(false).optional(),
+      })
+      .strict(),
+  },
   Divider: { name: 'Divider', schema: z.object({}).strict() },
   Button: {
     name: 'Button',
@@ -77,6 +88,7 @@ export const apis = {
     schema: z
       .object({
         title: z.string().optional(),
+        editable: z.boolean().default(false).optional(),
         source: z.object({ feed: z.literal('table'), router: z.string(), table: z.string() }).strict().optional(),
         columns: z.array(z.string()).optional(),
         rows: z.array(z.array(z.union([z.string(), z.number(), z.boolean()]))).optional(),

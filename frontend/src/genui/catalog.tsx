@@ -12,6 +12,7 @@ import { Markdown } from '../components/Markdown'
 import { apis, CATALOG_ID } from './apis'
 import { Children } from './Children'
 import { LiveTable } from './LiveTable'
+import { ModalView } from './ModalView'
 import { TrafficChart } from './TrafficChart'
 
 function str(value: unknown): string {
@@ -48,6 +49,11 @@ const implementations: ReactComponentImplementation[] = [
       {props.title ? <h3 className="gu-card-title">{str(props.title)}</h3> : null}
       {buildChild(str(props.child))}
     </section>
+  )),
+  createComponentImplementation(apis.Modal, ({ props, buildChild }) => (
+    <ModalView label={str(props.label)} title={str(props.title) || str(props.label)} open={props.open === true}>
+      {buildChild(str(props.child))}
+    </ModalView>
   )),
   createComponentImplementation(apis.Divider, () => <hr className="gu-divider" />),
   createComponentImplementation(apis.Button, ({ props, buildChild }) => (
@@ -91,7 +97,7 @@ const implementations: ReactComponentImplementation[] = [
     <TrafficChart title={props.title} router={props.source.router} interfaceName={props.source.interface} height={props.height ?? 200} />
   )),
   createComponentImplementation(apis.DataTable, ({ props }) => (
-    <LiveTable title={props.title} source={props.source} columns={props.columns} rows={props.rows} />
+    <LiveTable title={props.title} source={props.source} columns={props.columns} rows={props.rows} editable={props.editable === true} />
   )),
   createComponentImplementation(apis.CodeBlock, ({ props }) => (
     <pre className="commands" aria-label="Code">

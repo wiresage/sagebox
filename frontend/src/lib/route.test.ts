@@ -22,6 +22,8 @@ describe('parseHash', () => {
 
   it('parses the global pages', () => {
     expect(parseHash('#/settings')).toEqual({ kind: 'settings' })
+    expect(parseHash('#/assistant')).toEqual({ kind: 'assistant' })
+    expect(routerIdOf(parseHash('#/assistant'))).toBeNull()
     expect(parseHash('#/changes')).toEqual({ kind: 'changes' })
   })
 })

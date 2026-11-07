@@ -18,7 +18,7 @@ function callsAFunction(value: unknown): boolean {
 
 function childIds(name: string, props: Obj): string[] {
   if ((name === 'Column' || name === 'Row') && Array.isArray(props.children)) return props.children.filter((c): c is string => typeof c === 'string')
-  if ((name === 'Card' || name === 'Button') && typeof props.child === 'string') return [props.child]
+  if ((name === 'Card' || name === 'Button' || name === 'Modal') && typeof props.child === 'string') return [props.child]
   return []
 }
 

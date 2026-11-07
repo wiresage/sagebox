@@ -3,10 +3,11 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { ApiError } from './api/client'
 import { useChanges, useRouters, useSession, useSettings, useTableSpecs } from './api/hooks'
 import type { Router, TableSpec } from './api/types'
-import { ChatPanel } from './components/ChatPanel'
+import { AssistantPage, ChatPanel } from './components/ChatPanel'
 import { Icon, type IconName } from './components/Icon'
 import { RouterGate } from './components/RouterGate'
 import { SearchPalette } from './components/SearchPalette'
+import { clampChatWidth, readChatWidth, writeChatWidth } from './lib/chatWidth'
 import { href, routerIdOf, type Route } from './lib/route'
 import { needsDecision } from './lib/changes'
 import { useRoute } from './lib/useRoute'
@@ -106,6 +107,12 @@ function Sidebar({
         </>
       ) : null}
 
+      <div className="nav-group">
+        <a className={active('assistant')} href={href.assistant()}>
+          <Icon name="chat" /> Assistant
+        </a>
+      </div>
+
       <div className="nav-spacer" />
       <a className={active('changes')} href={href.changes()}>
         <Icon name="history" /> Changes
@@ -122,10 +129,11 @@ function Sidebar({
   )
 }
 
-function Content({ route, routers }: { route: Route; routers: Router[] }) {
+function Content({ route, routers, assistantRouterId }: { route: Route; routers: Router[]; assistantRouterId: string | null }) {
   if (route.kind === 'routers') return <RoutersView />
   if (route.kind === 'changes') return <ChangesView />
   if (route.kind === 'settings') return <SettingsView />
+  if (route.kind === 'assistant') return <AssistantPage routerId={assistantRouterId} />
 
   const router = routers.find((r) => r.id === route.routerId)
   if (!router) {
@@ -161,6 +169,7 @@ export default function App() {
   const changes = useChanges()
   const [searching, setSearching] = useState(false)
   const [chatOpen, setChatOpen] = useState(() => readFlag(CHAT_OPEN))
+  const [chatWidth, setChatWidth] = useState(readChatWidth)
   const [remembered] = useState(() => {
     try {
       return window.localStorage.getItem(REMEMBERED)
@@ -189,6 +198,19 @@ export default function App() {
     else document.documentElement.dataset.theme = theme
   }, [theme])
 
+  function resizeChat(width: number) {
+    const next = clampChatWidth(width, window.innerWidth)
+    setChatWidth(next)
+    writeChatWidth(next)
+  }
+
+  // A smaller window must not leave the panel wider than it may be.
+  useEffect(() => {
+    const onResize = () => setChatWidth((current) => clampChatWidth(current, window.innerWidth))
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+
   function toggleChat(open?: boolean) {
     setChatOpen((current) => {
       const next = open ?? !current
@@ -216,6 +238,8 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
+  const showPanel = chatOpen && route.kind !== 'assistant' // the assistant page is the same chat, in full
+
   if (routers.isError && routers.error instanceof ApiError && routers.error.status === 401) {
     return (
       <main className="blocked">
@@ -226,7 +250,7 @@ export default function App() {
   }
 
   return (
-    <div className={chatOpen ? 'app with-chat' : 'app'}>
+    <div className={showPanel ? 'app with-chat' : 'app'} style={{ '--chat-width': `${chatWidth}px` } as React.CSSProperties}>
       <Sidebar
         route={route}
         selected={selected}
@@ -239,16 +263,20 @@ export default function App() {
         <button type="button" className="search-button" onClick={() => setSearching(true)} aria-label="Search">
           <Icon name="search" size={15} /> Search <kbd>Ctrl K</kbd>
         </button>
-        <button type="button" className={chatOpen ? 'search-button active' : 'search-button'} onClick={() => toggleChat()} aria-pressed={chatOpen}>
-          <Icon name="chat" size={15} /> Assistant <kbd>Ctrl J</kbd>
-        </button>
+        {route.kind === 'assistant' ? null : (
+          <button type="button" className={chatOpen ? 'search-button active' : 'search-button'} onClick={() => toggleChat()} aria-pressed={chatOpen}>
+            <Icon name="chat" size={15} /> Assistant <kbd>Ctrl J</kbd>
+          </button>
+        )}
         {session.data?.demo ? <span className="badge">demo mode: fake routers</span> : null}
         {session.data && !session.data.keychain ? <span className="badge bad">no OS keychain: passwords cannot be saved</span> : null}
       </header>
-      <main className="content">
-        <Content route={route} routers={routerList} />
+      <main className={route.kind === 'assistant' ? 'content flush' : 'content'}>
+        <Content route={route} routers={routerList} assistantRouterId={selected?.connected ? selected.id : null} />
       </main>
-      {chatOpen ? <ChatPanel routerId={routeRouterId ?? selected?.id ?? null} onClose={() => toggleChat(false)} /> : null}
+      {showPanel ? (
+        <ChatPanel routerId={routeRouterId ?? selected?.id ?? null} width={chatWidth} onResize={resizeChat} onClose={() => toggleChat(false)} />
+      ) : null}
       {searching ? <SearchPalette routerId={routeRouterId ?? selected?.id ?? null} onClose={() => setSearching(false)} /> : null}
     </div>
   )
