@@ -104,13 +104,59 @@ def test_a_refused_token_is_explained_on_the_settings_screen(state: AppState) ->
     assert "github_pat_test" not in json.dumps([models, test])
 
 
-def test_the_model_list_falls_back_to_suggestions_in_demo_mode(client: TestClient) -> None:
+class ListingRuntime(ScriptedRuntime):
+    def __init__(self) -> None:
+        super().__init__(echo_script)
+        self.tokens: list[str | None] = []
+
+    async def list_models(self, provider: SessionProvider) -> list[str]:
+        self.tokens.append(provider.github_token)
+        return ["model-b", "model-a"]
+
+
+def live_client(state: AppState) -> TestClient:
+    state.demo = False  # the model list is not faked outside demo mode
+    return TestClient(
+        create_app(state, token=TOKEN, port=PORT), base_url=f"http://127.0.0.1:{PORT}", headers={TOKEN_HEADER: TOKEN}
+    )
+
+
+def test_a_key_can_be_tested_before_it_is_saved_and_lists_what_it_can_use(state: AppState) -> None:
+    runtime = ListingRuntime()
+    state.agent = build_agent_service(state, runtime=runtime)
+    client = live_client(state)
+    typed = client.post("/api/providers/copilot/test", json={"api_key": "github_pat_typed"}).json()
+    assert typed == {"ok": True, "message": "Connected. 2 models available.", "models": ["model-b", "model-a"]}
+    assert runtime.tokens == ["github_pat_typed"]
+    assert state.secrets.get("provider:copilot") is None  # testing saved nothing
+    assert client.get("/api/providers").json()["providers"][0]["has_key"] is False
+
+
+def test_without_a_key_there_is_no_model_list_and_no_built_in_one(state: AppState) -> None:
+    state.agent = build_agent_service(state, runtime=ListingRuntime())
+    client = live_client(state)
+    for provider in ("copilot", "openai", "anthropic"):
+        body = client.get(f"/api/providers/{provider}/models").json()
+        assert body["models"] == [] and body["live"] is False and "Add" in body["message"], provider
+    assert "suggested_models" not in client.get("/api/providers").json()["providers"][1]
+    test = client.post("/api/providers/openai/test", json={}).json()
+    assert test["ok"] is False and test["models"] == []
+    bad = client.post("/api/providers/compatible/test", json={"base_url": "https://user:pw@host/v1"}).json()
+    assert bad["ok"] is False and "user name" in bad["message"]
+
+
+def test_the_demo_has_one_scripted_model_and_unknown_providers_are_404(client: TestClient) -> None:
     body = client.get("/api/providers/openai/models").json()
-    assert "gpt-5" in body["models"] and body["live"] is False and "Demo mode" in body["message"]
-    test = client.post("/api/providers/openai/test").json()
-    assert test["ok"] is False
+    assert body["models"] == ["scripted"] and body["live"] is False and "Demo mode" in body["message"]
     assert client.get("/api/providers/nope/models").status_code == 404
     assert client.post("/api/providers/nope/test").status_code == 404
+
+
+def test_the_effort_is_kept_per_provider_and_checked(client: TestClient) -> None:
+    assert client.put("/api/providers/openai", json={"effort": "high"}).json()["effort"] == "high"
+    assert client.get("/api/providers").json()["providers"][1]["effort"] == "high"
+    assert client.put("/api/providers/openai", json={"effort": ""}).json()["effort"] == ""  # back to the model's own
+    assert client.put("/api/providers/openai", json={"effort": "ludicrous"}).status_code == 400
 
 
 # chats ------------------------------------------------------------------------------------------------------------------
@@ -140,6 +186,25 @@ def test_a_conversation_over_the_websocket(client: TestClient) -> None:
     stored = client.get(f"/api/chats/{chat_id}").json()
     assert [m["role"] for m in stored["messages"]][:2] == ["user", "assistant"]
     assert stored["title"] == "Which routers do I have?"
+
+
+def test_a_chat_can_be_rewound_to_an_earlier_message(client: TestClient) -> None:
+    ready(client)
+    chat_id = client.post("/api/chats", json={}).json()["id"]
+    with client.websocket_connect(f"/ws/chat/{chat_id}", headers=WS_HEADERS) as ws:
+        conversation(ws, "first question")
+        conversation(ws, "second question")
+    stored = client.get(f"/api/chats/{chat_id}").json()["messages"]
+    users = [m for m in stored if m["role"] == "user"]
+    assert [m["content"] for m in users] == ["first question", "second question"]
+
+    kept = client.post(f"/api/chats/{chat_id}/rewind", json={"message_id": users[0]["id"]}).json()
+    assert kept["messages"] and kept["messages"][0]["content"] == "first question"
+    assert not any(m["content"] == "second question" for m in kept["messages"])  # everything after the message is gone
+
+    cut = client.post(f"/api/chats/{chat_id}/rewind", json={"message_id": users[0]["id"], "inclusive": True}).json()
+    assert cut["messages"] == []  # editing the first message removes it as well
+    assert client.post("/api/chats/nope/rewind", json={"message_id": 1}).status_code == 404
 
 
 def test_the_websocket_without_a_provider_reports_what_to_do(client: TestClient) -> None:

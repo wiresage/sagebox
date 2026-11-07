@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import json
+from dataclasses import replace
 from typing import Any
 
 import httpx
@@ -12,6 +13,7 @@ from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field
 
 from sagebox.agent.chat import ChatBusy, ChatNotFound
+from sagebox.agent.config import check_base_url
 from sagebox.agent.events import dump
 from sagebox.agent.providers import PROVIDERS, ProviderNotReady, get_provider
 from sagebox.agent.providers.base import ProviderInfo
@@ -28,6 +30,14 @@ class ProviderPatch(BaseModel):
     model: str | None = Field(default=None, max_length=200)
     base_url: str | None = Field(default=None, max_length=500)
     api_key: str | None = Field(default=None, max_length=4000, repr=False)
+    effort: str | None = Field(default=None, max_length=20)
+
+
+class ProviderTry(BaseModel):
+    """What the person typed and has not saved yet. A test uses it instead of the saved values."""
+
+    api_key: str | None = Field(default=None, max_length=4000, repr=False)
+    base_url: str | None = Field(default=None, max_length=500)
 
 
 class ActiveProvider(BaseModel):
@@ -36,6 +46,12 @@ class ActiveProvider(BaseModel):
 
 class NewChat(BaseModel):
     title: str | None = Field(default=None, max_length=120)
+
+
+class Rewind(BaseModel):
+    message_id: int
+    #: True removes that message too (to edit it); False keeps it and cuts what came after.
+    inclusive: bool = False
 
 
 def agent_of(state: AppState) -> AgentService:
@@ -69,7 +85,7 @@ def update_provider(provider_id: str, patch: ProviderPatch, state: State) -> Any
         if patch.api_key is not None:
             config.set_secret(provider_id, patch.api_key)
             state.redactor.add(patch.api_key.strip())
-        config.save(provider_id, model=patch.model, base_url=patch.base_url)
+        config.save(provider_id, model=patch.model, base_url=patch.base_url, effort=patch.effort)
         return config.status(provider_id)
     except KeyError as exc:
         return problem(404, "provider_not_found", exc.args[0])
@@ -97,30 +113,36 @@ def _refusal_note(info: ProviderInfo, refused: ServiceRefused) -> str:
     return f"{info.label} answered HTTP {refused.status}{detail}."
 
 
-async def _models(state: AppState, provider_id: str) -> tuple[list[str], bool, str | None]:
-    """Model ids a provider offers, whether the list came from the service, and a note when it did not."""
+async def _models(
+    state: AppState, provider_id: str, try_key: str | None = None, try_url: str | None = None
+) -> tuple[list[str], bool, str | None]:
+    """Model ids a provider offers, whether the list came from the service, and a note when it did not. There is no built-in list.
+    ``try_key`` and ``try_url`` are what the person typed and has not saved; they win over the saved values."""
     agent = agent_of(state)
     provider = get_provider(provider_id)
-    suggestions = list(provider.info.suggested_models)
     if state.demo:
-        return suggestions or ["scripted"], False, "Demo mode: no provider is contacted."
+        return ["scripted"], False, "Demo mode: no provider is contacted."
     chosen = agent.config.settings(provider_id)
-    secret = agent.config.secret(provider_id)
+    secret = (try_key or "").strip() or agent.config.secret(provider_id)
     try:
+        if try_url and provider.info.needs_base_url:
+            chosen = replace(chosen, base_url=check_base_url(try_url))
         if provider_id == "copilot":
             models = await agent.runtime.list_models(provider.session_provider(chosen, secret))
         else:
-            provider.session_provider(chosen, secret)  # fails with a clear message when the key or address is missing
+            provider.session_provider(
+                replace(chosen, model=chosen.model or "x"), secret
+            )  # a clear message when the key or address is missing
             models = await asyncio.to_thread(list_models, provider.info, chosen, secret)
-    except ProviderNotReady as exc:
-        return suggestions, False, str(exc)
+    except (ProviderNotReady, ValueError) as exc:
+        return [], False, str(exc)
     except ServiceRefused as exc:
-        return suggestions, False, _refusal_note(provider.info, exc)
+        return [], False, _refusal_note(provider.info, exc)
     except httpx.HTTPStatusError as exc:
-        return suggestions, False, f"The server answered {exc.response.status_code}. Check the key and the address."
+        return [], False, f"The server answered {exc.response.status_code}. Check the key and the address."
     except Exception as exc:
-        return suggestions, False, f"Could not reach the service ({type(exc).__name__})."
-    return models or suggestions, bool(models), None
+        return [], False, f"Could not reach the service ({type(exc).__name__})."
+    return models, bool(models), None if models else "The service listed no models."
 
 
 @router.get("/api/providers/{provider_id}/models", response_model=None)
@@ -133,14 +155,15 @@ async def provider_models(provider_id: str, state: State) -> Any:
 
 
 @router.post("/api/providers/{provider_id}/test", response_model=None)
-async def test_provider(provider_id: str, state: State) -> Any:
+async def test_provider(provider_id: str, state: State, body: ProviderTry | None = None) -> Any:
+    """Try a key without saving it: list the models it can use. The models come back so the person can see what it unlocks."""
     try:
-        models, live, note = await _models(state, provider_id)
+        models, live, note = await _models(state, provider_id, body.api_key if body else None, body.base_url if body else None)
     except KeyError as exc:
         return problem(404, "provider_not_found", exc.args[0])
     if live:
-        return {"ok": True, "message": f"Connected. {len(models)} models available."}
-    return {"ok": False, "message": note or "The service returned no models."}
+        return {"ok": True, "message": f"Connected. {len(models)} models available.", "models": models}
+    return {"ok": False, "message": note or "The service returned no models.", "models": []}
 
 
 # Chats ------------------------------------------------------------------------------------------------------------------
@@ -159,6 +182,16 @@ def create_chat(body: NewChat, state: State) -> dict[str, Any]:
 @router.get("/api/chats/{chat_id}")
 def get_chat(chat_id: str, state: State) -> dict[str, Any]:
     return agent_of(state).chats.get(chat_id)
+
+
+@router.post("/api/chats/{chat_id}/rewind")
+async def rewind_chat(chat_id: str, body: Rewind, state: State) -> dict[str, Any]:
+    chats = agent_of(state).chats
+    cut = chats.rewind(chat_id, body.message_id, inclusive=body.inclusive)
+    await chats.forget(
+        chat_id
+    )  # the runtime's saved session still holds the removed messages; the next run starts from the stored ones
+    return cut
 
 
 @router.delete("/api/chats/{chat_id}", status_code=204)

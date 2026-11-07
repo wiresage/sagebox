@@ -115,6 +115,16 @@ class ChatService:
         with self._db.transaction() as conn:
             conn.execute("DELETE FROM chat_sessions WHERE id = ?", (chat_id,))
 
+    def rewind(self, chat_id: str, message_id: int, *, inclusive: bool) -> dict[str, Any]:
+        """Cut the chat back to an earlier point: remove the messages after ``message_id``, and that one too when ``inclusive``."""
+        self._summary(chat_id)
+        if chat_id in self._running:
+            raise ChatBusy("The assistant is still answering in this chat.")
+        comparison = ">=" if inclusive else ">"
+        with self._db.transaction() as conn:
+            conn.execute(f"DELETE FROM chat_messages WHERE session_id = ? AND id {comparison} ?", (chat_id, message_id))
+        return self.get(chat_id)
+
     def is_running(self, chat_id: str) -> bool:
         return chat_id in self._running
 

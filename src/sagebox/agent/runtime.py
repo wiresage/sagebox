@@ -267,6 +267,7 @@ def _session_key(request: RunRequest) -> str:
     """Changes when a live session can no longer serve the request: another model, key, tool set or prompt."""
     material = {
         "model": request.provider.model,
+        "effort": request.provider.effort,
         "provider": request.provider.provider,
         "token": request.provider.github_token,
         "tools": sorted(t.name for t in request.tools),
@@ -317,6 +318,8 @@ def _session_arguments(request: RunRequest) -> dict[str, Any]:
     }
     if request.provider.model:
         arguments["model"] = request.provider.model
+    if request.provider.effort:
+        arguments["reasoning_effort"] = request.provider.effort
     if request.provider.provider is not None:
         arguments["provider"] = request.provider.provider
     return arguments

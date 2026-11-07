@@ -17,6 +17,8 @@ from sagebox.secrets.keychain import provider_key_name
 
 DEFAULT_PROVIDER = "copilot"
 _ACTIVE_KEY = "agent.provider"
+#: What the effort menu in the chat box offers. Empty means the model's own default.
+EFFORTS = ("", "low", "medium", "high", "xhigh", "max")
 
 
 def _choice_key(provider_id: str) -> str:
@@ -55,17 +57,27 @@ class AgentConfig:
         raw = self._read(_choice_key(provider_id))
         if not isinstance(raw, dict):
             return ProviderSettings()
-        return ProviderSettings(model=str(raw.get("model", "")), base_url=str(raw.get("base_url", "")))
+        return ProviderSettings(
+            model=str(raw.get("model", "")), base_url=str(raw.get("base_url", "")), effort=str(raw.get("effort", ""))
+        )
 
-    def save(self, provider_id: str, *, model: str | None = None, base_url: str | None = None) -> ProviderSettings:
-        """Change the model or address of a provider; ``None`` keeps the saved value. Only providers that need an address take one."""
+    def save(
+        self, provider_id: str, *, model: str | None = None, base_url: str | None = None, effort: str | None = None
+    ) -> ProviderSettings:
+        """Change the model, address or effort of a provider; ``None`` keeps the saved value. Only providers that need an address take one."""
         provider = get_provider(provider_id)
         current = self.settings(provider_id)
         new_url = current.base_url
         if base_url is not None and provider.info.needs_base_url:
             new_url = check_base_url(base_url)
-        saved = ProviderSettings(model=(current.model if model is None else model.strip()), base_url=new_url)
-        self._write(_choice_key(provider_id), {"model": saved.model, "base_url": saved.base_url})
+        if effort is not None and effort not in EFFORTS:
+            raise ValueError(f"The effort must be one of: {', '.join(e or 'empty' for e in EFFORTS)}.")
+        saved = ProviderSettings(
+            model=(current.model if model is None else model.strip()),
+            base_url=new_url,
+            effort=(current.effort if effort is None else effort),
+        )
+        self._write(_choice_key(provider_id), {"model": saved.model, "base_url": saved.base_url, "effort": saved.effort})
         return saved
 
     # Secrets ---------------------------------------------------------------------------------------------------------
@@ -100,6 +112,7 @@ class AgentConfig:
         return {
             **provider.info.to_dict(),
             "model": chosen.model,
+            "effort": chosen.effort,
             "base_url": chosen.base_url or ("" if provider.info.needs_base_url else provider.info.default_base_url),
             "has_key": has_key,
             "ready": problem is None,

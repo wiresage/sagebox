@@ -1,4 +1,4 @@
-"""Listing the models a key can use, to fill the model picker. Best effort: a failure only means the picker shows suggestions."""
+"""Listing the models a key can use, to fill the model picker in the chat box. There is no built-in list: a failure leaves it empty."""
 
 from __future__ import annotations
 
@@ -34,4 +34,4 @@ def list_models(info: ProviderInfo, settings: ProviderSettings, secret: str | No
                 if i.startswith(("gpt-", "o1", "o3", "o4", "chatgpt-")) and "audio" not in i and "realtime" not in i
             ]
         return sorted(ids)
-    return list(info.suggested_models)
+    return []

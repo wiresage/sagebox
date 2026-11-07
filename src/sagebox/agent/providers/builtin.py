@@ -15,7 +15,6 @@ class CopilotProvider:
         label="GitHub Copilot",
         auth="github_token",
         default_model="",
-        suggested_models=("gpt-5", "claude-sonnet-4.5"),
         help_url="https://github.com/settings/personal-access-tokens/new",
         key_label="GitHub token (github_pat_...)",
         note=(
@@ -37,7 +36,7 @@ class CopilotProvider:
             raise ProviderNotReady(
                 "Classic personal access tokens (ghp_) do not work with the Copilot SDK. Use a fine-grained token (github_pat_)."
             )
-        return SessionProvider(model=settings.model or None, github_token=secret)
+        return SessionProvider(model=settings.model or None, github_token=secret, effort=settings.effort or None)
 
 
 class OpenAIProvider:
@@ -46,7 +45,6 @@ class OpenAIProvider:
         label="OpenAI",
         auth="api_key",
         default_model="gpt-5",
-        suggested_models=("gpt-5", "gpt-5-mini", "gpt-4.1"),
         default_base_url="https://api.openai.com/v1",
         help_url="https://platform.openai.com/api-keys",
         note="Uses an API key. Signing in with a ChatGPT account is not offered yet; docs/provider-auth.md says why.",
@@ -64,6 +62,7 @@ class OpenAIProvider:
                 "api_key": secret,
                 "wire_api": "responses",
             },
+            effort=settings.effort or None,
         )
 
 
@@ -75,7 +74,6 @@ class AnthropicProvider:
         label="Anthropic",
         auth="api_key",
         default_model="claude-sonnet-5-5",
-        suggested_models=("claude-sonnet-5-5", "claude-opus-5-5", "claude-haiku-5-5"),
         default_base_url="https://api.anthropic.com",
         help_url="https://console.anthropic.com/settings/keys",
         note="Uses an API key. Anthropic does not allow other apps to offer Claude.ai sign-in.",
@@ -88,6 +86,7 @@ class AnthropicProvider:
         return SessionProvider(
             model=settings.model or self.info.default_model,
             provider={"type": "anthropic", "base_url": settings.base_url or self.info.default_base_url, "api_key": secret},
+            effort=settings.effort or None,
         )
 
 
@@ -113,8 +112,8 @@ class CompatibleProvider:
                 "Give the base URL of the server in Settings, for example http://localhost:11434/v1 for Ollama."
             )
         if not settings.model:
-            raise ProviderNotReady("Give the model name the server should use in Settings.")
+            raise ProviderNotReady("Pick the model the server should use in the model menu of the assistant.")
         provider: dict[str, str] = {"type": "openai", "base_url": settings.base_url, "wire_api": "completions"}
         if secret:
             provider["api_key"] = secret
-        return SessionProvider(model=settings.model, provider=provider)
+        return SessionProvider(model=settings.model, provider=provider, effort=settings.effort or None)

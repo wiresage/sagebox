@@ -18,8 +18,6 @@ class ProviderInfo:
     label: str
     auth: AuthKind
     default_model: str
-    #: Suggested model names, shown before the live list has been fetched.
-    suggested_models: tuple[str, ...] = ()
     #: True when the user must give a base URL (a self-hosted OpenAI-compatible server).
     needs_base_url: bool = False
     default_base_url: str = ""
@@ -37,7 +35,6 @@ class ProviderInfo:
             "label": self.label,
             "auth": self.auth,
             "default_model": self.default_model,
-            "suggested_models": list(self.suggested_models),
             "needs_base_url": self.needs_base_url,
             "default_base_url": self.default_base_url,
             "help_url": self.help_url,
@@ -52,6 +49,8 @@ class ProviderSettings:
 
     model: str = ""
     base_url: str = ""
+    #: Reasoning effort the person chose in the chat box: "" (the model's own), low, medium, high, xhigh or max.
+    effort: str = ""
 
 
 @dataclass(frozen=True)
@@ -64,6 +63,8 @@ class SessionProvider:
     provider: dict[str, Any] | None = None
     #: A GitHub token for Copilot sessions.
     github_token: str | None = None
+    #: Reasoning effort, or None for the model's own.
+    effort: str | None = None
     extra: dict[str, Any] = field(default_factory=dict)
 
 
