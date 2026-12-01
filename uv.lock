@@ -882,7 +882,7 @@ wheels = [
 
 [[package]]
 name = "mcp-server-mikrotik"
-version = "0.26.2.0"
+version = "0.30.0.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "mcp" },
@@ -892,9 +892,9 @@ dependencies = [
     { name = "pyyaml" },
     { name = "starlette" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/d4/d7/fa8697a9fe3e961283a2962955201d712e88d15642413ca02091e867ee73/mcp_server_mikrotik-0.26.2.0.tar.gz", hash = "sha256:52ab730bf6ff17539f0ea46e29a20737f739a7f494dac53296e1be4420564173", size = 78743, upload-time = "2026-10-26T19:06:46.675Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/75/74/4bc5b19d41434d935ceacbb69b3188c53b67c32e37461c16065c065666af/mcp_server_mikrotik-0.30.0.0.tar.gz", hash = "sha256:6282a6fb19febb4562b42edbc7b0347f99235f535f992c1739422e3f28713884", size = 96890, upload-time = "2026-11-26T20:51:38.876Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/99/5a/f366d8a5a993ae93345c498bd6e9fc4176353b9152c89689464032590af1/mcp_server_mikrotik-0.26.2.0-py3-none-any.whl", hash = "sha256:ab6c4b0d85c31dc053bcd3a92d9b71725b595f8c6903756b2b792518c6b37eb6", size = 103925, upload-time = "2026-10-26T19:06:45.037Z" },
+    { url = "https://files.pythonhosted.org/packages/e5/4a/4bb4dcc132af167f059a0c268bbfdab6e8a259e83ab5cbd1dd5a23a6fcf7/mcp_server_mikrotik-0.30.0.0-py3-none-any.whl", hash = "sha256:94c704b1b33ba217798908fba813eb4f782c88cb5a6cae8b1a4fd47ab9900644", size = 131864, upload-time = "2026-11-26T20:51:37.6Z" },
 ]
 
 [[package]]
@@ -2038,7 +2038,7 @@ requires-dist = [
     { name = "httpx", specifier = ">=0.28" },
     { name = "keyring", specifier = ">=25.6" },
     { name = "mcp", specifier = ">=2.3,<3" },
-    { name = "mcp-server-mikrotik", specifier = ">=0.26.2" },
+    { name = "mcp-server-mikrotik", specifier = ">=0.30.0.0" },
     { name = "paramiko", specifier = ">=3.5.1" },
     { name = "platformdirs", specifier = ">=4.3" },
     { name = "pydantic", specifier = ">=2.11" },
