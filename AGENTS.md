@@ -25,7 +25,7 @@ uv run sagebox serve --demo                       # server with a fake router, n
 uv run sagebox                                    # the desktop window (needs the desktop extra)
 ```
 
-Live tests need a RouterOS device. The lab is the one mikrotik-mcp ships (two RouterOS CHR containers under Docker, about two minutes to boot): `routeros-docker/docker-compose.yml` in that repository. Point SageBox at it with the `SAGEBOX_LAB_*` variables described in [docs/development.md](docs/development.md). Never connect a test to a real router.
+Live tests need a RouterOS device. The lab is the one mikrotik-mcp ships (two RouterOS CHR containers under Docker, about two minutes to boot): `routeros-docker/docker-compose.yml` in that repository. Point SageBox at it with the `SAGEBOX_LAB_*` variables described in [docs/getting-started/development.md](docs/getting-started/development.md). Never connect a test to a real router.
 
 ## Project structure
 
@@ -58,7 +58,7 @@ docs/                  architecture, ADRs, provider-auth, development, releasing
 - No em dashes or en dashes in prose (comments, docs, UI text). `scripts/check_prose.py` enforces it for Markdown.
 - Pydantic models for everything that crosses the API. Never return a secret from an API route.
 - Never build a RouterOS command from untrusted text with an f-string. Use the templates and the quoting helper in `routeros/`, and validate every value first (see the RouterOS rules below).
-- Dependencies for the agent stack are pinned exactly (`github-copilot-sdk`, `a2ui-*`, `ag-ui-protocol`). Code that touches them lives in one module each (`agent/runtime.py`, `genui/`, `routeros/lsp.py`) so an upgrade stays local.
+- mikrotik-mcp and routeros-lsp follow their newest release (the lock pins it, Dependabot raises it). Dependencies for the agent stack are pinned exactly (`github-copilot-sdk`, `a2ui-*`, `ag-ui-protocol`). Code that touches them lives in one module each (`agent/runtime.py`, `genui/`, `routeros/lsp.py`) so an upgrade stays local.
 - The window shell contains no logic. Everything the UI does goes through the HTTP and WebSocket API.
 
 ## RouterOS behaviour that has caused bugs

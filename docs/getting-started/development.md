@@ -1,6 +1,6 @@
 # Development
 
-Everything you need to build, run and test SageBox. [AGENTS.md](../AGENTS.md) has the conventions and [architecture.md](architecture.md) the design.
+Everything you need to build, run and test SageBox. [AGENTS.md](../../AGENTS.md) has the conventions and [architecture.md](../architecture.md) the design.
 
 ## Set up
 
@@ -9,7 +9,7 @@ You need Python 3.11 or newer, [uv](https://docs.astral.sh/uv/) 0.11 or newer (C
 ```bash
 uv sync --frozen --extra desktop        # .venv from uv.lock, dev tools and PySide6 included
 (cd frontend && npm ci)                 # the front end
-uv run python scripts/sync_skills.py    # the RouterOS knowledge for the agent (downloads about 16 MB)
+uv run python scripts/sync_skills.py    # the newest RouterOS knowledge for the agent (downloads about 16 MB)
 uv run pre-commit install               # once
 ```
 
@@ -61,8 +61,8 @@ uv run pytest -m integration
 
 ## Where things are
 
-The layout is in [AGENTS.md](../AGENTS.md). In short: `src/sagebox/routeros` talks to routers, `changes` is the change engine, `agent` the assistant, `genui` the catalog of generated views, `api` the HTTP and WebSocket routes, `desktop` the window; `frontend/src` is the React app and `frontend/src/genui` the A2UI renderer.
+The layout is in [AGENTS.md](../../AGENTS.md). In short: `src/sagebox/routeros` talks to routers, `changes` is the change engine, `agent` the assistant, `genui` the catalog of generated views, `api` the HTTP and WebSocket routes, `desktop` the window; `frontend/src` is the React app and `frontend/src/genui` the A2UI renderer.
 
 ## Releasing
 
-See [releasing.md](releasing.md). Installers are explained in [packaging.md](packaging.md).
+See [releasing.md](../releasing.md). Installers are explained in [packaging.md](../packaging.md).

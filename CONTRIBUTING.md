@@ -49,7 +49,7 @@ The window needs Qt, which is an optional extra: `uv sync --frozen --extra deskt
 ## Testing
 
 - `pytest -m "not integration"` needs no router and no network. RouterOS code is tested through the fake transport and exact command strings.
-- Integration tests (`pytest -m integration`) use the RouterOS lab and skip themselves without it. See [docs/development.md](docs/development.md).
+- Integration tests (`pytest -m integration`) use the RouterOS lab and skip themselves without it. See [docs/getting-started/development.md](docs/getting-started/development.md).
 - A bug fix needs a test that fails without the fix.
 
 ## Commits and pull requests

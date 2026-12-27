@@ -29,5 +29,8 @@ What is real and what is not:
 | `19-assistant-page.png` | The assistant on a page of its own, from the left menu: the chats on the left, the conversation wide. |
 | `20-settings-claude-plan.png` | The Claude plan provider: no key field, only whether Claude Code is signed in (2026-12-27). |
 | `21-add-router.png` | The Add router form after its layout fix (2026-12-27). |
+| `22-dashboard-metrics.png` | The dashboard with its resource figures (2026-12-27). |
+| `23-command-palette.png` | The command palette with its suggestions (2026-12-27). |
+| `24-model-and-effort.png` | The model and effort menu (2026-12-27). |
 
 Real window screenshots can differ a little: the desktop window draws its own title bar.

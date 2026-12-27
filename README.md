@@ -1,74 +1,67 @@
-# SageBox
+<div align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="img/header-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="img/header-light.svg">
+    <img alt="SageBox" src="img/header-light.svg" width="480">
+  </picture>
 
-An AI-native desktop manager for MikroTik RouterOS, from the [WireSage](https://github.com/wiresage) organization. A proof of concept for what WinBox could be with an assistant built in.
+  <p><b>Manage MikroTik RouterOS from a desktop app with an AI assistant built in.</b></p>
 
-SageBox does what WinBox does for everyday work (connect to a router, look at it, change it) and adds four things WinBox does not have:
+[![Build Status](https://github.com/wiresage/sagebox/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/wiresage/sagebox/actions/workflows/ci.yml)
+[![Status](https://img.shields.io/badge/status-proof%20of%20concept-FF6B35?style=flat-square)](PROGRESS.md)
+[![Platforms](https://img.shields.io/badge/platforms-Linux%20%7C%20Windows%20%7C%20macOS-007ACC?style=flat-square)](docs/getting-started/installation.md)
+[![Python](https://img.shields.io/badge/python-3.11%2B-007ACC?style=flat-square&logo=python&logoColor=white)](pyproject.toml)
+[![RouterOS](https://img.shields.io/badge/RouterOS-7-8B5CF6?style=flat-square&logo=mikrotik&logoColor=white)](https://help.mikrotik.com/)
+[![MIT License](https://img.shields.io/badge/license-MIT-FF6B35?style=flat-square)](LICENSE)
+[![Discord](https://img.shields.io/badge/Discord-Join%20us-5865F2?style=flat-square&logo=discord&logoColor=white)](https://discord.gg/kmVSpstbNU)
 
-- **An assistant that knows RouterOS.** It reads your routers with read-only tools, uses the RouterOS knowledge bundled with the app, checks every script with [routeros-lsp](https://github.com/wiresage/routeros-lsp) and explains what it finds.
-- **Views the assistant builds on demand**, from a catalog of components the app owns: a live traffic chart, a table, a form. No model-generated code is ever run.
-- **Many routers in one window**, with a global search over views, commands and live rows.
-- **A change workflow.** Nothing reaches a router without the exact commands on screen, a script check, your explicit approval, RouterOS Safe Mode and a history entry.
+</div>
 
-**Status: proof of concept.** It runs on Windows, macOS and Linux, with installers built by CI. See [what works and what does not](#what-works-today) before you use it on a router you care about.
+SageBox is a desktop app for MikroTik RouterOS. It does what WinBox does for everyday work (connect to a router, look at it, change it) and adds an AI assistant that reads your routers, explains what it finds and proposes changes. Nothing reaches a router without the exact commands on screen, a script check, your approval, RouterOS Safe Mode and a history entry.
+
+## Demo Videos
+
+A video is coming.
+
+<!-- Attach the video here: drag the file into this file in the GitHub web editor and put the link on its own line. -->
+
+### Screenshots
 
 | | |
 |---|---|
-| ![Live charts the assistant generated](docs/images/live-charts.jpg) | ![A generated form](docs/images/generated-form.jpg) |
-| ![The approval card](docs/images/approval-card.jpg) | ![A change held by Safe Mode](docs/images/safe-mode-held.jpg) |
+| ![The dashboard](screenshots/22-dashboard-metrics.png) | ![The command palette](screenshots/23-command-palette.png) |
+| ![The model and effort menu](screenshots/24-model-and-effort.png) | ![The approval card](docs/images/approval-card.jpg) |
 
-*Screenshots of the demo mode, which uses fake routers and a scripted assistant.*
+## Documentation
 
-## What works today
+📚 **[Full Documentation](docs/README.md)** - Guides, reference and design records
 
-- Add routers, with the password in the OS keychain and the SSH host key pinned after you confirm its fingerprint. Find them on the network with MNDP discovery.
-- A dashboard (identity, version, CPU, memory, uptime), tables for interfaces, IP addresses, routes, firewall rules, DHCP leases and logs, a menu browser for any RouterOS menu, a terminal and `Ctrl+K` search.
-- The assistant (`Ctrl+J`): pick GitHub Copilot, OpenAI, Anthropic, your Claude plan (through the Claude Code installed on the computer, no API key) or an OpenAI-compatible server (Ollama and the like), and chat about the connected router. It has the router tools of [mikrotik-mcp](https://github.com/wiresage/mikrotik-mcp), the 34 skills of [routeros-skills](https://github.com/wiresage/routeros-skills) and the script check.
-- Generated views: a live traffic chart, forms, and live tables the assistant can open in a modal and make editable (add, change, disable, remove). Every edit is only a proposal.
-- Changes: proposed by the assistant or a form, checked, approved by you on a card that shows the exact commands, applied inside Safe Mode and held until you keep or revert them (or a timer reverts them), with a history.
+### Quick Links
 
-What does not work, or was not tested: signing and auto-update, MAC-layer connections and RoMON, and everything that needs a key or a token nobody had: the Copilot sign-in, OpenAI and Anthropic keys and a real model writing views were only tested against mock servers and scripted runs. [docs/security.md](docs/security.md) lists the gaps, and [PROGRESS.md](PROGRESS.md) the rest.
+- **[Installation Guide](docs/getting-started/installation.md)** - Get started with SageBox
+- **[Features](docs/reference/README.md)** - What works today, and what does not
+- **[Development Guide](docs/getting-started/development.md)** - Build, run and test from source
+- **[AI Providers](docs/provider-auth.md)** - Sign in to the assistant, and what the terms say
+- **[Security](docs/security.md)** - What is protected, how, and what is not
+- **[Architecture](docs/architecture.md)** - What it is made of and why
+- **[Contributing Guide](CONTRIBUTING.md)** - Help improve SageBox
 
-## Install
+## Contributors ❤️
 
-Installers for Windows (`.exe`), macOS (`.dmg`, Apple silicon) and Linux (`.deb` and AppImage) are on the [Releases](https://github.com/wiresage/sagebox/releases) page of this private repository. They are not signed, so Windows SmartScreen and macOS Gatekeeper warn on the first start; [docs/packaging.md](docs/packaging.md) says how to proceed. The first chat downloads the Copilot runtime (about 150 MB).
+SageBox is built by the people below. Thank you for every commit, issue, review and idea.
 
-## Try it from source
+<p>
+<a href="https://github.com/jeff-nasseri" title="jeff-nasseri"><img src="https://avatars.githubusercontent.com/u/57312476?s=72" width="72" height="72" alt="jeff-nasseri" /></a>
+</p>
 
-You need Python 3.11 or newer, [uv](https://docs.astral.sh/uv/) and Node 22 or newer.
+Contributions of every kind are welcome: code, bug reports, documentation and reviews all move the project forward. Start with the [Contributing Guide](CONTRIBUTING.md).
 
-```bash
-uv sync --frozen --extra desktop
-(cd frontend && npm ci && npm run build)
-uv run python scripts/sync_skills.py
-uv run sagebox --demo          # the window, with two fake routers and a scripted assistant
-```
+## Community
 
-In the demo, ask the assistant for "a chart of the traffic", "a form to add a VLAN" or "a VLAN". More in [docs/development.md](docs/development.md).
-
-## How it fits together
-
-A Python core (FastAPI on `127.0.0.1`, SQLite, the OS keychain) serves a React app, shown in a PySide6 window. Routers are reached over SSH, which gives structured reads and RouterOS Safe Mode. The assistant runs on the GitHub Copilot SDK, with its bring-your-own-key mode for the other providers. Generated views are [A2UI](https://a2ui.org) messages drawn by a catalog SageBox owns. The reasons are in [docs/architecture.md](docs/architecture.md) and the five records in [docs/adr/](docs/adr/).
-
-## Documents
-
-- [docs/architecture.md](docs/architecture.md): what it is made of and why
-- [docs/adr/](docs/adr/): decisions on the UI stack, the agent runtime, the generative UI protocol, the RouterOS transport and packaging
-- [docs/provider-auth.md](docs/provider-auth.md): how each AI provider may be signed in to, and what the terms say
-- [docs/security.md](docs/security.md): what is protected, how, and what is not
-- [docs/development.md](docs/development.md), [docs/packaging.md](docs/packaging.md), [docs/releasing.md](docs/releasing.md)
-- [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md): conventions for agents and people
-- [docs/roadmap.md](docs/roadmap.md): the phases after the proof of concept, what each needs and when it is done
-- [screenshots/](screenshots/): the screens as they look today, for design work
-- [PROGRESS.md](PROGRESS.md): build log, what is done, what is open
-
-## Companion projects
-
-- [mikrotik-mcp](https://github.com/wiresage/mikrotik-mcp): the agent's router tools
-- [routeros-skills](https://github.com/wiresage/routeros-skills): the agent's RouterOS knowledge
-- [routeros-lsp](https://github.com/wiresage/routeros-lsp): checks every RouterOS script before it is shown or applied
+Got a question, an idea, or something you'd like to talk through? Join us on [Discord](https://discord.gg/kmVSpstbNU). Users and contributors are both welcome.
 
 ## License
 
-[MIT](LICENSE). The bundled RouterOS reference pages are MikroTik's documentation and keep their own copyright (see the notice that the installers carry).
+SageBox is licensed under the [MIT License](LICENSE). The bundled RouterOS reference pages are MikroTik's documentation and keep their own copyright (see the notice that the installers carry).
 
 MikroTik, RouterOS and WinBox are trademarks of MikroTik. This project is not affiliated with or endorsed by MikroTik.

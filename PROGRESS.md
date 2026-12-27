@@ -134,6 +134,15 @@ Python 3.11 or newer (the Copilot SDK and Starlette 1.x require it). Test matrix
 - New app icon (`src/sagebox/desktop/icon.svg`), used by the window, the Linux dock, the UI and the installers. Designed on a Claude Design canvas.
 - UI regression pass in a browser against the two lab routers. Fixed: the Add router form layout, assistant panel buttons pushed out of a narrow panel, the row buttons of a generated table hidden off its edge, log topics stacked one per line, numbers not aligned with their header, "1 rows", search results showing a Python list, an edit dialog titled "Change ether1 1500", and an error in place of a new chat when the remembered chat was gone. Not covered: the Qt window itself, discovery with real neighbors, macOS and Windows.
 
+Later the same day:
+
+- Claude models and their efforts are read from the installed Claude Code (a newer one lists newer models), with an update button. One menu for model and effort.
+- `Ctrl+K` is a command palette with suggestions, fuzzy matching and the `>`, `/` and `@` prefixes.
+- The dashboard shows per-core CPU, frequency, connections, traffic per interface, sensors and storage wear.
+- Settings are split into sections; Components shows the versions of mikrotik-mcp (now 0.42.0), routeros-skills (newest at build time) and routeros-lsp.
+- README in the format of mikrotik-mcp, with a banner (`img/`) and badges; the documentation is indexed in `docs/README.md`.
+- Designs: a Claude Design canvas. Not covered: the Qt window itself, macOS and Windows, sensors on real hardware (the lab CHR has none), the Update Claude Code button.
+
 ## Open questions for the maintainer
 
 None of these blocks the build.

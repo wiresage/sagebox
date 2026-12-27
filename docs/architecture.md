@@ -82,7 +82,7 @@ The window is a thin shell: it loads `http://127.0.0.1:<port>/` and does nothing
 | Agent | `agent/` | Provider interface, Copilot SDK runtime, tool plane, prompts, event stream |
 | GenUI | `genui/` | A2UI catalog, validation, typed actions, surface store |
 | Search | `search/` | In-memory index over views, the RouterOS command database and the rows of the open router |
-| Knowledge | `knowledge/` | Pinned routeros-skills tree (generated at build time, not committed) |
+| Knowledge | `knowledge/` | The routeros-skills tree (generated at build time, not committed) |
 | Frontend | `frontend/` | React, Vite and TypeScript app; built into `src/sagebox/web/` |
 
 ## 5. Data and secrets
@@ -156,7 +156,7 @@ The router tools are about 90 definitions, so the runtime's tool search is switc
 
 ### 7.3 Knowledge
 
-[routeros-skills](https://github.com/wiresage/routeros-skills) is the agent's knowledge: 34 skills, each a `SKILL.md` (name and description in the prompt, body loaded on demand) plus generated `references/`. A build step (`scripts/sync_skills.py`) fetches a pinned commit and unpacks it into `src/sagebox/knowledge/skills/`, which is ignored by git. Skill front matter, including `description` as the trigger text, is read by the runtime itself. Reference pages are opened through `read_skill_file`.
+[routeros-skills](https://github.com/wiresage/routeros-skills) is the agent's knowledge: each skill a `SKILL.md` (name and description in the prompt, body loaded on demand) plus generated `references/`. A build step (`scripts/sync_skills.py`) fetches its newest commit and unpacks it into `src/sagebox/knowledge/skills/`, which is ignored by git. Skill front matter, including `description` as the trigger text, is read by the runtime itself. Reference pages are opened through `read_skill_file`.
 
 The reference pages are copies of MikroTik's documentation and are not covered by the MIT license (see routeros-skills `NOTICE.md`). Bundling them in installers of a private PoC is acceptable to me; before a public release decide between bundling and downloading on first run. This is listed in the open questions.
 
