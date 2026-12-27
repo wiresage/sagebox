@@ -156,6 +156,19 @@ class DataTable(_Component):
     rows: Annotated[list[Annotated[list[str | int | float | bool], Field(max_length=12)]], Field(max_length=200)] | None = None
 
 
+class Detail(_Strict):
+    label: Label
+    value: DynamicScalar
+
+
+class Details(_Component):
+    """The properties of one object as label and value pairs, for example everything about one interface."""
+
+    component: Literal["Details"]
+    title: Label | None = None
+    items: Annotated[list[Detail], Field(min_length=1, max_length=60)]
+
+
 class CodeBlock(_Component):
     component: Literal["CodeBlock"]
     code: Annotated[str, StringConstraints(max_length=8000)]
@@ -177,6 +190,7 @@ COMPONENTS: dict[str, type[_Component]] = {
         StatCard,
         LineChart,
         DataTable,
+        Details,
         CodeBlock,
     )
 }
@@ -194,6 +208,7 @@ ComponentModel = Annotated[
     | StatCard
     | LineChart
     | DataTable
+    | Details
     | CodeBlock,
     Field(discriminator="component"),
 ]
@@ -229,5 +244,6 @@ Text values are a literal string or a binding {"path": "/some/pointer"} into "da
 - StatCard: label, value, optional hint.
 - LineChart: optional title, source {"feed": "interface-traffic", "router": <title>, "interface": <name>}, height. Live rx and tx of one interface.
 - DataTable: optional title, editable (true on a live source gives the person Edit, Enable/Disable, Remove and Add; every change still waits for approval; tables: interfaces, ip-addresses, routes, firewall-filter, firewall-nat, dhcp-leases), and either source {"feed": "table", "router": <title>, "table": <view>} (live; views: interfaces, ip-addresses, routes, firewall-filter, firewall-nat, dhcp-leases, logs) or columns [labels] with rows [[values]].
+- Details: optional title, items [{label, value}] (up to 60). The properties of one object, as you read them.
 - CodeBlock: code, language (routeros, text). Read only.
 Nothing else is accepted: no HTML, style, script, URL, image or function call."""

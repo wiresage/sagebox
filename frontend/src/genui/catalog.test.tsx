@@ -187,3 +187,38 @@ describe('GenUiView', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('could not be drawn')
   })
 })
+
+describe('Details, the properties of one object', () => {
+  it('shows every pair, also a value bound to the data model', async () => {
+    renderView(
+      messages(
+        [
+          {
+            id: 'root',
+            component: 'Details',
+            title: 'ether1',
+            items: [
+              { label: 'MTU', value: 1500 },
+              { label: 'Running', value: true },
+              { label: 'Comment', value: { path: '/c' } },
+              { label: 'Note', value: '<img src=x onerror=alert(1)>' },
+            ],
+          },
+        ],
+        { c: 'uplink' },
+      ),
+    )
+    expect(await screen.findByText('ether1')).toBeInTheDocument()
+    const values = screen.getAllByRole('definition').map((node) => node.textContent)
+    expect(values).toEqual(['1500', 'true', 'uplink', '<img src=x onerror=alert(1)>'])
+    expect(document.querySelector('img')).toBeNull()
+  })
+
+  it('refuses a pair with anything else in it, a function call above all', () => {
+    for (const item of [{ label: 'x', value: 'y', style: 'color:red' }, { label: 'x', value: { call: 'openUrl', args: {} } }, { value: 'y' }]) {
+      const { unmount } = renderView(messages([{ id: 'root', component: 'Details', items: [item] }]))
+      expect(screen.getByRole('alert')).toHaveTextContent('This view could not be drawn')
+      unmount()
+    }
+  })
+})
