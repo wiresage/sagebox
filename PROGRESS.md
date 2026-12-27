@@ -1,8 +1,10 @@
 # PROGRESS
 
-Last updated: 2026-11-05 (after the first Phase 5 items). This file lets work resume in a new session. Keep it current after every slice.
+Last updated: 2026-12-27 (the self-hosted web app, branch `feat/web-app`). This file lets work resume in a new session. Keep it current after every slice.
 
 ## State
+
+**Web app (2026-12-27):** server mode, the four features and the container are built on `feat/web-app`, to be merged through a pull request; the last section of this file has the details and what was not verified. The sections below are the history up to then.
 
 **Phase 1 (research and plan) was approved on 2026-11-02. Phase 2 (build) is done:** S0 to S10 are finished and the pre-release `v0.1.0-alpha.1` is published. `v0.1.0-alpha.2` (2026-11-05) followed with the four fixes made after it: the clearer messages when a model service refuses a token, the refusal of abbreviated hardware commands, the `:serialize` message, and the resume and removal of saved chats.
 

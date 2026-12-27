@@ -30,6 +30,7 @@ In scope:
 - A way for the agent, a generated view or router-supplied text to change a router without the approval step
 - Anything that sends a secret (router password, API key, token, pre-shared key) to a model, a log, the database or a file
 - A way for another local program or a web page to use the local API (token, `Host` and `Origin` checks, CSP)
+- Server mode: a way to reach the API or a WebSocket without the owner's session, to get past the login limit, or to read the sealed secrets without the key
 - Command injection into a RouterOS command from model or user text
 - A generated view that runs code, loads remote content or imitates the approval card
 - Unsafe handling of SSH host keys or credentials
