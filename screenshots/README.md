@@ -34,3 +34,24 @@ What is real and what is not:
 | `24-model-and-effort.png` | The model and effort menu (2026-12-27). |
 
 Real window screenshots can differ a little: the desktop window draws its own title bar.
+
+## The web app (2026-12-27)
+
+Taken in Chrome from the Docker image in server mode, light theme, 1360 by 850, against lab routers A and B. The assistant's answers come from the repository's mock model, so their wording and choice of view are scripted; the tables in the modals read the lab, and the change in 34 really ran on router A inside Safe Mode and was reverted.
+
+| File | What it shows |
+|---|---|
+| `25-sign-in.png` | The sign-in of a server. |
+| `26-welcome-first-run.png` | The welcome screen before there is a model or a router, with links to set them up. |
+| `27-claude-plan-not-available.png` | The Claude plan provider on a server: not available, and why. |
+| `28-dashboard.png` | A lab router's dashboard after trusting its SSH key. |
+| `29-welcome.png` | The welcome screen: one input box and the model picker. |
+| `30-generated-modal.png` | "Show me the IP addresses": a modal with a live, editable table. |
+| `31-markdown-table.png` | A Markdown table in an answer. |
+| `32-details.png` | The properties of one object in the `Details` view. |
+| `33-change-waits-for-approval.png` | A proposed change with its exact commands and checks. |
+| `34-applied-in-safe-mode.png` | The approved change held by Safe Mode, with Keep and Revert. |
+| `35-instructions.png` | Settings, Instructions: system prompts, pre-prompts and the locked built-in text. |
+| `36-earlier-instructions.png` | A chat that started before a prompt changed says so. |
+| `37-narrow-welcome.png`, `38-narrow-menu.png` | A narrow screen: the welcome screen and the sidebar as a drawer. |
+
