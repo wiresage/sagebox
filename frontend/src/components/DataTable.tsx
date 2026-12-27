@@ -33,7 +33,7 @@ function Cell({ column, value }: { column: Column; value: unknown }) {
   }
   const text = cellText(value, column.kind)
   if (column.kind === 'flag') return text ? <span className="flag">{text}</span> : null
-  const className = column.kind === 'mono' ? 'mono' : column.kind === 'number' || column.kind === 'bytes' ? 'num' : undefined
+  const className = column.kind === 'mono' ? 'mono' : undefined
   return <span className={className}>{text}</span>
 }
 
@@ -85,7 +85,8 @@ export function DataTable({
           onChange={(event) => setFilter(event.target.value)}
         />
         <span className="muted">
-          {visible.length === rows.length ? `${rows.length} rows` : `${visible.length} of ${rows.length} rows`}
+          {visible.length === rows.length ? '' : `${visible.length} of `}
+          {rows.length === 1 ? '1 row' : `${rows.length} rows`}
         </span>
         {toolbar ? <span className="table-toolbar">{toolbar}</span> : null}
       </div>
@@ -108,7 +109,7 @@ export function DataTable({
             {visible.map((row, index) => (
               <tr key={`${String(row['.id'] ?? index)}-${index}`}>
                 {columns.map((c) => (
-                  <td key={c.key}>
+                  <td key={c.key} className={c.kind === 'number' || c.kind === 'bytes' ? 'num' : undefined}>
                     <Cell column={c} value={row[c.key]} />
                   </td>
                 ))}

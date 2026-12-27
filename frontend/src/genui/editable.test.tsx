@@ -76,6 +76,30 @@ const actionCalls = (calls: Call[]) => calls.filter((c) => c.url.endsWith('/api/
 afterEach(() => vi.restoreAllMocks())
 
 describe('an editable table in a generated view', () => {
+  it('names a row by its name alone when it has one', async () => {
+    const calls: Call[] = []
+    const spec = {
+      ...addressTable.spec,
+      columns: [{ key: 'name', title: 'Name', kind: 'text' }, { key: 'mtu', title: 'MTU', kind: 'number' }],
+      edit: {
+        ...addressTable.spec.edit,
+        fields: [
+          { name: 'name', label: 'Name', kind: 'name', options: [], required: false },
+          { name: 'mtu', label: 'MTU', kind: 'int', options: [], required: false },
+        ],
+      },
+    }
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      calls.push({ url: String(input), body: undefined })
+      if (String(input).endsWith('/api/routers')) return respond(200, [routerRow])
+      return respond(200, { ...addressTable, spec, rows: [{ '.id': '*1', name: 'ether1', mtu: 1500 }] })
+    })
+    renderView(editable)
+    await screen.findByText('ether1')
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    expect(await screen.findByText('Change ether1')).toBeInTheDocument()
+  })
+
   it('lets the person change a row, and sends only what they changed', async () => {
     const calls: Call[] = []
     serve(calls)

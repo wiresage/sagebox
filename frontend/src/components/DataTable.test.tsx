@@ -61,4 +61,9 @@ describe('DataTable', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Sort by Rx' }))
     expect(names()).toEqual(['ether10', 'ether2', 'bridge'])
   })
+
+  it('counts one row as one row', () => {
+    render(<DataTable columns={columns} rows={rows.slice(0, 1)} />)
+    expect(screen.getByText('1 row')).toBeInTheDocument()
+  })
 })

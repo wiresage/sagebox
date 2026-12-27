@@ -137,6 +137,15 @@ def _specs() -> Iterable[TableSpec]:
     return TABLES.values()
 
 
+def _plain(value: Any) -> str:
+    """A row value as a person reads it, not as Python prints it."""
+    if isinstance(value, list):
+        return ", ".join(str(item) for item in value)
+    if isinstance(value, bool):
+        return "yes" if value else "no"
+    return str(value)
+
+
 class LiveIndex:
     """The latest rows of each table, per router. Fed whenever a table is read."""
 
@@ -181,7 +190,7 @@ class LiveIndex:
                 if score is None:
                     continue
                 detail = ", ".join(
-                    f"{c.title}: {row.get(c.key)}" for c in spec.columns[:4] if row.get(c.key) not in (None, "", [])
+                    f"{c.title}: {_plain(row.get(c.key))}" for c in spec.columns[:4] if row.get(c.key) not in (None, "", [])
                 )
                 found.append(
                     (score, Hit("row", title or spec.title, f"{spec.title} · {detail}"[:160], {"type": "table", "name": name}))

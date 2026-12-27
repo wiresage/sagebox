@@ -497,6 +497,7 @@ table.data tr:hover td {
 }
 
 th.num button {
+  justify-content: flex-end;
   text-align: right;
   justify-content: flex-end;
 }
@@ -594,6 +595,12 @@ th.num button {
 
 .form .narrow {
   width: 110px;
+}
+
+.form .hint {
+  margin: -4px 0 0;
+  font-size: 12px;
+  color: var(--muted);
 }
 
 .notice {
@@ -1059,7 +1066,7 @@ kbd {
 
 .assistant-settings {
   margin-bottom: 16px;
-  max-width: 640px;
+  max-width: 560px;
 }
 
 .assistant-settings .form {
@@ -1719,4 +1726,49 @@ kbd {
 .topbar .search-button {
   white-space: nowrap;
   flex-shrink: 0;
+}
+
+/* a table row stays one line: the table scrolls sideways instead */
+table.data .chips {
+  flex-wrap: nowrap;
+}
+
+table.data td .mono {
+  white-space: nowrap;
+}
+
+/* the actions of a row stay in reach when the table is wider than its place */
+table.data td.row-actions,
+table.data th[aria-label='Actions'] {
+  position: sticky;
+  right: 0;
+  background: var(--panel);
+  border-left: 1px solid var(--line);
+}
+
+/* in a narrow panel the chat history gives way, never the buttons beside it */
+.chat-head h2 {
+  white-space: nowrap;
+}
+
+.chat-head select {
+  flex: 0 1 200px;
+  min-width: 0;
+}
+
+.chat-head button {
+  flex: none;
+}
+
+.chat-head .spacer {
+  flex: 1 0 0;
+}
+
+/* a table in a generated view scrolls inside its place, so the pinned row actions stay visible */
+.gu-table {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.gu-table .table-wrap {
+  min-width: 0;
 }

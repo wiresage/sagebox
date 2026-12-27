@@ -152,3 +152,10 @@ def test_the_terminal_reports_an_unknown_router(client: TestClient) -> None:
     with client.websocket_connect("/ws/terminal/does-not-exist", headers=headers) as ws:
         message = json.loads(ws.receive_text())
         assert message["type"] == "error"
+
+
+def test_a_search_hit_reads_values_as_a_person_would() -> None:
+    live = LiveIndex()
+    live.update("r1", "logs", [{"time": "2026-12-27 08:00:00", "topics": ["system", "info"], "message": "user admin logged in"}])
+    [hit] = live.search("r1", "logged")
+    assert "Topics: system, info" in hit.subtitle and "[" not in hit.subtitle

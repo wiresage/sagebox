@@ -20,7 +20,8 @@ function rowLabel(edit: TableEdit | null, columns: Column[], row: Row): string {
   return keys
     .map((key) => cellText(row[key], columns.find((column) => column.key === key)?.kind ?? 'text'))
     .filter((text) => text !== '')
-    .slice(0, 2)
+    // A name is enough by itself; a row without one needs two values to be told apart.
+    .slice(0, keys[0] === 'name' ? 1 : 2)
     .join(' ')
 }
 

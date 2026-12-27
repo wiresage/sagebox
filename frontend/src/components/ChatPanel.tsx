@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { lazy, Suspense, useEffect, useReducer, useRef, useState } from 'react'
 
-import { api, describeError } from '../api/client'
+import { api, ApiError, describeError } from '../api/client'
 import { agentKeys, useChat, useChats, useDeleteChat, useProviders, useSession } from '../api/hooks'
 import type { ChatDetail, ChatSummary } from '../api/types'
 import { chatReducer, initialChatState, itemsFromStored, surfaceIdOf, toolTitle, type ChatItem, type ToolItem } from '../lib/chat'
@@ -464,6 +464,11 @@ function ChatLoader({
   onNew: () => void
 }) {
   const history = useChat(fresh ? null : chatId)
+  // The chat this window remembered may be gone (deleted elsewhere, another database): start a new one instead of an error.
+  const gone = history.error instanceof ApiError && history.error.status === 404
+  useEffect(() => {
+    if (gone) onNew()
+  }, [gone, onNew])
   if (chatId !== null && !fresh) {
     if (history.isError) {
       return (
