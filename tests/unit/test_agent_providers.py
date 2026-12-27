@@ -115,3 +115,16 @@ def test_only_a_compatible_server_takes_a_base_url(db: Database, secret_store: M
     assert config.settings("compatible").base_url == "http://localhost:11434/v1"
     status = config.status("compatible")
     assert status["ready"] is True and status["base_url"] == "http://localhost:11434/v1"
+
+
+def test_a_provider_that_only_lacks_a_model_says_so(db: Database, secret_store: MemorySecretStore) -> None:
+    """The model menu must work then, or a model could never be picked."""
+    config = AgentConfig(db, secret_store)
+    assert config.status("compatible")["needs_model"] is False  # no address yet
+    config.save("compatible", base_url="http://localhost:11434/v1")
+    status = config.status("compatible")
+    assert status["ready"] is False and status["needs_model"] is True
+    config.save("compatible", model="llama3")
+    status = config.status("compatible")
+    assert status["ready"] is True and status["needs_model"] is False
+    assert config.status("openai")["needs_model"] is False  # no key: a model is not what is missing
