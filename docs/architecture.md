@@ -64,7 +64,9 @@ flowchart LR
   Changes --> ROS
 ```
 
-One desktop process hosts everything. The Qt event loop runs on the main thread and the web server runs on a background thread. `sagebox serve` starts the same server without Qt, which is how the UI is developed in a browser and tested end to end.
+On a desktop, one process hosts everything. The Qt event loop runs on the main thread and the web server runs on a background thread. `sagebox serve` starts the same server without Qt, which is how the UI is developed in a browser and tested end to end.
+
+**Server mode** (`sagebox serve --host`, the container image) is the same app for a browser on the network ([ADR 0006](adr/0006-web-deployment.md)). The owner signs in with a password instead of the launch token (`auth.py`, `api/auth.py`), the accepted hosts and origins are configured (`server_config.py`), secrets are encrypted in the database instead of going to a keychain (`secrets/encrypted.py`), and what only a desktop can do is off.
 
 The window is a thin shell: it loads `http://127.0.0.1:<port>/` and does nothing else. All logic sits behind the HTTP and WebSocket API, so the shell can be replaced (for example by pywebview) without touching the product.
 
@@ -75,7 +77,8 @@ The window is a thin shell: it loads `http://127.0.0.1:<port>/` and does nothing
 | Desktop shell | `desktop/` | Window, single-instance lock, starts the server, `--self-test` |
 | Web server | `app.py`, `api/` | FastAPI app, auth token, Host and Origin checks, CSP, REST and WebSocket routes, static UI |
 | Storage | `db/` | SQLite connection, numbered migrations, repositories |
-| Secrets | `secrets/` | OS keychain wrapper (no plaintext fallback), redaction |
+| Secrets | `secrets/` | OS keychain wrapper (no plaintext fallback), the encrypted store of server mode, redaction |
+| Sign-in | `auth.py`, `server_config.py` | Server mode only: password, sessions, login limit, allowed hosts and origin |
 | RouterOS | `routeros/` | SSH sessions, JSON reads, Safe Mode shell, terminal channel, SFTP, MNDP, script check |
 | Inventory | `inventory/` | Router records (the mikrotik-mcp `DeviceConfig` model, with secrets moved to the keychain) |
 | Change engine | `changes/` | Change requests, state machine, approval records, apply, history |
@@ -96,6 +99,8 @@ The window is a thin shell: it loads `http://127.0.0.1:<port>/` and does nothing
 | `chat_sessions`, `chat_messages` | conversation history, one agent session per chat |
 | `change_requests`, `change_events` | every proposed change with its commands, their hash, check findings, status and the timeline of what happened |
 | `views` | generative views the user pinned (A2UI messages, catalog id) |
+| `prompts` | the owner's system prompts and pre-prompts; an unedited default stores no text |
+| `users`, `server_secrets` | server mode only: the password hash, and the encrypted secrets |
 
 **Secrets** go to the OS keychain through `keyring` (Windows Credential Manager, macOS Keychain, Secret Service on Linux), service name `sagebox`. Entries: `router:<id>` for a router password, `provider:<id>` for an API key or token, `provider:copilot` holds the GitHub token for Copilot. If no keychain backend exists (for example a headless Linux box) the app refuses to store a secret and says why. There is no file or database fallback. The test suite uses an in-memory backend.
 
@@ -135,6 +140,8 @@ The agent runs on the GitHub Copilot SDK alone, with its bring-your-own-key mode
 - `Provider`: id, label, auth kind, and `session_provider(settings, secret)`, which returns the SDK `provider` configuration (or the GitHub token) or says what is missing. The PoC registers `copilot`, `openai` and `anthropic`, plus a generic OpenAI-compatible entry (a base URL and an optional key), which covers Ollama and similar servers without extra code. Adding a provider is one module, one registry line and one test.
 
 The runtime is a native executable that the SDK downloads on first use (v1.0.105 is 153 MB on Windows), verifies against a checksum file and caches. SageBox keeps it in its own data directory, shows progress, and supports `COPILOT_CLI_PATH` for offline installs. The client environment is built as `{**os.environ, ...}` because the SDK replaces the child's environment and an incomplete one made the runtime fail on Windows with Winsock error 10106.
+
+**The owner's prompts.** SageBox's own instructions are the files in `agent/prompts/`; no route changes them. After them come the owner's system prompts, and pre-prompts go once with the first message (`agent/instructions.py`). A chat keeps the prompts it started with and the page says when they have changed since. The wording that asks for generated views is one of the shipped defaults, so it can be switched off.
 
 The default system prompt of the runtime says "You are GitHub Copilot, an AI coding agent". SageBox replaces or customizes it so the agent presents as the SageBox assistant with its own rules (read first, never claim a change was made, always use `propose_change`).
 
@@ -188,7 +195,7 @@ A2UI v0.9.1 is the declarative protocol, rendered by `@a2ui/react` and `@a2ui/we
 
 **Messages.** `createSurface`, `updateComponents`, `updateDataModel`, `deleteSurface` from the agent; `action` events back from the UI. Components form a flat list with ids, and bind to a data model by JSON Pointer.
 
-**Catalog.** Twelve components: `Text`, `Row`, `Column`, `Card`, `Divider`, `Button`, `TextField`, `SelectField`, `StatCard`, `DataTable`, `LineChart` and `CodeBlock` (read-only RouterOS text). `Tabs`, `CheckBox`, `BarChart` and `RouterField` of the first plan were not needed for the demos. Charts and tables take a `source` property that names a read-only data feed the backend serves (for example `interface-traffic` with a router and interface list) instead of embedding data, so a live traffic chart is declarative and the agent never handles the samples. The catalog is one JSON Schema file, `src/sagebox/genui/catalog.json`. The Zod definitions in the frontend are checked against it by a test, so the two sides cannot drift.
+**Catalog.** Fourteen components: `Text`, `Row`, `Column`, `Card`, `Modal`, `Divider`, `Button`, `TextField`, `SelectField`, `StatCard`, `DataTable` (editable on some tables), `Details` (the properties of one object), `LineChart` and `CodeBlock` (read-only RouterOS text). `Tabs`, `CheckBox`, `BarChart` and `RouterField` of the first plan were not needed for the demos. Charts and tables take a `source` property that names a read-only data feed the backend serves (for example `interface-traffic` with a router and interface list) instead of embedding data, so a live traffic chart is declarative and the agent never handles the samples. The catalog is one JSON Schema file, `src/sagebox/genui/catalog.json`. The Zod definitions in the frontend are checked against it by a test, so the two sides cannot drift.
 
 **Safety rules.** No component accepts HTML, script, style or a URL. Markdown rendering has raw HTML turned off. The local function `openUrl` is not in the catalog. Messages are validated twice: in `render_ui` before they reach the UI, and by the renderer again.
 

@@ -5,11 +5,11 @@
     <img alt="SageBox" src="img/header-light.svg" width="480">
   </picture>
 
-  <p><b>Manage MikroTik RouterOS from a desktop app with an AI assistant built in.</b></p>
+  <p><b>Manage MikroTik RouterOS from your browser or desktop, with an AI assistant built in.</b></p>
 
 [![Build Status](https://github.com/wiresage/sagebox/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/wiresage/sagebox/actions/workflows/ci.yml)
 [![Status](https://img.shields.io/badge/status-proof%20of%20concept-FF6B35?style=flat-square)](PROGRESS.md)
-[![Platforms](https://img.shields.io/badge/platforms-Linux%20%7C%20Windows%20%7C%20macOS-007ACC?style=flat-square)](docs/getting-started/installation.md)
+[![Platforms](https://img.shields.io/badge/platforms-Docker%20%7C%20Linux%20%7C%20Windows%20%7C%20macOS-007ACC?style=flat-square)](docs/getting-started/docker.md)
 [![Python](https://img.shields.io/badge/python-3.11%2B-007ACC?style=flat-square&logo=python&logoColor=white)](pyproject.toml)
 [![RouterOS](https://img.shields.io/badge/RouterOS-7-8B5CF6?style=flat-square&logo=mikrotik&logoColor=white)](https://help.mikrotik.com/)
 [![MIT License](https://img.shields.io/badge/license-MIT-FF6B35?style=flat-square)](LICENSE)
@@ -17,7 +17,21 @@
 
 </div>
 
-SageBox is a desktop app for MikroTik RouterOS. It does what WinBox does for everyday work (connect to a router, look at it, change it) and adds an AI assistant that reads your routers, explains what it finds and proposes changes. Nothing reaches a router without the exact commands on screen, a script check, your approval, RouterOS Safe Mode and a history entry.
+SageBox is a self-hosted web app (and a desktop app) for MikroTik RouterOS. It does what WinBox does for everyday work (connect to a router, look at it, change it) and adds an AI assistant that reads your routers, shows what you ask for on screen and proposes changes. Nothing reaches a router without the exact commands on screen, a script check, your approval, RouterOS Safe Mode and a history entry.
+
+## Run it
+
+Docker, for one owner on your own machine or home server ([full guide](docs/getting-started/docker.md)). The image is private like the repository, so `docker login ghcr.io` first.
+
+```bash
+mkdir -m 700 secrets
+openssl rand -base64 18 > secrets/password
+openssl rand -base64 32 > secrets/key
+chmod 644 secrets/password secrets/key
+docker compose up -d
+```
+
+Open <http://localhost:8765> and sign in with the password in `secrets/password`. For the desktop app see the [installation guide](docs/getting-started/installation.md).
 
 ## Demo Videos
 
@@ -29,8 +43,8 @@ A video is coming.
 
 | | |
 |---|---|
-| ![The dashboard](screenshots/22-dashboard-metrics.png) | ![The command palette](screenshots/23-command-palette.png) |
-| ![The model and effort menu](screenshots/24-model-and-effort.png) | ![The approval card](docs/images/approval-card.jpg) |
+| ![The welcome screen](screenshots/29-welcome.png) | ![A generated view with a live table](screenshots/30-generated-modal.png) |
+| ![A change held by Safe Mode](screenshots/34-applied-in-safe-mode.png) | ![The dashboard](screenshots/22-dashboard-metrics.png) |
 
 ## Documentation
 
@@ -38,7 +52,8 @@ A video is coming.
 
 ### Quick Links
 
-- **[Installation Guide](docs/getting-started/installation.md)** - Get started with SageBox
+- **[Docker Guide](docs/getting-started/docker.md)** - Run SageBox as a web app
+- **[Installation Guide](docs/getting-started/installation.md)** - The desktop app
 - **[Features](docs/reference/README.md)** - What works today, and what does not
 - **[Development Guide](docs/getting-started/development.md)** - Build, run and test from source
 - **[AI Providers](docs/provider-auth.md)** - Sign in to the assistant, and what the terms say

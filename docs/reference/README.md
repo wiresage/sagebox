@@ -1,6 +1,6 @@
 # Reference
 
-SageBox is a proof of concept. It runs on Linux, Windows and macOS.
+SageBox is a proof of concept. It runs as a web app in [Docker](../getting-started/docker.md), or as a desktop app on Linux, Windows and macOS.
 
 - [Routers](routers.md)
 - [Assistant](assistant.md)

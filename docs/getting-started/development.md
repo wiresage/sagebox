@@ -66,3 +66,18 @@ The layout is in [AGENTS.md](../../AGENTS.md). In short: `src/sagebox/routeros` 
 ## Releasing
 
 See [releasing.md](../releasing.md). Installers are explained in [packaging.md](../packaging.md).
+
+## Server mode and the container
+
+```bash
+printf 'a password of your own\n' > /tmp/sagebox-password
+openssl rand -base64 32 > /tmp/sagebox-key
+SAGEBOX_PASSWORD_FILE=/tmp/sagebox-password SAGEBOX_SECRET_KEY_FILE=/tmp/sagebox-key SAGEBOX_DATA_DIR=/tmp/sagebox-data \
+  uv run sagebox serve --host 127.0.0.1          # then http://localhost:8765
+docker build -t sagebox:local .                   # the image, from this checkout
+printf 'services:\n  sagebox:\n    image: sagebox:local\n    pull_policy: never\n' > /tmp/local.yml
+python3 scripts/smoke_container.py -f docker-compose.yml -f /tmp/local.yml   # start it with compose and sign in
+```
+
+[docker.md](docker.md) says how to run it, and how to reach the RouterOS lab from a container.
+
