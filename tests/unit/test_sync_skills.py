@@ -75,5 +75,21 @@ def test_an_old_tree_is_replaced_not_merged(sync: ModuleType, tmp_path: Path) ->
     assert [p.name for p in (tmp_path / "skills").iterdir()] == ["new"]
 
 
-def test_the_pinned_commit_is_a_full_sha(sync: ModuleType) -> None:
-    assert len(sync.ROUTEROS_SKILLS_COMMIT) == 40 and set(sync.ROUTEROS_SKILLS_COMMIT) <= set("0123456789abcdef")
+def test_the_newest_commit_is_taken_and_kept_when_github_is_unreachable(
+    sync: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(sync, "TARGET", tmp_path)
+    monkeypatch.setattr(sync, "ROOT", tmp_path)
+    monkeypatch.setattr(sync, "MARKER", tmp_path / "skills" / ".commit")
+    monkeypatch.setattr(sys, "argv", ["sync_skills"])
+    monkeypatch.setattr(sync, "latest", lambda token: ("a" * 40, "2026-12-27"))
+    monkeypatch.setattr(sync, "download", lambda commit, token: archive({"top/skills/x/SKILL.md": b"x"}))
+    assert sync.main() == 0
+    assert (tmp_path / "skills" / ".commit").read_text(encoding="utf-8").split() == ["a" * 40, "2026-12-27"]
+
+    def offline(token: str | None) -> tuple[str, str]:
+        raise sync.httpx.ConnectError("offline")
+
+    monkeypatch.setattr(sync, "latest", offline)
+    assert sync.main() == 0
+    assert (tmp_path / "skills" / "x" / "SKILL.md").is_file()

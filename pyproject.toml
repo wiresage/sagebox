@@ -37,8 +37,8 @@ dependencies = [
     # The agent stack. A2UI is 0.x and changes fast, so it is pinned exactly (docs/adr/0003).
     "github-copilot-sdk==1.0.28",
     "mcp>=2.3,<3",
-    "mcp-server-mikrotik>=0.26.2",
-    "routeros-lsp>=0.2.3,<0.3",
+    "mcp-server-mikrotik>=0.42",
+    "routeros-lsp>=0.2.3",
     "a2ui-core==0.5.0",
     "a2ui-agent-sdk==0.10.0",
     "ag-ui-protocol==1.0.0",
