@@ -169,7 +169,11 @@ class ChatService:
         if secret:
             self._redactor.add(secret)
         try:
-            session_provider = provider.session_provider(chosen, secret) if self._needs_provider else SessionProvider(model=None)
+            session_provider = (
+                self._config.session_provider(provider_id, chosen, secret)
+                if self._needs_provider
+                else SessionProvider(model=None)
+            )
         except ProviderNotReady as exc:
             self._add_message(chat_id, "error", str(exc))
             yield RunFailed(str(exc), "provider_not_ready")
