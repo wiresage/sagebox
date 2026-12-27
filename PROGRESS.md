@@ -128,6 +128,12 @@ Python 3.11 or newer (the Copilot SDK and Starlette 1.x require it). Test matrix
 - **MNDP:** layout taken from the Wireshark dissector (big-endian type and length, a four byte header). Not yet checked against real packets.
 - **GitHub:** the `wiresage` organization is on the Free plan, with no branch protection or secret scanning for private repositories and 2,000 Actions minutes a month.
 
+## 2026-12-27 (Ubuntu desktop)
+
+- New provider "Claude plan (through Claude Code)": the person's own `claude` CLI, no API key. Tried live with a Pro plan: sign-in status, router tools, an editable view, a proposed change that was approved, applied in Safe Mode and reverted on the lab. The "Sign in with Claude" button was not tried. **Before SageBox goes to other people, ask Anthropic** ([docs/provider-auth.md](docs/provider-auth.md)).
+- New app icon (`src/sagebox/desktop/icon.svg`), used by the window, the Linux dock, the UI and the installers. Designed on a Claude Design canvas.
+- UI regression pass in a browser against the two lab routers. Fixed: the Add router form layout, assistant panel buttons pushed out of a narrow panel, the row buttons of a generated table hidden off its edge, log topics stacked one per line, numbers not aligned with their header, "1 rows", search results showing a Python list, an edit dialog titled "Change ether1 1500", and an error in place of a new chat when the remembered chat was gone. Not covered: the Qt window itself, discovery with real neighbors, macOS and Windows.
+
 ## Open questions for the maintainer
 
 None of these blocks the build.

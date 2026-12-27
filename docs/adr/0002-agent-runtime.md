@@ -63,3 +63,7 @@ A spike result above fails on macOS or Linux, the runtime contacts hosts other t
 - **A real provider call has not happened.** The runtime accepted the maintainer's `gh` login (an OAuth token) and the Copilot service refused it with HTTP 403, "not authorized to use this Copilot feature". It is not known whether that account has a Copilot plan or whether Copilot refuses this token type. Phase 3 in [roadmap.md](../roadmap.md) has the next step.
 - **Saved sessions (2026-11-05).** The runtime saves every session under its home, in `session-state`, with the conversation text. SageBox names a session `<chat id>-<hash of the setup>`, resumes it after a restart, replaces it when the setup changed or it will not open, and deletes it with the chat. Tests with the real runtime and the mock model check the resume and the deletion.
 - **macOS and Linux.** A chat with the Copilot runtime has not been tried there. CI runs the self-test of each installed copy, and nobody has run the installers on a real Mac or Linux desktop.
+
+## Addendum, 2026-12-27: a second runtime for Claude plans
+
+The Copilot SDK cannot use a Claude plan. The "Claude plan (through Claude Code)" provider runs the person's own `claude -p` for one turn at a time (`agent/claude_code.py`), behind the same `AgentRuntime` interface, and serves SageBox's tools to it over a loopback MCP server (`agent/mcp_http.py`). The rest of the app does not know which runtime answered. The terms question that stays open is in [../provider-auth.md](../provider-auth.md).

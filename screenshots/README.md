@@ -27,5 +27,7 @@ What is real and what is not:
 | `17-assistant-message-menu.png` | The right-click menu on a message: Edit, Copy, Rewind from here. |
 | `18-assistant-panel-wider.png` | The assistant panel dragged wider. It can be resized from its left edge. |
 | `19-assistant-page.png` | The assistant on a page of its own, from the left menu: the chats on the left, the conversation wide. |
+| `20-settings-claude-plan.png` | The Claude plan provider: no key field, only whether Claude Code is signed in (2026-12-27). |
+| `21-add-router.png` | The Add router form after its layout fix (2026-12-27). |
 
 Real window screenshots can differ a little: the desktop window draws its own title bar.
