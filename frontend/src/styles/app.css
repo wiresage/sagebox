@@ -1980,3 +1980,69 @@ table.data th[aria-label='Actions'] {
 .sidebar .nav-button:hover {
   background: var(--sidebar-active);
 }
+
+/* the owner's prompts */
+.prompt-settings {
+  display: grid;
+  gap: 14px;
+  max-width: 820px;
+}
+
+.prompt-settings section {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+.prompt-settings ul {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.prompt-settings p {
+  margin: 0;
+}
+
+.prompt-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.prompt-head .check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.prompt-head .check input {
+  width: auto;
+}
+
+.prompt.off strong {
+  color: var(--muted);
+}
+
+.prompt-body {
+  margin-top: 6px;
+  white-space: pre-wrap;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.prompt-locked {
+  white-space: pre-wrap;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+.gu-details .facts dd {
+  overflow-wrap: anywhere;
+}

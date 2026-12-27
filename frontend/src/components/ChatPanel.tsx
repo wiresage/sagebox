@@ -523,12 +523,21 @@ function useChatWorkspace() {
 type Workspace = ReturnType<typeof useChatWorkspace>
 
 function Conversation({ workspace, routerId }: { workspace: Workspace; routerId: string | null }) {
-  const { view, problem, select, created, confirming, setConfirming, remove } = workspace
+  const { chats, view, problem, select, created, confirming, setConfirming, remove } = workspace
+  const outdated = chats.some((chat) => chat.id === view.chatId && chat.instructions_changed)
   return (
     <>
       {problem ? (
         <div className="chat-banner">
           {problem} <a href={href.settings()}>Open settings</a>
+        </div>
+      ) : null}
+      {outdated ? (
+        <div className="chat-banner" role="status">
+          This chat still uses the instructions it started with. <a href={href.settings('instructions')}>Instructions</a>{' '}
+          <button type="button" className="link-button" onClick={() => select(null)}>
+            Start a new chat to use yours
+          </button>
         </div>
       ) : null}
       <ChatLoader

@@ -155,7 +155,16 @@ export type Metrics = {
 
 export type ProviderTest = { ok: boolean; message: string; models: string[] }
 
-export type ChatSummary = { id: string; title: string; provider: string; model: string; created_at: string; updated_at: string }
+export type ChatSummary = {
+  id: string
+  title: string
+  provider: string
+  model: string
+  created_at: string
+  updated_at: string
+  /** The chat goes on with the prompts it started with, and they are not today's. */
+  instructions_changed?: boolean
+}
 
 export type StoredMessage = {
   id: number
@@ -203,3 +212,9 @@ export type Change = {
 }
 
 export type ChangeCardData = Change & { nonce: string | null }
+
+export type PromptKind = 'system' | 'pre'
+
+export type Prompt = { id: string; kind: PromptKind; title: string; body: string; enabled: boolean; default: boolean; edited: boolean }
+
+export type PromptsResponse = { locked: { title: string; body: string }[]; prompts: Prompt[] }
