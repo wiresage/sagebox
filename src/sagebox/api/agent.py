@@ -125,6 +125,9 @@ async def _models(
         return ["scripted"], False, "Demo mode: no provider is contacted."
     chosen = agent.config.settings(provider_id)
     secret = (try_key or "").strip() or agent.config.secret(provider_id)
+    reason = agent.config.unavailable(provider_id)
+    if reason:
+        return [], False, reason
     try:
         if try_url and provider.info.needs_base_url:
             chosen = replace(chosen, base_url=check_base_url(try_url))
@@ -161,7 +164,7 @@ async def provider_models(provider_id: str, state: State) -> Any:
 @router.post("/api/providers/{provider_id}/test", response_model=None)
 async def test_provider(provider_id: str, state: State, body: ProviderTry | None = None) -> Any:
     """Try a key without saving it: list the models it can use. The models come back so the person can see what it unlocks."""
-    if provider_id == "claude-code" and not state.demo:
+    if provider_id == "claude-code" and not state.demo and agent_of(state).config.unavailable(provider_id) is None:
         found = await claude_code.account()
         listed = (await _models(state, provider_id))[0] if found["signed_in"] else []
         return {"ok": found["signed_in"], "message": found["message"], "models": listed}
@@ -174,25 +177,35 @@ async def test_provider(provider_id: str, state: State, body: ProviderTry | None
     return {"ok": False, "message": note or "The service returned no models.", "models": []}
 
 
+def _no_claude_code(state: AppState) -> str | None:
+    """Why Claude Code must not be run here, or None when it may."""
+    if state.demo:
+        return "Demo mode: Claude Code is not contacted."
+    return agent_of(state).config.unavailable("claude-code")
+
+
 @router.get("/api/agent/claude-code")
 async def claude_account(state: State) -> dict[str, Any]:
-    if state.demo:
-        return {"installed": False, "signed_in": False, "plan": None, "message": "Demo mode: Claude Code is not contacted."}
+    reason = _no_claude_code(state)
+    if reason:
+        return {"installed": False, "signed_in": False, "plan": None, "message": reason}
     return {**await claude_code.account(), "version": await claude_code.version()}
 
 
 @router.post("/api/agent/claude-code/update", response_model=None)
 async def claude_update(state: State) -> Any:
-    if state.demo:
-        return problem(400, "demo_mode", "Demo mode: Claude Code is not contacted.")
+    reason = _no_claude_code(state)
+    if reason:
+        return problem(400, "claude_code_unavailable", reason)
     ok, message = await claude_code.update()
     return {"ok": ok, "message": message, "version": await claude_code.version()}
 
 
 @router.post("/api/agent/claude-code/login", status_code=202, response_model=None)
 async def claude_login(state: State) -> Any:
-    if state.demo:
-        return problem(400, "demo_mode", "Demo mode: Claude Code is not contacted.")
+    reason = _no_claude_code(state)
+    if reason:
+        return problem(400, "claude_code_unavailable", reason)
     try:
         await claude_code.start_login()
     except OSError as exc:

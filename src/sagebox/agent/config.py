@@ -7,10 +7,11 @@ The choices (active provider, model, base URL) live in the ``settings`` table. A
 from __future__ import annotations
 
 import json
+from collections.abc import Mapping
 from typing import Any
 from urllib.parse import urlsplit
 
-from sagebox.agent.providers import PROVIDERS, ProviderNotReady, ProviderSettings, get_provider
+from sagebox.agent.providers import PROVIDERS, ProviderNotReady, ProviderSettings, SessionProvider, get_provider
 from sagebox.db import Database
 from sagebox.secrets import SecretStore
 from sagebox.secrets.keychain import provider_key_name
@@ -39,9 +40,21 @@ def check_base_url(url: str) -> str:
 
 
 class AgentConfig:
-    def __init__(self, db: Database, secrets: SecretStore) -> None:
+    def __init__(self, db: Database, secrets: SecretStore, unavailable: Mapping[str, str] | None = None) -> None:
         self._db = db
         self._secrets = secrets
+        #: Providers this kind of installation cannot offer, with the reason to show (the Claude plan on a server).
+        self._unavailable = dict(unavailable or {})
+
+    def unavailable(self, provider_id: str) -> str | None:
+        return self._unavailable.get(provider_id)
+
+    def session_provider(self, provider_id: str, settings: ProviderSettings, secret: str | None) -> SessionProvider:
+        """What the runtime needs for a turn. Raises ``ProviderNotReady`` with what is missing."""
+        reason = self.unavailable(provider_id)
+        if reason:
+            raise ProviderNotReady(reason)
+        return get_provider(provider_id).session_provider(settings, secret)
 
     # What the user chose ---------------------------------------------------------------------------------------------
 
@@ -105,12 +118,13 @@ class AgentConfig:
         chosen = self.settings(provider_id)
         has_key = bool(self.secret(provider_id))
         try:
-            provider.session_provider(chosen, self.secret(provider_id))
+            self.session_provider(provider_id, chosen, self.secret(provider_id))
             problem = None
         except ProviderNotReady as exc:
             problem = str(exc)
         return {
             **provider.info.to_dict(),
+            "available": self.unavailable(provider_id) is None,
             "model": chosen.model,
             "effort": chosen.effort,
             "base_url": chosen.base_url or ("" if provider.info.needs_base_url else provider.info.default_base_url),

@@ -18,6 +18,12 @@ if TYPE_CHECKING:
 
 log = logging.getLogger(__name__)
 
+#: A server ships no Claude Code and no sign-in (docs/provider-auth.md: the terms for offering it to others are not settled).
+CLAUDE_ON_SERVER = (
+    "The Claude plan provider runs the Claude Code program on a desktop computer. It is not available on a SageBox server, "
+    "which ships no Claude Code and no sign-in. Pick another provider, or use the desktop app."
+)
+
 
 @dataclass
 class AgentService:
@@ -43,7 +49,7 @@ def build_agent_service(state: AppState, *, runtime: AgentRuntime | None = None,
         bridge = McpBridge(state)
     demo_assistant = runtime is None and state.demo
     runtime = runtime or (ScriptedRuntime(demo_script) if state.demo else RoutingRuntime())
-    config = AgentConfig(state.db, state.secrets)
+    config = AgentConfig(state.db, state.secrets, {"claude-code": CLAUDE_ON_SERVER} if state.auth is not None else None)
 
     async def tools(chat_id: str) -> ToolBox:
         native = [*native_tools(state), *ui_tools()]
