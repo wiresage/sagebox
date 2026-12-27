@@ -110,8 +110,6 @@ def set_password() -> int:
 def serve_network(host: str, port: int, demo: bool) -> int:
     """Server mode: for a container or a home server. The owner signs in with a password."""
     from sagebox import paths
-    from sagebox.auth import NoPassword, PasswordStore
-    from sagebox.db import Database
     from sagebox.secrets import KeychainUnavailable
     from sagebox.server import start_server
     from sagebox.server_config import ConfigError, load_config, take_secret_key
@@ -120,13 +118,9 @@ def serve_network(host: str, port: int, demo: bool) -> int:
     try:
         config = load_config(os.environ, port=port)
         key = "" if demo else take_secret_key(data_dir=paths.data_dir())
-        # The first run from a terminal can set the password here; a container without one says how.
-        unset = config.password is None and not demo and PasswordStore(Database(paths.database_path())).get() is None
-        if unset and sys.stdin.isatty() and set_password() != 0:
-            return 2
         state = build_state(demo=demo, server=config, secret_key=key)
         running = start_server(state, host=host, port=port, server=config)
-    except (ConfigError, NoPassword, KeychainUnavailable, ValueError) as exc:
+    except (ConfigError, KeychainUnavailable, ValueError) as exc:
         print(f"sagebox: not starting. {exc}", file=sys.stderr)
         return 2
     print(f"SageBox is running in server mode. Open {config.public_url} and sign in.", flush=True)

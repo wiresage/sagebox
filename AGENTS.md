@@ -21,7 +21,7 @@ uv run python scripts/check_prose.py              # no em or en dashes in Markdo
 uv run pre-commit install                         # once
 cd frontend && npm ci && npm run dev              # UI with hot reload (needs `uv run sagebox serve --dev`)
 uv run sagebox serve --demo                       # server with a fake router, no hardware needed
-uv run sagebox serve --host 127.0.0.1             # server mode: needs SAGEBOX_PASSWORD_FILE and SAGEBOX_SECRET_KEY_FILE
+uv run sagebox serve --host 127.0.0.1             # server mode: needs SAGEBOX_SECRET_KEY_FILE; password "admin" until changed
 docker build -t sagebox:local .                   # the image; scripts/smoke_container.py starts it and signs in
 ```
 

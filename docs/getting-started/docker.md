@@ -10,16 +10,15 @@ docker login ghcr.io -u <your GitHub user>
 
 ## Start it
 
-Make two secrets in a folder only you can open. The first is the password you sign in with (12 characters or more, your own or a random one); the second encrypts the saved router passwords and API keys.
+Make the key that encrypts the saved router passwords and API keys, in a folder only you can open.
 
 ```bash
 mkdir -m 700 secrets
-openssl rand -base64 18 > secrets/password
 openssl rand -base64 32 > secrets/key
-chmod 644 secrets/password secrets/key
+chmod 644 secrets/key
 ```
 
-The files are readable so that the container's user (id 10001) can read them; the folder's permission keeps other users of the machine out.
+The file is readable so that the container's user (id 10001) can read it; the folder's permission keeps other users of the machine out.
 
 From a checkout of the repository:
 
@@ -27,7 +26,7 @@ From a checkout of the repository:
 docker compose up -d
 ```
 
-Open <http://localhost:8765> and sign in with the password.
+Open <http://localhost:8765> and sign in with the password `admin`. Change it before anyone else can reach SageBox (see [Passwords, keys and backups](#passwords-keys-and-backups)).
 
 Then set up the assistant under Settings, Assistant, and add your routers under Routers. The first chat with the GitHub Copilot runtime, which also serves OpenAI, Anthropic and compatible servers, downloads it from GitHub (about 160 MB, kept in the data volume), so the container needs internet access once. The Claude plan provider is not available on a server ([provider-auth.md](../provider-auth.md)).
 
@@ -81,7 +80,7 @@ SageBox then listens on `127.0.0.1:8765` only. Without this, everything else wor
 
 ## Passwords, keys and backups
 
-- **Change the password:** write the new one into `secrets/password`, then `docker compose restart sagebox`. Restarting also signs out every session.
+- **Change the password** from `admin` to your own (12 characters or more): `docker compose exec sagebox sagebox set-password`. It takes effect at the next sign-in; `docker compose restart sagebox` also signs out every session. A file named by `SAGEBOX_PASSWORD_FILE`, when you mount one, wins over the saved password.
 - **The key** must stay the one SageBox was set up with. With another key it refuses to start. If it is lost, delete the data volume and add the routers again.
 - **Back up** the data volume and the `secrets` folder, and keep the two apart: together they are your router passwords.
 
@@ -103,11 +102,11 @@ docker compose up -d
 ```bash
 docker run -d --name sagebox --restart unless-stopped -p 127.0.0.1:8765:8765 \
   -v sagebox_data:/data -v "$PWD/secrets:/run/secrets:ro" \
-  -e SAGEBOX_PASSWORD_FILE=/run/secrets/password -e SAGEBOX_SECRET_KEY_FILE=/run/secrets/key \
+  -e SAGEBOX_SECRET_KEY_FILE=/run/secrets/key \
   ghcr.io/wiresage/sagebox:latest
 ```
 
-The same server runs without Docker: `sagebox serve --host 127.0.0.1`, with the same variables, or with `sagebox set-password` instead of a password file.
+The same server runs without Docker: `sagebox serve --host 127.0.0.1`, with the same variables.
 
 ## Trying it against the RouterOS lab
 

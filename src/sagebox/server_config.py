@@ -1,6 +1,6 @@
 """What server mode needs before it may listen on the network. Everything comes from the environment (docs/security.md).
 
-A server refuses to start when it could not tell the owner from a stranger, could not keep secrets sealed, or was told to send the
+A server refuses to start when it could not keep secrets sealed, or was told to send the
 login cookie over plain HTTP to another machine.
 """
 
@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from sagebox.auth import MIN_PASSWORD_CHARS
+from sagebox.auth import DEFAULT_PASSWORD, MIN_PASSWORD_CHARS
 
 ENV_PUBLIC_URL = "SAGEBOX_PUBLIC_URL"
 ENV_ALLOWED_HOSTS = "SAGEBOX_ALLOWED_HOSTS"
@@ -36,7 +36,7 @@ class ServerConfig:
     hosts: frozenset[str]
     #: Accepted ``Origin`` headers.
     origins: frozenset[str]
-    #: The owner's password from the mounted file, or None to use the one saved with ``sagebox set-password``.
+    #: The owner's password from the mounted file, or None to use the one saved with ``sagebox set-password`` (or the default).
     password: str | None
 
     @property
@@ -106,7 +106,7 @@ def load_config(environment: Mapping[str, str], *, port: int) -> ServerConfig:
     password = None
     if environment.get(ENV_PASSWORD_FILE):
         password = _read_secret_file(environment[ENV_PASSWORD_FILE], "password")
-        if len(password) < MIN_PASSWORD_CHARS:
+        if password != DEFAULT_PASSWORD and len(password) < MIN_PASSWORD_CHARS:
             raise ConfigError(f"The password in {ENV_PASSWORD_FILE} must be at least {MIN_PASSWORD_CHARS} characters.")
     return ServerConfig(public_url=public, hosts=frozenset(hosts), origins=frozenset(origins), password=password)
 

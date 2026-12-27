@@ -1,4 +1,4 @@
-"""Start a SageBox compose stack with throw-away secrets, check the sign-in and what it protects, and remove it again.
+"""Start a SageBox compose stack with a throw-away key, check the sign-in and what it protects, and remove it again.
 
     python3 scripts/smoke_container.py -f docker-compose.yml -f my-override.yml
 
@@ -91,14 +91,12 @@ def main() -> None:
         raise SystemExit(__doc__)
     with tempfile.TemporaryDirectory() as folder:
         directory = Path(folder)
-        password = secrets.token_urlsafe(18)
-        for name, value in (("password", password), ("key", secrets.token_urlsafe(32))):
-            (directory / name).write_text(value + "\n", encoding="utf-8")
-            (directory / name).chmod(0o644)  # the container's user must be able to read them
+        (directory / "key").write_text(secrets.token_urlsafe(32) + "\n", encoding="utf-8")
+        (directory / "key").chmod(0o644)  # the container's user must be able to read it
         os.environ.update(SAGEBOX_SECRETS_DIR=folder, SAGEBOX_PORT=str(PORT))
         try:
             compose(arguments, "up", "-d", "-y", "--wait", "--wait-timeout", "120")
-            check(password)
+            check("admin")  # the default password of a fresh install
             uid = compose(arguments, "exec", "-T", "sagebox", "id", "-u", capture=True).strip()
             expect("runs as an ordinary user", uid == "10001")
         except BaseException:

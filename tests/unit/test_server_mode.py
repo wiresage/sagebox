@@ -12,7 +12,7 @@ from fastapi.routing import APIRoute, APIWebSocketRoute
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
-from sagebox.auth import Authenticator, LoginLimiter, NoPassword, PasswordStore, Sessions, hash_password, verify_password
+from sagebox.auth import Authenticator, LoginLimiter, PasswordStore, Sessions, hash_password, verify_password
 from sagebox.db import Database
 from sagebox.secrets.encrypted import EncryptedSecretStore, WrongSecretKey
 from sagebox.security import SERVER_CSP, SESSION_COOKIE, TOKEN_HEADER, ServerAccess
@@ -245,11 +245,11 @@ def test_a_short_password_is_refused() -> None:
         hash_password("short")
 
 
-def test_without_any_password_the_server_does_not_start(db: Database) -> None:
-    with pytest.raises(NoPassword):
-        Authenticator.create(db, None)
+async def test_admin_signs_in_until_the_owner_chooses_a_password(db: Database) -> None:
+    auth = Authenticator.create(db, None)
+    assert await auth.check("admin")
     PasswordStore(db).set(PASSWORD)
-    assert Authenticator.create(db, None).password_hash()
+    assert not await auth.check("admin") and await auth.check(PASSWORD)
 
 
 async def test_a_saved_password_signs_in_and_a_changed_one_takes_over(db: Database) -> None:

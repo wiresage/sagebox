@@ -1,12 +1,14 @@
-# SageBox as a web app. First make the two secrets, then start it:
+# SageBox as a web app. First make the key, then start it:
 #
 #   mkdir -m 700 secrets
-#   openssl rand -base64 18 > secrets/password      # the password you sign in with (or write your own, 12 characters or more)
 #   openssl rand -base64 32 > secrets/key           # encrypts the saved router passwords and API keys
-#   chmod 644 secrets/password secrets/key          # readable by the container's user; the folder keeps other users out
+#   chmod 644 secrets/key                           # readable by the container's user; the folder keeps other users out
 #   docker compose up -d
 #
-# Then open http://localhost:8765. docs/getting-started/docker.md has HTTPS for other devices, discovery and backups.
+# Then open http://localhost:8765 and sign in with the password "admin". To change it (12 characters or more):
+#   docker compose exec sagebox sagebox set-password
+#
+# docs/getting-started/docker.md has HTTPS for other devices, discovery and backups.
 name: sagebox
 
 services:
@@ -22,10 +24,8 @@ services:
     environment:
       SAGEBOX_PUBLIC_URL: ${SAGEBOX_PUBLIC_URL:-http://localhost:${SAGEBOX_PORT:-8765}}
       SAGEBOX_ALLOWED_HOSTS: ${SAGEBOX_ALLOWED_HOSTS:-}
-      SAGEBOX_PASSWORD_FILE: /run/secrets/sagebox_password
       SAGEBOX_SECRET_KEY_FILE: /run/secrets/sagebox_key
     secrets:
-      - sagebox_password
       - sagebox_key
     volumes:
       - data:/data
@@ -64,8 +64,6 @@ volumes:
   caddy-config:
 
 secrets:
-  sagebox_password:
-    file: ${SAGEBOX_SECRETS_DIR:-${PWD:-.}/secrets}/password
   sagebox_key:
     file: ${SAGEBOX_SECRETS_DIR:-${PWD:-.}/secrets}/key
 

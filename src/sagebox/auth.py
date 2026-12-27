@@ -21,7 +21,9 @@ from sagebox.db import Database
 from sagebox.db.database import utcnow_iso
 
 OWNER = "owner"
-MIN_PASSWORD_CHARS = 12
+#: Signs the owner in until they choose their own (``sagebox set-password`` or a password file).
+DEFAULT_PASSWORD = "admin"
+MIN_PASSWORD_CHARS = 12  # for a password the owner chooses
 MAX_PASSWORD_CHARS = 1000
 
 # scrypt with 32 MiB per try (OWASP's N=2^15, r=8, p=3).
@@ -39,7 +41,7 @@ def _derive(password: str, salt: bytes, n: int, r: int, p: int) -> bytes:
 
 
 def hash_password(password: str) -> str:
-    if not MIN_PASSWORD_CHARS <= len(password) <= MAX_PASSWORD_CHARS:
+    if password != DEFAULT_PASSWORD and not MIN_PASSWORD_CHARS <= len(password) <= MAX_PASSWORD_CHARS:
         raise ValueError(f"The password must be {MIN_PASSWORD_CHARS} to {MAX_PASSWORD_CHARS} characters long.")
     salt = secrets.token_bytes(16)
     return f"scrypt${_N}${_R}${_P}${_b64(salt)}${_b64(_derive(password, salt, _N, _R, _P))}"
@@ -171,10 +173,6 @@ class Sessions:
             self._items.pop(self._key(token), None)
 
 
-class NoPassword(ValueError):
-    """There is no way to tell the owner from a stranger, so the server must not start."""
-
-
 @dataclass
 class Authenticator:
     """The owner's password and the sessions of a running server."""
@@ -186,17 +184,13 @@ class Authenticator:
 
     @classmethod
     def create(cls, db: Database, password: str | None) -> Authenticator:
-        """``password`` is the content of the mounted password file; without it the saved hash is used."""
+        """``password`` is the content of the mounted password file; without it the saved hash, and without that the default."""
         if password is not None:
             hashed = hash_password(password)
             return cls(lambda: hashed)
         store = PasswordStore(db)
-        if store.get() is None:
-            raise NoPassword(
-                "There is no password, so nobody could sign in. Mount one and point SAGEBOX_PASSWORD_FILE at it, or set one "
-                "with: sagebox set-password"
-            )
-        return cls(store.get)
+        default = hash_password(DEFAULT_PASSWORD)
+        return cls(lambda: store.get() or default)
 
     async def check(self, password: str) -> bool:
         """One check at a time: each needs 32 MiB, and parallel requests must not be able to use up the memory."""

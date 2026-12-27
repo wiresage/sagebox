@@ -24,13 +24,12 @@ Docker, for one owner on your own machine or home server ([full guide](docs/gett
 
 ```bash
 mkdir -m 700 secrets
-openssl rand -base64 18 > secrets/password
 openssl rand -base64 32 > secrets/key
-chmod 644 secrets/password secrets/key
+chmod 644 secrets/key
 docker compose up -d
 ```
 
-Open <http://localhost:8765> and sign in with the password in `secrets/password`.
+Open <http://localhost:8765> and sign in with the password `admin`. Change it with `docker compose exec sagebox sagebox set-password`.
 
 ## Demo Videos
 
