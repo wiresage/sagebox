@@ -94,7 +94,8 @@ def every_route(client: TestClient) -> tuple[list[tuple[str, str]], list[str]]:
     return http, sockets
 
 
-PUBLIC_ROUTES = {("GET", "/api/health"), ("GET", "/api/auth/status"), ("POST", "/api/auth/login")}
+#: "/" is the page. It is a route of its own only when the UI is not built (as in the test jobs of CI), and public either way.
+PUBLIC_ROUTES = {("GET", "/"), ("GET", "/api/health"), ("GET", "/api/auth/status"), ("POST", "/api/auth/login")}
 
 
 def test_every_api_route_refuses_a_request_without_a_session(client: TestClient) -> None:
@@ -122,7 +123,8 @@ def test_the_token_of_the_local_mode_means_nothing_here(client: TestClient) -> N
 def test_the_page_and_the_health_check_are_public(client: TestClient) -> None:
     assert client.get("/api/health").status_code == 200
     assert client.get("/api/auth/status").json() == {"mode": "server", "authenticated": False}
-    assert client.get("/").status_code == 200
+    page = client.get("/")
+    assert page.status_code == 200 and "<title>SageBox</title>" in page.text  # nothing else to see without signing in
 
 
 def test_the_headers_of_a_server(client: TestClient) -> None:
