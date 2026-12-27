@@ -19,7 +19,7 @@ const TITLES: Record<SettingsSection, string> = {
   about: 'About',
 }
 
-function SettingsForm({ initial, fields, children }: { initial: Settings; fields: (keyof Settings)[]; children: (draft: Settings, set: (patch: Partial<Settings>) => void) => ReactNode }) {
+function SettingsForm({ title, initial, fields, children }: { title: string; initial: Settings; fields: (keyof Settings)[]; children: (draft: Settings, set: (patch: Partial<Settings>) => void) => ReactNode }) {
   const client = useQueryClient()
   const toast = useToast()
   const [draft, setDraft] = useState<Settings>(initial)
@@ -33,12 +33,13 @@ function SettingsForm({ initial, fields, children }: { initial: Settings; fields
 
   return (
     <form
-      className="form settings-form"
+      className="card form settings-form"
       onSubmit={(event) => {
         event.preventDefault()
         save.mutate(Object.fromEntries(fields.map((key) => [key, draft[key]])))
       }}
     >
+      <h2>{title}</h2>
       {children(draft, (patch) => setDraft((current) => ({ ...current, ...patch })))}
       {save.isError ? <p className="error-text">{describeError(save.error)}</p> : null}
       <div className="actions">
@@ -52,7 +53,7 @@ function SettingsForm({ initial, fields, children }: { initial: Settings; fields
 
 function Appearance({ initial }: { initial: Settings }) {
   return (
-    <SettingsForm initial={initial} fields={['theme']}>
+    <SettingsForm title="Appearance" initial={initial} fields={['theme']}>
       {(draft, set) => (
         <label>
           Theme
@@ -69,7 +70,7 @@ function Appearance({ initial }: { initial: Settings }) {
 
 function Safety({ initial }: { initial: Settings }) {
   return (
-    <SettingsForm initial={initial} fields={['safe_mode_seconds', 'strict_script_check']}>
+    <SettingsForm title="Safety" initial={initial} fields={['safe_mode_seconds', 'strict_script_check']}>
       {(draft, set) => (
         <>
           <label>
@@ -91,10 +92,12 @@ function Components() {
   const components = useComponents()
   if (components.isError) return <p className="error-text">{describeError(components.error)}</p>
   return (
-    <ul className="component-list">
-      <li className="muted">The WireSage projects built into this copy of SageBox, and the version of each.</li>
+    <div className="card">
+      <h2>Components</h2>
+      <p className="muted">The WireSage projects built into this copy of SageBox, and the version of each.</p>
+      <ul className="component-list">
       {(components.data ?? []).map((part) => (
-        <li key={part.name} className="card">
+        <li key={part.name}>
           <div>
             <a href={part.url} {...externalLink()}>
               {part.name}
@@ -104,7 +107,8 @@ function Components() {
           <span className="chip mono">{part.version ?? 'not installed'}</span>
         </li>
       ))}
-    </ul>
+      </ul>
+    </div>
   )
 }
 
@@ -113,6 +117,7 @@ function About() {
   if (!session.data) return <p className="muted">Loading...</p>
   return (
     <div className="card about">
+      <h2>About</h2>
       <dl className="facts">
         <dt>Version</dt>
         <dd>{session.data.version}</dd>

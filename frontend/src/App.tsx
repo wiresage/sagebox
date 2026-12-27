@@ -55,13 +55,13 @@ function groupSpecs(specs: TableSpec[]): [string, TableSpec[]][] {
 
 function RecentChats({ route }: { route: Route }) {
   const chats = useChats().data ?? []
-  if (chats.length === 0) return null
-  const open = route.kind === 'assistant' ? route.chatId : undefined
+  // The assistant page lists every chat itself, so the sidebar does not repeat them there.
+  if (chats.length === 0 || route.kind === 'assistant') return null
   return (
     <div className="nav-group" aria-label="Recent chats" role="group">
       <div className="nav-sub">Chats</div>
       {chats.slice(0, RECENT_CHATS).map((chat) => (
-        <a key={chat.id} className={chat.id === open ? 'active chat-link' : 'chat-link'} href={href.assistant(chat.id)} title={chat.title}>
+        <a key={chat.id} className="chat-link" href={href.assistant(chat.id)} title={chat.title}>
           <span>{chat.title}</span>
         </a>
       ))}

@@ -81,7 +81,7 @@ export function DashboardView({ router }: { router: Router }) {
             />
           </div>
         )}
-        <div className="card">
+        <div className="card wide">
           <div className="meter-head">
             <span>Traffic, all interfaces</span>
           </div>

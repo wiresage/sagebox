@@ -345,7 +345,10 @@ function ChatSession({
       <div className="chat-log" ref={log}>
         <div className="chat-log-inner" aria-live="polite">
           {greeting ? (
-            <h1 className="welcome-title">Welcome!</h1>
+            <>
+              <img className="welcome-logo" src="/icon.svg" alt="" width={72} height={72} />
+              <h1 className="welcome-title">Welcome!</h1>
+            </>
           ) : state.items.length === 0 ? (
             <div className="chat-empty">
               <p>Ask about your routers. The assistant reads them with read-only tools and the RouterOS knowledge bundled with SageBox. Type / for commands.</p>
@@ -361,8 +364,13 @@ function ChatSession({
           {state.items.map((item) => (
             <ItemView key={item.kind === 'ui' ? `ui-${surfaceIdOf(item.messages) || item.id}` : `${item.kind}-${item.id}`} item={item} chatId={chatId} handlers={handlers} live={item.kind === 'ui' && !openedWith.has(surfaceIdOf(item.messages))} />
           ))}
-          {state.status ? <div className="chat-status">{state.status}</div> : null}
-          {state.running && !state.status ? <div className="chat-status">Working...</div> : null}
+          {state.status || state.running ? (
+            <div className="chat-status" role="status">
+              <span className="spinner" aria-hidden="true" />
+              <span>{state.status || 'Working...'}</span>
+              {state.status ? <span className="loading-bar" role="progressbar" aria-label={state.status} /> : null}
+            </div>
+          ) : null}
         </div>
       </div>
       <form
@@ -389,6 +397,7 @@ function ChatSession({
               ))}
             </ul>
           ) : null}
+          <div className="composer-box">
           <textarea
             ref={input}
             value={draft}
@@ -425,17 +434,20 @@ function ChatSession({
               }
             }}
           />
-          <ModelBar />
+          <div className="composer-bar">
+            <ModelBar />
+            {state.running ? (
+              <button type="button" className="composer-send" aria-label="Stop" title="Stop" onClick={stop}>
+                <span className="stop-square" aria-hidden="true" />
+              </button>
+            ) : (
+              <button type="submit" className="composer-send primary" aria-label="Send" title="Send (Enter)" disabled={!ready || draft.trim() === ''}>
+                <Icon name="send" size={16} />
+              </button>
+            )}
+          </div>
+          </div>
         </div>
-        {state.running ? (
-          <button type="button" onClick={stop}>
-            Stop
-          </button>
-        ) : (
-          <button type="submit" className="primary" disabled={!ready || draft.trim() === ''}>
-            Send
-          </button>
-        )}
       </form>
       {menu ? (
         <div className="ctx-menu" role="menu" style={{ left: Math.min(menu.x, window.innerWidth - 190), top: Math.min(menu.y, window.innerHeight - 130) }}>
@@ -739,9 +751,7 @@ export function AssistantPage({ routerId, home, chatId }: { routerId: string | n
     <section className={home ? 'assistant-page home' : 'assistant-page'} aria-label="Assistant">
       {home ? null : (
         <nav className="chat-list" aria-label="Chats">
-          <button type="button" className="primary" onClick={newChat}>
-            <Icon name="plus" size={16} /> New chat
-          </button>
+          <div className="nav-sub">Chats</div>
           <ul>
             {chats.map((chat) => (
               <li key={chat.id}>

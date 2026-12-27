@@ -1,4 +1,5 @@
 const PATHS = {
+  send: 'M12 19V5 M6 11l6-6 6 6',
   dashboard: 'M3 3h8v8H3z M13 3h8v5h-8z M13 10h8v11h-8z M3 13h8v8H3z',
   router: 'M3 14h18v6H3z M7 17h.01 M11 17h.01 M7 14l-2-6 M17 14l2-6 M12 14V6',
   table: 'M3 5h18v14H3z M3 10h18 M9 5v14',

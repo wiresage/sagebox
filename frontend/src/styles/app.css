@@ -798,7 +798,7 @@ kbd {
 
 /* settings */
 .settings-form {
-  max-width: 560px;
+  max-width: 720px;
   margin-bottom: 20px;
 }
 
@@ -807,7 +807,7 @@ kbd {
 }
 
 .about {
-  max-width: 560px;
+  max-width: 720px;
 }
 
 .settings {
@@ -850,7 +850,9 @@ kbd {
   gap: 10px;
 }
 
-.component-list .card {
+.component-list li {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -1080,19 +1082,6 @@ kbd {
   50% {
     opacity: 0.35;
   }
-}
-
-.chat-composer {
-  display: flex;
-  gap: 8px;
-  align-items: flex-end;
-  padding: 10px;
-  border-top: 1px solid var(--line);
-}
-
-.chat-composer textarea {
-  resize: none;
-  flex: 1;
 }
 
 .markdown > :first-child {
@@ -1888,10 +1877,6 @@ kbd {
   margin-inline: auto;
 }
 
-.assistant-main .chat-composer textarea {
-  min-height: 84px;
-}
-
 .topbar {
   min-width: 0;
   overflow: hidden;
@@ -2234,14 +2219,6 @@ table.data th[aria-label='Actions'] {
     flex-wrap: wrap;
   }
 
-  .assistant-main .chat-composer {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .assistant-main .chat-composer > button {
-    justify-content: center;
-  }
 }
 
 /* a long sidebar scrolls; its entries are not squeezed to fit */
@@ -2253,4 +2230,132 @@ table.data th[aria-label='Actions'] {
   display: inline-flex;
   gap: 14px;
   margin-left: 8px;
+}
+
+/* the composer: one box with the text on top, the model below left and the send button below right */
+.chat-composer {
+  display: flex;
+  padding: 10px 12px 12px;
+}
+
+.composer-box {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+
+.composer-box:focus-within {
+  border-color: var(--accent);
+}
+
+.composer-box textarea {
+  width: 100%;
+  resize: none;
+  border: none;
+  outline: none;
+  background: transparent;
+  padding: 4px 6px;
+}
+
+.composer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.composer-bar > :first-child {
+  min-width: 0;
+}
+
+.composer-send {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin-left: auto;
+  padding: 0;
+  border-radius: 10px;
+}
+
+.stop-square {
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+.welcome-logo {
+  display: block;
+  margin: 0 auto 12px;
+}
+
+.chat-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.spinner {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--line);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+.loading-bar {
+  position: relative;
+  flex-basis: 100%;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--chip);
+}
+
+.loading-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 35%;
+  background: var(--accent);
+  animation: slide 1.4s ease-in-out infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(290%);
+  }
+}
+
+.settings-body > * {
+  max-width: 720px;
+}
+
+/* the traffic card fills the row beside Connections instead of leaving a hole */
+.cards > .wide {
+  grid-column: span 2;
+}
+
+@media (max-width: 760px) {
+  .cards > .wide {
+    grid-column: auto;
+  }
 }
