@@ -1,8 +1,8 @@
 # SageBox in Docker
 
-SageBox as a web app that you open in a browser: one owner, on your own machine or home server. For the desktop app see [installation.md](installation.md).
+SageBox as a web app that you open in a browser: one owner, on your own machine or home server.
 
-The image is `ghcr.io/wiresage/sagebox` (amd64 and arm64) and the compose file is published next to it as `ghcr.io/wiresage/sagebox-compose`. Both packages are private, like the repository: sign in first with a GitHub token that has `read:packages`.
+The image is `ghcr.io/wiresage/sagebox` (amd64 and arm64) and the compose file is `docker-compose.yml` in the repository. The package is private, like the repository: sign in first with a GitHub token that has `read:packages`.
 
 ```bash
 docker login ghcr.io -u <your GitHub user>
@@ -27,17 +27,10 @@ From a checkout of the repository:
 docker compose up -d
 ```
 
-Or without a checkout, from the published compose file (give the folder as an absolute path):
-
-```bash
-SAGEBOX_SECRETS_DIR="$PWD/secrets" docker compose -f oci://ghcr.io/wiresage/sagebox-compose:latest up -d
-```
-
-Compose shows the settings it will use and asks to go on; `-y` answers for you. Open <http://localhost:8765> and sign in with the password.
+Open <http://localhost:8765> and sign in with the password.
 
 Then set up the assistant under Settings, Assistant, and add your routers under Routers. The first chat with the GitHub Copilot runtime, which also serves OpenAI, Anthropic and compatible servers, downloads it from GitHub (about 160 MB, kept in the data volume), so the container needs internet access once. The Claude plan provider is not available on a server ([provider-auth.md](../provider-auth.md)).
 
-To use a branch before it is merged, add `SAGEBOX_VERSION=feat-web-app` (or take the compose artifact with that tag).
 
 ## Settings
 

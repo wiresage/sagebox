@@ -32,7 +32,7 @@ _NOT_BUILT = """<!doctype html><meta charset="utf-8"><title>SageBox</title>
 
 
 def web_dir() -> Path:
-    """Where the built UI lives: ``sagebox/web`` inside the package (also inside a frozen app)."""
+    """Where the built UI lives: ``sagebox/web`` inside the package."""
     return Path(__file__).parent / "web"
 
 
@@ -50,7 +50,7 @@ def session(state: State) -> dict[str, Any]:
     return {
         "version": __version__,
         "demo": state.demo,
-        #: Whether secrets can be saved: a server has its own encrypted store, a desktop needs the OS keychain.
+        #: Whether secrets can be saved: a server has its own encrypted store, a local run needs the OS keychain.
         "keychain": server or state.demo or keychain_available(),
         "mode": "server" if server else "local",
         "platform": platform.system(),

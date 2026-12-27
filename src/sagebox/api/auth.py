@@ -1,4 +1,4 @@
-"""Signing in and out of a SageBox server. The desktop and ``sagebox serve`` use the launch token instead."""
+"""Signing in and out of a SageBox server. ``sagebox serve`` without ``--host`` uses the launch token instead."""
 
 from __future__ import annotations
 

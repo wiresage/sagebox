@@ -21,8 +21,8 @@ log = logging.getLogger(__name__)
 
 #: A server ships no Claude Code and no sign-in (docs/provider-auth.md: the terms for offering it to others are not settled).
 CLAUDE_ON_SERVER = (
-    "The Claude plan provider runs the Claude Code program on a desktop computer. It is not available on a SageBox server, "
-    "which ships no Claude Code and no sign-in. Pick another provider, or use the desktop app."
+    "The Claude plan provider runs the Claude Code program on your own computer. It is not available on a SageBox server, "
+    "which ships no Claude Code and no sign-in. Pick another provider, or run SageBox from source on your computer."
 )
 
 

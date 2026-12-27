@@ -1,7 +1,6 @@
 """Start a SageBox compose stack with throw-away secrets, check the sign-in and what it protects, and remove it again.
 
     python3 scripts/smoke_container.py -f docker-compose.yml -f my-override.yml
-    python3 scripts/smoke_container.py -f oci://ghcr.io/wiresage/sagebox-compose:feat-web-app
 
 The arguments go to ``docker compose``. Only the standard library is used, so it runs on a bare CI runner.
 """

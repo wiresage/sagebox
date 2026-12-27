@@ -51,7 +51,7 @@ function SignIn({ onDone }: { onDone: () => void }) {
   )
 }
 
-/** Shows the app once the server says who is asking. The desktop app and `sagebox serve` have no sign-in and pass straight through. */
+/** Shows the app once the server says who is asking. `sagebox serve` has no sign-in and pass straight through. */
 export function AuthGate({ children }: { children: ReactNode }) {
   const client = useQueryClient()
   const status = useAuthStatus()

@@ -41,7 +41,7 @@ export function useAuthStatus() {
   return useQuery({ queryKey: ['auth'], queryFn: () => api.get<AuthStatus>('/api/auth/status'), retry: 1, staleTime: Infinity })
 }
 
-/** Where a saved secret ends up, in words: the desktop has the OS keychain, a server its own encrypted store. */
+/** Where a saved secret ends up, in words: a local run has the OS keychain, a server its own encrypted store. */
 export function useSecretPlace(): string {
   return useSession().data?.mode === 'server' ? 'encrypted on the server' : 'in the OS keychain'
 }

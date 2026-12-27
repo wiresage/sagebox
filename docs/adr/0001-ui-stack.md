@@ -1,7 +1,9 @@
 # ADR 0001: UI stack
 
+> Superseded in part on 2026-12-27: the Qt window was removed and SageBox is a web app ([ADR 0006](0006-web-deployment.md)). The React front end stands.
+
 - Status: proposed for the PoC (2026-11-02), awaiting the maintainer's OK
-- Related: [ADR 0003](0003-generative-ui-protocol.md), [ADR 0005](0005-packaging-and-release.md)
+- Related: [ADR 0003](0003-generative-ui-protocol.md), ADR 0005
 
 ## Context
 

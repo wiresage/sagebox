@@ -6,7 +6,7 @@ SageBox manages network equipment and talks to AI providers on the user's behalf
 
 ## Supported versions
 
-SageBox is a proof of concept. Security fixes ship in the newest release only.
+Security fixes ship in the newest release only.
 
 ## Reporting a vulnerability
 
@@ -48,5 +48,4 @@ Out of scope: vulnerabilities in RouterOS itself (report those to MikroTik), the
 ## Known limitations
 
 - mikrotik-mcp, which runs the agent's read tools, still accepts any SSH host key.
-- Installers are not signed or notarized yet, so Windows SmartScreen and macOS Gatekeeper warn on first launch.
 - The Copilot runtime is a native program downloaded from GitHub on first use. Its network behavior during a bring-your-own-key chat has not been audited yet.

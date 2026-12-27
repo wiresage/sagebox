@@ -94,12 +94,6 @@ describe('the rest of an answer', () => {
     expect(links[0]?.getAttribute('target')).toBe('_blank')
   })
 
-  it('keeps links ordinary in the desktop window, which hands them to the system browser', () => {
-    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 QtWebEngine/6.12')
-    const { container } = render(<Markdown text={'[good](https://help.mikrotik.com/docs)'} />)
-    expect(container.querySelector('a')?.hasAttribute('target')).toBe(false)
-  })
-
   it('renders code blocks with their language and a copy button, also unfinished ones', () => {
     render(<Markdown text={'```routeros\n/ip address print\n```\n\n```\nstill typing'} />)
     expect(screen.getByText('routeros')).toBeInTheDocument()

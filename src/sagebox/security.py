@@ -9,7 +9,7 @@ requests to 127.0.0.1 (CSRF) or point a name it controls at 127.0.0.1 (DNS rebin
   ``Origin`` (blocks CSRF);
 - every response carries a strict content security policy and no-sniff, no-referrer and no-frame headers.
 
-The local mode (desktop window and ``sagebox serve``) accepts loopback only and authenticates with a per-launch token, as a
+The local mode (``sagebox serve`` without ``--host``) accepts loopback only and authenticates with a per-launch token, as a
 cookie (set once by ``/?t=<token>``) or as ``X-SageBox-Token``. Server mode (``sagebox serve --host``) authenticates with the
 login session of the owner and accepts the host names it was configured with.
 """

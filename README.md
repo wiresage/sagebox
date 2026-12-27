@@ -5,11 +5,10 @@
     <img alt="SageBox" src="img/header-light.svg" width="480">
   </picture>
 
-  <p><b>Manage MikroTik RouterOS from your browser or desktop, with an AI assistant built in.</b></p>
+  <p><b>Manage MikroTik RouterOS from your browser, with an AI assistant built in.</b></p>
 
 [![Build Status](https://github.com/wiresage/sagebox/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/wiresage/sagebox/actions/workflows/ci.yml)
-[![Status](https://img.shields.io/badge/status-proof%20of%20concept-FF6B35?style=flat-square)](PROGRESS.md)
-[![Platforms](https://img.shields.io/badge/platforms-Docker%20%7C%20Linux%20%7C%20Windows%20%7C%20macOS-007ACC?style=flat-square)](docs/getting-started/docker.md)
+[![Platforms](https://img.shields.io/badge/platform-Docker-007ACC?style=flat-square)](docs/getting-started/docker.md)
 [![Python](https://img.shields.io/badge/python-3.11%2B-007ACC?style=flat-square&logo=python&logoColor=white)](pyproject.toml)
 [![RouterOS](https://img.shields.io/badge/RouterOS-7-8B5CF6?style=flat-square&logo=mikrotik&logoColor=white)](https://help.mikrotik.com/)
 [![MIT License](https://img.shields.io/badge/license-MIT-FF6B35?style=flat-square)](LICENSE)
@@ -17,7 +16,7 @@
 
 </div>
 
-SageBox is a self-hosted web app (and a desktop app) for MikroTik RouterOS. It does what WinBox does for everyday work (connect to a router, look at it, change it) and adds an AI assistant that reads your routers, shows what you ask for on screen and proposes changes. Nothing reaches a router without the exact commands on screen, a script check, your approval, RouterOS Safe Mode and a history entry.
+SageBox is a self-hosted web app for MikroTik RouterOS. It does what WinBox does for everyday work (connect to a router, look at it, change it) and adds an AI assistant that reads your routers, shows what you ask for on screen and proposes changes. Nothing reaches a router without the exact commands on screen, a script check, your approval, RouterOS Safe Mode and a history entry.
 
 ## Run it
 
@@ -31,20 +30,13 @@ chmod 644 secrets/password secrets/key
 docker compose up -d
 ```
 
-Open <http://localhost:8765> and sign in with the password in `secrets/password`. For the desktop app see the [installation guide](docs/getting-started/installation.md).
+Open <http://localhost:8765> and sign in with the password in `secrets/password`.
 
 ## Demo Videos
 
 A video is coming.
 
 <!-- Attach the video here: drag the file into this file in the GitHub web editor and put the link on its own line. -->
-
-### Screenshots
-
-| | |
-|---|---|
-| ![The welcome screen](screenshots/29-welcome.png) | ![A generated view with a live table](screenshots/30-generated-modal.png) |
-| ![A change held by Safe Mode](screenshots/34-applied-in-safe-mode.png) | ![The dashboard](screenshots/22-dashboard-metrics.png) |
 
 ## Documentation
 
@@ -53,7 +45,6 @@ A video is coming.
 ### Quick Links
 
 - **[Docker Guide](docs/getting-started/docker.md)** - Run SageBox as a web app
-- **[Installation Guide](docs/getting-started/installation.md)** - The desktop app
 - **[Features](docs/reference/README.md)** - What works today, and what does not
 - **[Development Guide](docs/getting-started/development.md)** - Build, run and test from source
 - **[AI Providers](docs/provider-auth.md)** - Sign in to the assistant, and what the terms say
@@ -77,6 +68,6 @@ Got a question, an idea, or something you'd like to talk through? Join us on [Di
 
 ## License
 
-SageBox is licensed under the [MIT License](LICENSE). The bundled RouterOS reference pages are MikroTik's documentation and keep their own copyright (see the notice that the installers carry).
+SageBox is licensed under the [MIT License](LICENSE). The bundled RouterOS reference pages are MikroTik's documentation and keep their own copyright (see the notice that the image carries).
 
 MikroTik, RouterOS and WinBox are trademarks of MikroTik. This project is not affiliated with or endorsed by MikroTik.

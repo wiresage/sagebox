@@ -41,7 +41,7 @@ _MODELS_TTL = 600.0
 _SCRUBBED_ENV = frozenset(
     {"ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL", "CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT"}
 )
-#: A desktop launcher often has a short PATH, so the usual install places are looked at as well.
+#: A service or launcher often has a short PATH, so the usual install places are looked at as well.
 _FALLBACK_PATHS = ("~/.local/bin/claude", "~/.claude/local/claude", "/usr/local/bin/claude", "/opt/homebrew/bin/claude")
 _MISSING = "Claude Code is not installed. Install it from https://code.claude.com/docs/en/setup, then sign in."
 

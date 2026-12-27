@@ -4,7 +4,7 @@
 
 ## How it was checked
 
-<!-- Commands run, lab routers used, screenshots for UI changes. -->
+<!-- Commands run, lab routers used, pictures for UI changes. -->
 
 - [ ] `uv run ruff check . && uv run ruff format --check . && uv run mypy`
 - [ ] `uv run pytest -m "not integration"`

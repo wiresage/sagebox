@@ -1,6 +1,6 @@
 # Security
 
-What SageBox protects, how, where a test checks it, and what it does not protect yet. This is a proof of concept: read the last section before you point it at a router you care about. To report a problem, see [SECURITY.md](../SECURITY.md).
+What SageBox protects, how, where a test checks it, and what it does not protect yet. Read the last section before you point it at a router you care about. To report a problem, see [SECURITY.md](../SECURITY.md).
 
 ## What is trusted
 
@@ -18,7 +18,7 @@ What SageBox protects, how, where a test checks it, and what it does not protect
 | Prompt injection through router data | The assistant's tools only read. Tool results are marked as data in the system prompt, and anything that matters still has to pass the approval card, which shows the exact commands. | `test_agent_tools.py` |
 | The safety instructions are removed | SageBox's own instructions are files in the package: no route writes them, the owner's prompts come after them under a heading that says they cannot override them, and the server enforces approval whatever a model is told. | `test_prompts.py` |
 | Secrets reach a model | Every user message, tool result and model output passes the redactor: known secrets (router passwords, provider keys) and patterns (`password=`, keys, private key blocks). mikrotik-mcp runs with its own secret hiding on. | `test_redaction.py`, `test_agent_chat.py`, `test_agent_copilot.py` |
-| Secrets at rest | On a desktop, router passwords and provider keys live only in the OS keychain (service `sagebox`); without a keychain SageBox refuses to save one. On a server they are sealed with AES-256-GCM in the database (see below). No API route returns one. | `test_keychain.py`, `test_agent_providers.py`, `test_agent_api.py`, `test_server_mode.py` |
+| Secrets at rest | In a local run, router passwords and provider keys live only in the OS keychain (service `sagebox`); without a keychain SageBox refuses to save one. On a server they are sealed with AES-256-GCM in the database (see below). No API route returns one. | `test_keychain.py`, `test_agent_providers.py`, `test_agent_api.py`, `test_server_mode.py` |
 | Another program or a web page drives the local app | The server binds to 127.0.0.1 only, on a random port that no other process can share (`SO_EXCLUSIVEADDRUSE` on Windows). Every request needs the per-launch token, the `Host` header must be loopback and the right port, and a cookie-authenticated unsafe request or WebSocket needs a matching `Origin`. The page has a content security policy with `frame-ancestors 'none'`. The window shows only that page and sends links to other sites to your browser. | `test_security.py`, `test_server.py` |
 | A router is impersonated | SSH host keys are pinned on first use, after you confirm the fingerprint; a different key blocks the connection before any credential is sent. The same holds for the router tools of mikrotik-mcp: its accept-any-key policy is replaced in the child process by the keys SageBox pinned, and routers without a pinned key are not given to it. | `test_routeros_session.py`, `test_agent_mcp.py` |
 | The agent runtime reaches the host | The Copilot SDK runs in `mode="empty"` with only SageBox's tools and the skill reader. Every other permission request (shell, file, URL, MCP) is refused, GitHub tokens in the environment are removed, and telemetry is off. With a proxy that refused every connection, a chat attempted only the configured provider address. | `test_agent_runtime.py`, `test_agent_copilot.py` |
@@ -41,19 +41,19 @@ What SageBox protects, how, where a test checks it, and what it does not protect
 ## What leaves this computer
 
 - What you type, and what the assistant reads from a router (secrets masked), go to the provider you picked: GitHub Copilot, OpenAI, Anthropic or the server you named. Nothing else is sent by SageBox.
-- The first chat downloads the Copilot runtime from GitHub. Building the installers downloads the RouterOS skills from GitHub.
+- The first chat downloads the Copilot runtime from GitHub. Building the image downloads the RouterOS skills from GitHub.
 - No telemetry, no crash reports, no update checks.
 
 ## What is kept on this computer
 
-- Router records, settings, the owner's prompts, chat history and the change history are in a SQLite file in the data folder ([packaging.md](packaging.md) says where it is, `/data` in the container). Router passwords and provider keys are in the OS keychain, or on a server encrypted in that file, and nowhere else. Chats and prompts are not encrypted.
+- Router records, settings, the owner's prompts, chat history and the change history are in a SQLite file in the data folder (`/data` in the container). Router passwords and provider keys are in the OS keychain, or on a server encrypted in that file, and nowhere else. Chats and prompts are not encrypted.
 - The Copilot runtime keeps its own copy of each chat in `copilot/session-state` in the data folder, so that a chat continues after a restart with every message and tool result. It holds what the model saw, with secrets masked, and no provider key. Deleting a chat removes it (`v0.1.0-alpha.1` did not; delete the `copilot/session-state` folder to clean up after that build).
 
 ## Known gaps
 
 - **The model can still be talked into a harmful but valid change.** The card is the defense: read the commands. There is no semantic review of what a change does to your network.
 - **The redactor is pattern based.** A secret in an unusual shape, or in a free-text comment, can get through; masking known secrets and the common key names is a best effort, not a guarantee.
-- **The installers are not signed or notarized**, and the Copilot runtime download is verified by the SDK, not by SageBox. See [packaging.md](packaging.md).
+- **The Copilot runtime download is verified by the SDK**, not by SageBox.
 - **MNDP discovery** is tested with packets built from the documented layout, not captured from a real network.
 - **Not tested against real services:** the Copilot sign-in path, OpenAI and Anthropic keys, a real model writing views. The tests use mock servers and scripted runtimes.
 - **A local user who can read your process memory or your keychain session** can read the secrets SageBox holds. SageBox does not defend against an attacker who already runs as you.

@@ -29,7 +29,7 @@ Configuration rules:
 - It means two agent loops. LangGraph would drive OpenAI and Anthropic, and the Copilot runtime would drive Copilot. Tool handling, permission gating, prompts, streaming and tests would exist twice, and the agent would behave differently per provider.
 - The SDK already has what SageBox needs: `SKILL.md` skills, tools with per-tool permission, hooks, streaming events, session persistence and compaction, and a model-provider override. With LangGraph, SageBox would write the skill loader, the gating and the compaction.
 - BYOK covers the providers asked for: OpenAI (chat completions or responses), Anthropic (Messages API), Azure and Foundry, and any OpenAI-compatible endpoint. Key authentication only.
-- Weight: the SDK wheel is 0.9 MB. The LangChain stack (`langchain`, `langgraph`, `langchain-openai`, `langchain-anthropic`) brings many transitive packages into a frozen installer.
+- Weight: the SDK wheel is 0.9 MB. The LangChain stack (`langchain`, `langgraph`, `langchain-openai`, `langchain-anthropic`) brings many transitive packages into the app.
 
 Other options rejected: an own loop on the `openai` and `anthropic` SDKs (more code than (a)), and the Claude Agent SDK (Anthropic only, and see [provider-auth.md](../provider-auth.md)).
 
@@ -62,7 +62,7 @@ A spike result above fails on macOS or Linux, the runtime contacts hosts other t
 - **Network destinations.** With a proxy that refuses every connection, a BYOK chat attempted only the configured base URL (6 retries) and no other host, also during 3 seconds of idle. Telemetry is switched off with `COPILOT_TELEMETRY_DISABLED`. The first start downloads the runtime itself, about 150 MB.
 - **A real provider call has not happened.** The runtime accepted the maintainer's `gh` login (an OAuth token) and the Copilot service refused it with HTTP 403, "not authorized to use this Copilot feature". It is not known whether that account has a Copilot plan or whether Copilot refuses this token type. Phase 3 in [roadmap.md](../roadmap.md) has the next step.
 - **Saved sessions (2026-11-05).** The runtime saves every session under its home, in `session-state`, with the conversation text. SageBox names a session `<chat id>-<hash of the setup>`, resumes it after a restart, replaces it when the setup changed or it will not open, and deletes it with the chat. Tests with the real runtime and the mock model check the resume and the deletion.
-- **macOS and Linux.** A chat with the Copilot runtime has not been tried there. CI runs the self-test of each installed copy, and nobody has run the installers on a real Mac or Linux desktop.
+- **macOS and Linux.** A chat with the Copilot runtime has not been tried there.
 
 ## Addendum, 2026-12-27: a second runtime for Claude plans
 

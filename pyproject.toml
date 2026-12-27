@@ -4,18 +4,18 @@ build-backend = "hatchling.build"
 
 [project]
 name = "sagebox"
-# Placeholder only: the real version is computed by GitVersion and written into this line by CI when a release is built.
+# Placeholder only: CI writes the real version into this line when it builds the image.
 version = "0.0.0"
-description = "AI-native desktop manager for MikroTik RouterOS"
+description = "AI-native manager for MikroTik RouterOS"
 readme = "README.md"
 requires-python = ">=3.11"
 license = {text = "MIT"}
 authors = [
     {name = "WireSage", email = "sir.jeff.nasseri@gmail.com"}
 ]
-keywords = ["mikrotik", "routeros", "winbox", "ai", "agent", "desktop"]
+keywords = ["mikrotik", "routeros", "winbox", "ai", "agent", "web"]
 classifiers = [
-    # Makes PyPI refuse an upload: this project ships installers through GitHub Releases only.
+    # Makes PyPI refuse an upload: this project ships a container image through GitHub only.
     "Private :: Do Not Upload",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.11",
@@ -44,10 +44,6 @@ dependencies = [
     "ag-ui-protocol==1.0.0",
 ]
 
-[project.optional-dependencies]
-# The desktop window. Left out of the default install so tests and `sagebox serve` do not need Qt.
-desktop = ["PySide6==6.12.0"]
-
 [project.urls]
 Repository = "https://github.com/wiresage/sagebox"
 Issues = "https://github.com/wiresage/sagebox/issues"
@@ -63,10 +59,6 @@ dev = [
     "mypy>=2.4",
     "pre-commit>=4.7",
     "types-paramiko",
-]
-packaging = [
-    "pyinstaller==6.22.3",
-    "pillow>=11",
 ]
 
 [tool.uv]
@@ -96,7 +88,7 @@ markers = [
 line-length = 130
 target-version = "py311"
 src = ["src", "tests"]
-extend-exclude = ["frontend", "packaging/out"]
+extend-exclude = ["frontend"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]

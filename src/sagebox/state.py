@@ -36,7 +36,7 @@ class AppState:
     discovery: Discovery
     live: LiveIndex
     demo: bool = False
-    #: The sign-in of server mode; None in the local mode (desktop and ``sagebox serve``).
+    #: The sign-in of server mode; None in the local mode (``sagebox serve`` without ``--host``).
     auth: Authenticator | None = None
     #: Set by ``build_state``; typed optional because it needs the finished state to be built.
     agent: AgentService | None = None

@@ -368,7 +368,7 @@ def test_the_reserved_names_are_not_secrets_and_a_short_key_is_refused(db: Datab
         EncryptedSecretStore(db, "too short")
 
 
-# desktop things ----------------------------------------------------------------------------------------------------------
+# local things ----------------------------------------------------------------------------------------------------------
 
 
 def test_the_claude_plan_is_not_available_and_says_why(signed_in: TestClient) -> None:
@@ -396,14 +396,6 @@ def test_a_chat_on_the_claude_plan_is_refused(signed_in: TestClient) -> None:
         while not frames or frames[-1]["type"] not in ("RUN_ERROR", "RUN_FINISHED"):
             frames.append(json.loads(socket.receive_text()))
     assert frames[-1]["code"] == "provider_not_ready"
-
-
-def test_the_server_runs_without_qt() -> None:
-    import subprocess
-    import sys
-
-    code = "import sys; import sagebox.server, sagebox.__main__, sagebox.state; print(sorted(m for m in sys.modules if 'PySide' in m))"
-    assert subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True).stdout.strip() == "[]"
 
 
 # the real listener -------------------------------------------------------------------------------------------------------

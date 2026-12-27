@@ -11,7 +11,7 @@ body:
     id: version
     attributes:
       label: SageBox version
-      description: Output of `sagebox --version`, or the installer file name.
+      description: Output of `sagebox --version`, or the image tag.
     validations:
       required: true
   - type: dropdown

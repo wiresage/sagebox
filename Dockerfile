@@ -2,7 +2,7 @@
 # SageBox in server mode. docs/getting-started/docker.md says how to run it.
 #
 # Stages: Node builds the UI, uv installs SageBox with the UI and the RouterOS skills into a virtual environment, and the final image
-# holds only Python and that environment. No build tools, no desktop toolkit, no Claude Code and no secrets.
+# holds only Python and that environment. No build tools, no Claude Code and no secrets.
 #
 # Base images are pinned by digest; Dependabot raises them.
 

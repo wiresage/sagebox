@@ -1,6 +1,6 @@
 # Provider authentication
 
-How SageBox signs in to each AI provider, what the providers' terms allow for a third-party desktop app, and what the PoC does. Checked on 2026-11-02; the Anthropic section again on 2026-12-27. Provider terms change, so each row says when to look again.
+How SageBox signs in to each AI provider, what the providers' terms allow for a third-party app, and what the PoC does. Checked on 2026-11-02; the Anthropic section again on 2026-12-27. Provider terms change, so each row says when to look again.
 
 ## Rules SageBox follows
 
@@ -36,7 +36,7 @@ How SageBox signs in to each AI provider, what the providers' terms allow for a 
 - The same page sends anyone who wants to offer plan usage in a paid or remotely hosted app to the interest form instead.
 - The DevKit (`openai/sign-in-with-chatgpt-devkit`) is under the "Sign-in with ChatGPT DevKit Noncommercial License v1.0". SageBox must not copy DevKit code. It would implement the documented flow itself.
 
-**Is it open to SageBox?** On paper yes: SageBox is a locally hosted desktop app and the WireSage organization publishes open source. Three things stand in the way today: the repository is private, which is not "open-source" in practice; any paid or hosted offering would need OpenAI's approval; and the program is described as a preview (a "Preview limitations" page exists that could not be read). **PoC decision:** not implemented. Revisit when the repository is public. The implementation plan is a `chatgpt` provider (loopback OAuth, tokens in the keychain, handed to the Copilot SDK with `bearer_token_provider`, `base_url` `https://api.openai.com/v1` and `wire_api` `responses`). Whether the Copilot runtime sends `store: false` and `stream: true` as required is the open technical question.
+**Is it open to SageBox?** On paper yes: SageBox is a locally hosted app and the WireSage organization publishes open source. Three things stand in the way today: the repository is private, which is not "open-source" in practice; any paid or hosted offering would need OpenAI's approval; and the program is described as a preview (a "Preview limitations" page exists that could not be read). **PoC decision:** not implemented. Revisit when the repository is public. The implementation plan is a `chatgpt` provider (loopback OAuth, tokens in the keychain, handed to the Copilot SDK with `bearer_token_provider`, `base_url` `https://api.openai.com/v1` and `wire_api` `responses`). Whether the Copilot runtime sends `store: false` and `stream: true` as required is the open technical question.
 
 Sources: [overview](https://developers.openai.com/siwc), [request a client ID](https://developers.openai.com/siwc/request-client-id), [open-source and local apps](https://developers.openai.com/siwc/token-sharing-open-source), [sign-in](https://developers.openai.com/siwc/token-sharing-open-source/sign-in), [models and inference](https://developers.openai.com/siwc/token-sharing-open-source/models-and-inference), [DevKit](https://github.com/openai/sign-in-with-chatgpt-devkit).
 

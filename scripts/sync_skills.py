@@ -4,7 +4,7 @@
     uv run python scripts/sync_skills.py --commit <sha>   # one exact commit, to reproduce a build
     uv run python scripts/sync_skills.py --force          # download again
 
-The skills land in ``src/sagebox/knowledge/skills`` (not committed). The installers include that folder, and the agent reads it at run
+The skills land in ``src/sagebox/knowledge/skills`` (not committed). The image includes that folder, and the agent reads it at run
 time. MikroTik's documentation inside the references keeps its own copyright; the NOTICE of routeros-skills is copied next to it.
 """
 

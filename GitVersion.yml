@@ -10,7 +10,7 @@
 #   +semver: breaking  (footer)         Major bump  (EMERGENCY: major stays 0 until the PoC is replaced)
 #
 # Release builds do not use the computed number as the version. A pre-release is cut by pushing a tag such as
-# v0.1.0-alpha.1 (see docs/releasing.md); the tag is the single source for the installer names. The computed
+# v0.1.0-alpha.1 ; the tag is the single source for the image version. The computed
 # number only tells you what the next tag should be.
 
 mode: ContinuousDelivery

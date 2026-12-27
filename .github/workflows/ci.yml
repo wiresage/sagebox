@@ -1,7 +1,6 @@
 name: CI
 
-# Every push to master and every pull request. Nothing here publishes anything; installers are built by
-# installers.yml (tags, manual runs, packaging changes) and released by release.yml.
+# Every push to master and every pull request. Nothing here publishes anything; container.yml builds and publishes the image.
 #
 # Minutes: the organization is on the GitHub Free plan (2,000 private-repository minutes a month; Windows counts
 # twice, macOS ten times). Keep the macOS legs short and do not add more of them without a reason.
@@ -79,8 +78,7 @@ jobs:
           python-version: "3.12"
 
       - name: Install dependencies
-        # With the desktop extra, so mypy checks the Qt window code against the real PySide6 types.
-        run: uv sync --frozen --extra desktop
+        run: uv sync --frozen
 
       - name: ruff check
         run: uv run ruff check .

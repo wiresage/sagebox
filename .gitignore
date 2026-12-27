@@ -22,7 +22,6 @@ src/sagebox/web/
 src/sagebox/knowledge/skills/
 src/sagebox/knowledge/routeros-skills-*
 *.spec.bak
-packaging/out/
 
 # Local data and secrets
 .env
@@ -44,5 +43,3 @@ packaging/out/
 Thumbs.db
 *.log
 
-# packaging output
-packaging/icons/

@@ -19,12 +19,14 @@ SERVER_PORT = 8765
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="sagebox", description="AI-native desktop manager for MikroTik RouterOS.")
+    parser = argparse.ArgumentParser(
+        prog="sagebox", description="AI-native manager for MikroTik RouterOS. Without a command it is the same as serve."
+    )
     parser.add_argument("--version", action="version", version=f"sagebox {__version__}")
     parser.add_argument("--demo", action="store_true", help="use fake routers and an in-memory keychain, no hardware needed")
-    sub = parser.add_subparsers(dest="command", metavar="{serve,set-password,self-test}")
+    sub = parser.add_subparsers(dest="command", metavar="{serve,set-password}")
 
-    serve = sub.add_parser("serve", help="run the web server without the desktop window, and open it in a browser")
+    serve = sub.add_parser("serve", help="run the web server (the default)")
     serve.add_argument(
         "--host",
         help="server mode: listen on this address (0.0.0.0 for all) and ask for the owner's password instead of a one-time token",
@@ -35,20 +37,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("set-password", help="set the owner's password of server mode (asks twice, or reads one line from stdin)")
 
-    test = sub.add_parser("self-test", help="check that the app starts and everything it needs is present (no router needed)")
-    test.add_argument("--no-window", action="store_true", help="skip the Qt WebEngine window check")
-    test.add_argument(
-        "--no-sandbox", action="store_true", help="turn the Chromium sandbox off, for containers and CI runners only"
-    )
     sub.add_parser("mcp-mikrotik", help=argparse.SUPPRESS)  # started by the agent, not by a person
     return parser
-
-
-def ensure_streams() -> None:
-    """A windowed (frozen) app on Windows has no stdout or stderr; libraries that print would crash on ``None``."""
-    for name in ("stdout", "stderr"):
-        if getattr(sys, name) is None:
-            setattr(sys, name, open(os.devnull, "w"))  # noqa: SIM115 (kept open for the life of the process)
 
 
 def configure_logging() -> None:
@@ -152,21 +142,7 @@ def serve_network(host: str, port: int, demo: bool) -> int:
     return 0
 
 
-def desktop(demo: bool) -> int:
-    try:
-        from sagebox.desktop.shell import run_desktop
-    except ImportError as exc:
-        print(
-            f"sagebox: the desktop window needs PySide6 ({exc}). Install it with `pip install 'sagebox[desktop]'`, "
-            "or run `sagebox serve` and open the address it prints in a browser.",
-            file=sys.stderr,
-        )
-        return 2
-    return run_desktop(demo=demo)
-
-
 def main(argv: Sequence[str] | None = None) -> int:
-    ensure_streams()
     args = build_parser().parse_args(argv)
     if args.command == "mcp-mikrotik":
         from sagebox.agent import mcp_child
@@ -178,18 +154,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     configure_logging()
     if args.command == "set-password":
         return set_password()
-    if args.command == "serve":
-        if args.host is None:
-            return serve(args.port, args.demo, args.dev)
-        if args.dev:
-            print("sagebox: --dev is for local development and cannot be used with --host.", file=sys.stderr)
-            return 2
-        return serve_network(args.host, args.port or SERVER_PORT, args.demo)
-    if args.command == "self-test":
-        from sagebox import selftest
-
-        return selftest.run(window=not args.no_window, no_sandbox=args.no_sandbox)
-    return desktop(args.demo)
+    if args.command is None:
+        return serve(0, args.demo, False)
+    if args.host is None:
+        return serve(args.port, args.demo, args.dev)
+    if args.dev:
+        print("sagebox: --dev is for local development and cannot be used with --host.", file=sys.stderr)
+        return 2
+    return serve_network(args.host, args.port or SERVER_PORT, args.demo)
 
 
 if __name__ == "__main__":

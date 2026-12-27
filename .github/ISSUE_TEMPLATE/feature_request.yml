@@ -17,4 +17,4 @@ body:
     id: area
     attributes:
       label: Area
-      options: [Views and tables, Agent and chat, Generated views, Change workflow, Router connection, Installers, Other]
+      options: [Views and tables, Agent and chat, Generated views, Change workflow, Router connection, Docker image, Other]

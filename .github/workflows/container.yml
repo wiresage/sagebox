@@ -1,8 +1,7 @@
 name: Container
 
 # The image of server mode (docs/getting-started/docker.md). Pull requests build and try it and publish nothing. Pushes to master and
-# to feat/web-app and version tags publish ghcr.io/wiresage/sagebox (amd64 and arm64) and, next to it, the compose file as the OCI
-# artifact ghcr.io/wiresage/sagebox-compose, then start exactly what was published and sign in to it.
+# version tags publish ghcr.io/wiresage/sagebox (amd64 and arm64), then start exactly what was published and sign in to it.
 #
 # Actions are pinned by commit; Dependabot raises them.
 
@@ -10,7 +9,7 @@ on:
   pull_request:
     branches: [master]
   push:
-    branches: [master, feat/web-app]
+    branches: [master]
     tags: ["v*"]
   workflow_dispatch:
 
@@ -23,7 +22,6 @@ concurrency:
 
 env:
   IMAGE: ghcr.io/wiresage/sagebox
-  COMPOSE_ARTIFACT: ghcr.io/wiresage/sagebox-compose
 
 jobs:
   build:
@@ -117,14 +115,14 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-  compose:
-    name: Publish the compose file and try what was published
+  verify:
+    name: Try what was published
     needs: publish
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: read
-      packages: write
+      packages: read
     env:
       TAG: ${{ needs.publish.outputs.tag }}
     steps:
@@ -136,21 +134,10 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Publish the compose file, pinned to the image just pushed
+      - name: Start the published image with compose and sign in
         run: |
-          docker compose version
-          # Compose looks into the secret files before it publishes. The artifact keeps only the variable that says where they are.
-          export SAGEBOX_SECRETS_DIR="$RUNNER_TEMP/placeholder"
-          mkdir -p "$SAGEBOX_SECRETS_DIR"
-          echo placeholder > "$SAGEBOX_SECRETS_DIR/password"
-          echo placeholder > "$SAGEBOX_SECRETS_DIR/key"
-          SAGEBOX_VERSION="$TAG" docker compose -f docker-compose.yml publish --resolve-image-digests -y "$COMPOSE_ARTIFACT:$TAG"
-          if [ "$GITHUB_REF_NAME" = "master" ]; then
-            SAGEBOX_VERSION="$TAG" docker compose -f docker-compose.yml publish --resolve-image-digests -y "$COMPOSE_ARTIFACT:latest"
-          fi
-
-      - name: Start the published compose artifact and image, and sign in
-        run: python3 scripts/smoke_container.py -f "oci://$COMPOSE_ARTIFACT:$TAG"
+          printf 'services:\n  sagebox:\n    image: %s\n    pull_policy: always\n' "$IMAGE:$TAG" > "$RUNNER_TEMP/published.yml"
+          python3 scripts/smoke_container.py -f docker-compose.yml -f "$RUNNER_TEMP/published.yml"
 
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
 

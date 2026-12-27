@@ -1,4 +1,4 @@
-"""SageBox: an AI-native desktop manager for MikroTik RouterOS."""
+"""SageBox: an AI-native manager for MikroTik RouterOS."""
 
 from importlib.metadata import PackageNotFoundError, version
 

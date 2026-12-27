@@ -8,7 +8,7 @@ from pathlib import Path
 _DIR = Path(__file__).parent / "prompts"
 
 #: Replaces the runtime's own identity and tone sections, which say it is GitHub Copilot working on code.
-IDENTITY = "You are the SageBox assistant, built into a desktop manager for MikroTik RouterOS."
+IDENTITY = "You are the SageBox assistant, built into a web manager for MikroTik RouterOS."
 TONE = "Be brief and plain. Say what you found and what to do next. No flattery, no filler."
 
 

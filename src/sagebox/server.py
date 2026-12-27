@@ -1,4 +1,4 @@
-"""Running the web server on a background thread (the desktop window, ``sagebox serve`` and the tests share it)."""
+"""Running the web server on a background thread (``sagebox serve`` and the tests share it)."""
 
 from __future__ import annotations
 

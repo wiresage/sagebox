@@ -5,7 +5,7 @@ Complete documentation for SageBox.
 ## Getting Started
 
 - **[Docker](getting-started/docker.md)** - Run SageBox as a web app, with HTTPS, discovery and backups
-- **[Installation](getting-started/installation.md)** - Install the desktop app or run it from source
+- **[Docker](getting-started/docker.md)** - Run SageBox as a web app
 - **[Development](getting-started/development.md)** - Build, run and test
 
 ## Reference
@@ -20,14 +20,12 @@ What the app does, organized by area ([full index](reference/README.md)):
 ## Design and Operation
 
 - **[Architecture](architecture.md)** - What it is made of and why
-- **[Decision Records](adr/)** - UI stack, agent runtime, generative UI, RouterOS transport, packaging
+- **[Decision Records](adr/)** - UI stack, agent runtime, generative UI, RouterOS transport, web deployment
 - **[AI Providers](provider-auth.md)** - How each provider may be signed in to
 - **[Security](security.md)** - What is protected and what is not
-- **[Packaging](packaging.md)** and **[Releasing](releasing.md)** - Installers and versions
-- **[Roadmap](roadmap.md)** - The phases after the proof of concept
+- **[Roadmap](roadmap.md)** - What comes next
 
 ## Contributing
 
 - **[Contributing Guide](../CONTRIBUTING.md)** - Learn how to contribute
 - **[Agent instructions](../AGENTS.md)** - Conventions for agents and people
-- **[Progress](../PROGRESS.md)** - Build log, what is done, what is open
