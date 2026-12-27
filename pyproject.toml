@@ -76,7 +76,8 @@ default-groups = ["dev"]
 [tool.hatch.build.targets.wheel]
 packages = ["src/sagebox"]
 # Generated at build time and ignored by git: the built web UI and the bundled skills.
-artifacts = ["src/sagebox/web/**", "src/sagebox/knowledge/skills/**"]
+# The skills travel with the notice and license of their repository.
+artifacts = ["src/sagebox/web/**", "src/sagebox/knowledge/skills/**", "src/sagebox/knowledge/routeros-skills-*"]
 
 [tool.hatch.build.targets.sdist]
 include = ["/src", "/LICENSE", "/README.md", "/pyproject.toml"]

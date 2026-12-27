@@ -1,0 +1,11 @@
+# Router discovery (MikroTik Neighbor Discovery, UDP 5678) needs the computer's own network: broadcasts do not cross into a
+# container's network. Linux only (on Docker Desktop, host networking is not the computer's network).
+#
+#   docker compose -f docker-compose.yml -f docker-compose.hostnet.yml up -d
+#
+# SageBox then listens on this computer only (127.0.0.1:8765). The port is fixed, and the HTTPS profile cannot reach it this way.
+services:
+  sagebox:
+    network_mode: host
+    ports: !reset []
+    command: ["serve", "--host", "127.0.0.1", "--port", "8765"]

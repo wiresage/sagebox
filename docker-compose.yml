@@ -1,0 +1,82 @@
+# SageBox as a web app. First make the two secrets, then start it:
+#
+#   mkdir -m 700 secrets
+#   openssl rand -base64 18 > secrets/password      # the password you sign in with (or write your own, 12 characters or more)
+#   openssl rand -base64 32 > secrets/key           # encrypts the saved router passwords and API keys
+#   chmod 644 secrets/password secrets/key          # readable by the container's user; the folder keeps other users out
+#   docker compose up -d
+#
+# Then open http://localhost:8765. docs/getting-started/docker.md has HTTPS for other devices, discovery and backups.
+name: sagebox
+
+services:
+  sagebox:
+    image: ghcr.io/wiresage/sagebox:${SAGEBOX_VERSION:-latest}
+    restart: unless-stopped
+    stop_grace_period: 30s # a change that Safe Mode still holds is reverted on the way out
+    # Long form: "docker compose publish" cannot read a port written as one string with variables.
+    ports:
+      - host_ip: ${SAGEBOX_BIND:-127.0.0.1}
+        published: ${SAGEBOX_PORT:-8765}
+        target: 8765
+    environment:
+      SAGEBOX_PUBLIC_URL: ${SAGEBOX_PUBLIC_URL:-http://localhost:${SAGEBOX_PORT:-8765}}
+      SAGEBOX_ALLOWED_HOSTS: ${SAGEBOX_ALLOWED_HOSTS:-}
+      SAGEBOX_PASSWORD_FILE: /run/secrets/sagebox_password
+      SAGEBOX_SECRET_KEY_FILE: /run/secrets/sagebox_key
+    secrets:
+      - sagebox_password
+      - sagebox_key
+    volumes:
+      - data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+  # HTTPS for use from other devices: docker compose --profile https up -d
+  caddy:
+    profiles: [https]
+    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    restart: unless-stopped
+    depends_on:
+      - sagebox
+    ports:
+      - host_ip: ${SAGEBOX_HTTPS_BIND:-0.0.0.0}
+        published: "80"
+        target: 80
+      - host_ip: ${SAGEBOX_HTTPS_BIND:-0.0.0.0}
+        published: "443"
+        target: 443
+    configs:
+      - source: caddyfile
+        target: /etc/caddy/Caddyfile
+    volumes:
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  data:
+  caddy-data:
+  caddy-config:
+
+secrets:
+  sagebox_password:
+    file: ${SAGEBOX_SECRETS_DIR:-${PWD:-.}/secrets}/password
+  sagebox_key:
+    file: ${SAGEBOX_SECRETS_DIR:-${PWD:-.}/secrets}/key
+
+configs:
+  caddyfile:
+    content: |
+      {
+        admin off
+      }
+      ${SAGEBOX_DOMAIN:-localhost} {
+        # "tls internal" makes a certificate from Caddy's own authority. Set SAGEBOX_TLS to nothing for Let's Encrypt.
+        ${SAGEBOX_TLS-tls internal}
+        reverse_proxy sagebox:8765
+      }
