@@ -8,6 +8,8 @@ Three layers keep the model from changing a router through this path:
 2. only tools with a reading name (``get_``, ``list_`` and a few more) are exposed, and a short list is held back by name;
 3. a change reaches a router only through the change engine, after a person approved the exact commands.
 
+The arguments of a call are checked before the child sees them (``plain``), so text from the model cannot add to a command.
+
 Routers whose SSH host key SageBox has not pinned are not given to the child at all.
 """
 
@@ -18,6 +20,7 @@ import contextlib
 import hashlib
 import json
 import logging
+import re
 import sys
 from collections.abc import Callable, Sequence
 from pathlib import Path
@@ -47,10 +50,24 @@ HELD_BACK = frozenset(
 )
 START_TIMEOUT = 60.0
 CALL_TIMEOUT = 90.0
+#: What the text of an argument may consist of: names, addresses, ids, paths and plain words. An argument ends up in a command line on
+#: the router, so what RouterOS reads as syntax (quotes, ``;``, brackets, ``$``, ``=``, line breaks) never gets that far.
+PLAIN_TEXT = re.compile(r"[\w .:/,*@#+-]*")
 
 
 def exposed(name: str) -> bool:
     return name.startswith(READ_PREFIXES) and name not in HELD_BACK
+
+
+def plain(value: Any) -> bool:
+    """Whether every piece of text in an argument is plain."""
+    if isinstance(value, str):
+        return PLAIN_TEXT.fullmatch(value) is not None
+    if isinstance(value, dict):
+        return all(plain(item) for pair in value.items() for item in pair)
+    if isinstance(value, list):
+        return all(plain(item) for item in value)
+    return True
 
 
 def child_command() -> list[str]:
@@ -180,6 +197,8 @@ class McpBridge:
             self._session = None
 
     async def _call(self, name: str, arguments: dict[str, Any]) -> str:
+        if not all(plain(value) for key, value in arguments.items() if key != "device"):
+            return error(f"{name} takes plain text only: letters, digits, spaces and . : / , * @ # + - _")
         session = self._session
         if session is None:
             return error("The router tools are not running. Try again.")
