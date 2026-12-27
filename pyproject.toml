@@ -32,7 +32,7 @@ dependencies = [
     "pydantic>=2.11",
     "paramiko>=3.5.1",
     "keyring>=25.6",
-    "platformdirs>=4.3",
+    "platformdirs>=4.16.0",
     "httpx>=0.28",
     # The agent stack. A2UI is 0.x and changes fast, so it is pinned exactly (docs/adr/0003).
     "github-copilot-sdk==1.0.28",
