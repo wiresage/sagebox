@@ -79,6 +79,8 @@ class ChatService:
         #: False for the demo assistant, which runs no model and so needs no key.
         self._needs_provider = needs_provider
         self._running: set[str] = set()
+        #: What tools of a chat's current run want to show the person, drained into the event stream.
+        self._surfaces: dict[str, list[Custom]] = {}
 
     # Stored chats ----------------------------------------------------------------------------------------------------
 
@@ -118,6 +120,7 @@ class ChatService:
 
     def delete(self, chat_id: str) -> None:
         self._summary(chat_id)
+        self._surfaces.pop(chat_id, None)
         with self._db.transaction() as conn:
             conn.execute("DELETE FROM chat_sessions WHERE id = ?", (chat_id,))
 
@@ -189,7 +192,9 @@ class ChatService:
         box = await self._tools(chat_id)
         for warning in box.warnings:
             yield Custom("sagebox.status", {"text": warning})
-        surfaces: list[Custom] = []
+        # Per chat and not per run: a runtime keeps the tool handlers of the run that created its session.
+        surfaces = self._surfaces.setdefault(chat_id, [])
+        surfaces.clear()
         tools = [self._guarded(tool, surfaces) for tool in box.tools]
 
         request = RunRequest(

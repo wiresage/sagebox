@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import json
 from collections.abc import Sequence
 from typing import Any
@@ -208,3 +209,34 @@ async def test_router_tools_that_fail_to_start_do_not_break_the_chat() -> None:
     assert status["name"] == "sagebox.status" and "did not start" in status["value"]["text"]
     assert kinds(frames)[-1] == "RUN_FINISHED"
     assert "list_routers" in {t.name for t in runtime.requests[0].tools}
+
+
+class KeepsItsTools(ScriptedRuntime):
+    """Like the Copilot runtime with a live session: the tool handlers of the first run serve every later one."""
+
+    async def run(self, request: RunRequest) -> Any:
+        if not self.requests:
+            self.kept = request.tools
+        async for event in super().run(dataclasses.replace(request, tools=self.kept)):
+            yield event
+
+
+async def test_a_view_or_a_card_from_a_later_turn_of_a_live_session_still_reaches_the_person() -> None:
+    view = {"title": "T", "components": [{"id": "root", "component": "Text", "text": "hi"}]}
+    change = {"router": "demo-edge", "title": "VLAN", "script": "/interface vlan add name=v9 vlan-id=9 interface=ether1"}
+    turns = iter([[Say("Hello.")], [Call("render_ui", view)], [Call("propose_change", change)]])
+    state = build_state(demo=True)
+    runtime = KeepsItsTools(lambda _request: next(turns))
+    agent = build_agent_service(state, runtime=runtime)
+    agent.config.set_secret("openai", "sk-test")
+    agent.config.set_active("openai")
+    chat = agent.chats.create()
+
+    async def say(text: str) -> list[str]:
+        frames = [json.loads(dump(e)) async for e in agent.chats.run(chat["id"], text)]
+        return [f["name"] for f in frames if f["type"] == "CUSTOM"]
+
+    await say("one")
+    assert await say("two") == ["sagebox.ui"]
+    assert await say("three") == ["sagebox.change"]
+    assert [m["role"] for m in agent.chats.get(chat["id"])["messages"]].count("sagebox.ui") == 1
