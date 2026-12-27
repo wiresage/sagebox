@@ -2046,3 +2046,50 @@ table.data th[aria-label='Actions'] {
 .gu-details .facts dd {
   overflow-wrap: anywhere;
 }
+
+/* Markdown: a line break in an answer stays a line break; tables scroll sideways when they are wide */
+.markdown p,
+.markdown li {
+  white-space: pre-line;
+}
+
+.markdown li > p,
+.markdown li > ul,
+.markdown li > ol {
+  margin-block: 2px;
+}
+
+.md-table {
+  max-width: 100%;
+  overflow-x: auto;
+  margin: 8px 0;
+}
+
+.md-table table {
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.md-table th,
+.md-table td {
+  border: 1px solid var(--line);
+  padding: 4px 10px;
+  vertical-align: top;
+  /* a cell breaks only when the table has no room to grow sideways */
+  overflow-wrap: normal;
+  white-space: nowrap;
+}
+
+.md-table td {
+  white-space: normal;
+  min-width: 6ch;
+}
+
+.md-table th {
+  background: var(--chip);
+}
+
+.md-raw {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

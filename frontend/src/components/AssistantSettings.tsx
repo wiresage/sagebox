@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { describeError } from '../api/client'
 import { useClaudeAccount, useClaudeLogin, useClaudeUpdate, useClearProviderKey, useProviders, useSaveProvider, useSecretPlace, useSetActiveProvider, useTestProvider } from '../api/hooks'
 import type { ProviderStatus } from '../api/types'
+import { externalLink } from '../lib/links'
 import { useToast } from './toast-context'
 
 /** A Claude plan has no key to type: the person signs in to their own Claude Code, on Anthropic's page. */
@@ -18,7 +19,9 @@ function ClaudePlan({ provider }: { provider: ProviderStatus }) {
       {data ? <p className={data.signed_in ? 'ok-text' : 'error-text'}>{data.message}</p> : <p className="muted">Checking Claude Code...</p>}
       {data && !data.installed ? (
         <p className="muted">
-          <a href={provider.help_url}>How to install Claude Code</a>
+          <a href={provider.help_url} {...externalLink()}>
+            How to install Claude Code
+          </a>
         </p>
       ) : null}
       {login.isSuccess && !data?.signed_in ? <p className="muted">Finish signing in in the browser window that opened.</p> : null}
@@ -113,7 +116,9 @@ function ProviderForm({ provider }: { provider: ProviderStatus }) {
       </label>
       {provider.help_url ? (
         <p className="muted">
-          <a href={provider.help_url}>Where to get one</a>
+          <a href={provider.help_url} {...externalLink()}>
+            Where to get one
+          </a>
         </p>
       ) : null}
 
