@@ -366,3 +366,24 @@ def test_the_runtimes_notes_about_gh_and_code_search_are_dropped_but_the_skill_l
     cleaned = runtime._strip_unused_tool_notes(section)
     assert "routeros-dns" in cleaned and "gh" not in cleaned and "grep" not in cleaned
     assert runtime._strip_unused_tool_notes("nothing to strip") == "nothing to strip"
+
+
+async def test_the_runtime_inherits_no_github_token_and_none_of_sageboxes_own_settings(monkeypatch: pytest.MonkeyPatch) -> None:
+    import copilot
+
+    seen: dict[str, str] = {}
+
+    class Client:
+        def __init__(self, *, env: dict[str, str], **_options: Any) -> None:
+            seen.update(env)
+
+        async def start(self) -> None:
+            return None
+
+    monkeypatch.setattr(copilot, "CopilotClient", Client)
+    for name in ("GH_TOKEN", "SAGEBOX_PASSWORD_FILE", "SAGEBOX_SECRET_KEY_FILE", "SAGEBOX_SECRET_KEY"):
+        monkeypatch.setenv(name, "value")
+    monkeypatch.setenv("HTTPS_PROXY", "http://proxy:3128")
+    await runtime.CopilotRuntime()._client(None)
+    assert seen["HTTPS_PROXY"] == "http://proxy:3128" and seen["COPILOT_TELEMETRY_DISABLED"] == "true"
+    assert not [name for name in seen if name.startswith("SAGEBOX_") or name == "GH_TOKEN"]
