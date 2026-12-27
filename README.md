@@ -20,7 +20,7 @@ SageBox is a self-hosted web app for MikroTik RouterOS. It does what WinBox does
 
 ## Run it
 
-Docker, for one owner on your own machine or home server ([full guide](docs/getting-started/docker.md)). The image is private like the repository, so `docker login ghcr.io` first.
+Docker, for one owner on your own machine or home server ([full guide](docs/getting-started/docker.md)). The image is `ghcr.io/wiresage/sagebox`; to build it from your checkout instead, run `docker build -t ghcr.io/wiresage/sagebox:latest .` first.
 
 ```bash
 mkdir -m 700 secrets
@@ -31,11 +31,11 @@ docker compose up -d
 
 Open <http://localhost:8765> and sign in with the password `admin`. Change it with `docker compose exec sagebox sagebox set-password`.
 
-## Demo Videos
+## Demo
 
-A video is coming.
+[![The assistant lists the routers, proposes a firewall rule on two of them, applies it after approval and shows both side by side](img/demo/sagebox-demo.gif)](img/demo/sagebox-demo.mp4)
 
-<!-- Attach the video here: drag the file into this file in the GitHub web editor and put the link on its own line. -->
+Shown at twice the speed, on two lab routers. [Watch the full recording](img/demo/sagebox-demo.mp4) (under two minutes).
 
 ## Documentation
 

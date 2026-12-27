@@ -12,7 +12,7 @@ Security fixes ship in the newest release only.
 
 **Do not report a vulnerability in a public issue or pull request.**
 
-While the repository is private, tell the maintainer directly (Jeff Nasseri, sir.jeff.nasseri@gmail.com) or use a private channel inside the `wiresage` organization. Once the repository is public, use GitHub's private vulnerability reporting: open the **Security** tab and choose **Report a vulnerability**.
+Use GitHub's private vulnerability reporting: open the **Security** tab and choose **Report a vulnerability**. If that does not work for you, write to the maintainer (Jeff Nasseri, sir.jeff.nasseri@gmail.com).
 
 Please include:
 

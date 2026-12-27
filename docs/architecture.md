@@ -162,7 +162,7 @@ The router tools are about 90 definitions, so the runtime's tool search is switc
 
 [routeros-skills](https://github.com/wiresage/routeros-skills) is the agent's knowledge: each skill a `SKILL.md` (name and description in the prompt, body loaded on demand) plus generated `references/`. A build step (`scripts/sync_skills.py`) fetches its newest commit and unpacks it into `src/sagebox/knowledge/skills/`, which is ignored by git. Skill front matter, including `description` as the trigger text, is read by the runtime itself. Reference pages are opened through `read_skill_file`.
 
-The reference pages are copies of MikroTik's documentation and are not covered by the MIT license (see routeros-skills `NOTICE.md`). Bundling them in the private image is acceptable to me; before a public release decide between bundling and downloading on first run. This is listed in the open questions.
+The reference pages are copies of MikroTik's documentation and are not covered by the MIT license (see routeros-skills `NOTICE.md`). They are bundled in the image with that notice. Whether to download them on first run instead is still open. This is listed in the open questions.
 
 ### 7.4 Script check
 
@@ -266,7 +266,7 @@ During the PoC the maintainer asked for direct pushes to `master`. AGENTS.md say
 
 ## 12. CI and publishing
 
-**CI** (GitHub Actions) on every push and pull request: lint and types (ruff, mypy, `uv lock --check`, the prose check, `tsc`), unit tests on Linux (3.11, 3.12, 3.13), Windows and macOS (3.12), and frontend tests and build. `container.yml` builds the image, publishes it from `master` and version tags, and signs in to what it published ([ADR 0006](adr/0006-web-deployment.md)). The `wiresage` organization is on the GitHub Free plan, so private repositories have 2,000 Actions minutes a month.
+**CI** (GitHub Actions) on every push and pull request: lint and types (ruff, mypy, `uv lock --check`, the prose check, `tsc`), unit tests on Linux (3.11, 3.12, 3.13), Windows and macOS (3.12), and frontend tests and build. `container.yml` builds the image, publishes it from `master` and version tags, and signs in to what it published ([ADR 0006](adr/0006-web-deployment.md)).
 
 **Licenses.** paramiko is LGPL-2.1. The Copilot runtime is downloaded from GitHub on first use and is not redistributed by SageBox. routeros-skills references: see 7.3.
 
@@ -282,5 +282,5 @@ Questions only the maintainer can answer, none of which blocks the build (the wo
 
 1. A GitHub OAuth App or GitHub App registered by the organization would give a "Sign in with GitHub" button for Copilot. Until then the PoC takes a fine-grained token (`github_pat_`) pasted into settings.
 2. Real provider keys are needed to try the agent against a live model. Automated tests use a local mock server that speaks the OpenAI protocol. Status: still open. Copilot refused the maintainer's `gh` login on 2026-11-04 and the maintainer parked the test.
-3. Bundle the routeros-skills references or download them on first run? (7.3) Status: decided while the repository is private. They are bundled, and the image carries MikroTik's notice. Decide again before a public release.
-4. Is "Sign in with ChatGPT" worth pursuing once the repository is public? ([provider-auth.md](provider-auth.md))
+3. Bundle the routeros-skills references or download them on first run? (7.3) Status: bundled, and the image carries MikroTik's notice. The repository became public on 2026-12-27; revisit if MikroTik objects.
+4. Is "Sign in with ChatGPT" worth pursuing now that the repository is public? ([provider-auth.md](provider-auth.md))

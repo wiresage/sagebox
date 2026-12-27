@@ -4,7 +4,7 @@ Instructions for AI coding agents working in this repository. Humans should read
 
 ## Project overview
 
-SageBox is an AI-native manager for MikroTik RouterOS from the WireSage organization (repository `wiresage/sagebox`, private). It is a self-hosted web app (`docker compose up`, one owner) that can also run from source with `sagebox serve`. It does what WinBox does for everyday work and adds a built-in agent, views the agent generates from a catalog the app owns, many routers in one window, and a change workflow with preview, approval, RouterOS Safe Mode and history.
+SageBox is an AI-native manager for MikroTik RouterOS from the WireSage organization (repository `wiresage/sagebox`, public since 2026-12-27). It is a self-hosted web app (`docker compose up`, one owner) that can also run from source with `sagebox serve`. It does what WinBox does for everyday work and adds a built-in agent, views the agent generates from a catalog the app owns, many routers in one window, and a change workflow with preview, approval, RouterOS Safe Mode and history.
 
 - Python 3.11 or newer. FastAPI backend, React, Vite and TypeScript front end (`frontend/`), SQLite. Secrets go to the OS keychain in a local run and to an encrypted table in server mode.
 - The agent runs on the GitHub Copilot SDK, with its bring-your-own-key mode for OpenAI and Anthropic; the "Claude plan" provider instead runs the person's own Claude Code CLI (`agent/claude_code.py`, `agent/mcp_http.py`; limits in [docs/provider-auth.md](docs/provider-auth.md)). Router tools come from [mikrotik-mcp](https://github.com/wiresage/mikrotik-mcp), knowledge from [routeros-skills](https://github.com/wiresage/routeros-skills), script checks from [routeros-lsp](https://github.com/wiresage/routeros-lsp).
@@ -103,4 +103,4 @@ These come from mikrotik-mcp's `AGENTS.md`. Check them before trusting a new com
 
 - Every push to `master` and pull request: lint and types, unit tests on Linux, Windows and macOS, front end lint, types, tests and build.
 - `container.yml`: a pull request builds the image and signs in to it. Pushes to `master` and version tags publish `ghcr.io/wiresage/sagebox` (amd64, arm64), then start what was published.
-- Nothing is published to PyPI or any other public registry. The packages on ghcr.io are private.
+- Nothing is published to PyPI or any other public registry. The repository is public: never commit router data, secrets or unpublished security findings.

@@ -2,11 +2,7 @@
 
 SageBox as a web app that you open in a browser: one owner, on your own machine or home server.
 
-The image is `ghcr.io/wiresage/sagebox` (amd64 and arm64) and the compose file is `docker-compose.yml` in the repository. The package is private, like the repository: sign in first with a GitHub token that has `read:packages`.
-
-```bash
-docker login ghcr.io -u <your GitHub user>
-```
+The image is `ghcr.io/wiresage/sagebox` (amd64 and arm64) and the compose file is `docker-compose.yml` in the repository. No sign-in to the registry is needed. To build the image yourself, run `docker build -t ghcr.io/wiresage/sagebox:latest .` in a checkout.
 
 ## Start it
 
