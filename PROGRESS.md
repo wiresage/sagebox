@@ -161,3 +161,10 @@ None of these blocks the build.
 - MNDP is tested with packets built from the documented layout, not captured from a network.
 - The macOS build and the macOS and Linux installers were verified by CI only (Linux also in a container); nobody ran them on a Mac or a Linux desktop.
 - [docs/security.md](docs/security.md) has the security side of this list.
+
+## 2026-12-27: SageBox as a self-hosted web application (branch `feat/web-app`)
+
+Task from the maintainer: a web app run with `docker compose up` as the main product, the desktop app and `sagebox serve` kept working, one owner. Built on `feat/web-app`, one pull request to `master`.
+
+- **Step 1, server mode.** `sagebox serve --host <address>` is server mode; without `--host` nothing changes (loopback, one-time token). The owner signs in with a password: a mounted file (`SAGEBOX_PASSWORD_FILE`) or a scrypt hash saved with `sagebox set-password` (also asked on the first run from a terminal). Sessions are in memory (12 h idle, 7 days at most, a restart signs out), the cookie is Secure, HttpOnly and SameSite=Strict, logins are limited (5 a minute per address, 30 in 15 minutes). Allowed hosts and origin come from `SAGEBOX_PUBLIC_URL` and `SAGEBOX_ALLOWED_HOSTS`; plain HTTP to another machine is refused. Secrets are sealed with AES-256-GCM in the database, with the key from `SAGEBOX_SECRET_KEY_FILE` or `SAGEBOX_SECRET_KEY`. The Claude plan provider and the Claude Code buttons are off on a server. New: `auth.py`, `server_config.py`, `secrets/encrypted.py`, `api/auth.py`, migration 0002. Tests: `test_server_mode.py` (every route and socket refuses without a session, no secret readable on disk).
+
