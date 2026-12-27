@@ -139,6 +139,11 @@ jobs:
       - name: Publish the compose file, pinned to the image just pushed
         run: |
           docker compose version
+          # Compose looks into the secret files before it publishes. The artifact keeps only the variable that says where they are.
+          export SAGEBOX_SECRETS_DIR="$RUNNER_TEMP/placeholder"
+          mkdir -p "$SAGEBOX_SECRETS_DIR"
+          echo placeholder > "$SAGEBOX_SECRETS_DIR/password"
+          echo placeholder > "$SAGEBOX_SECRETS_DIR/key"
           SAGEBOX_VERSION="$TAG" docker compose -f docker-compose.yml publish --resolve-image-digests -y "$COMPOSE_ARTIFACT:$TAG"
           if [ "$GITHUB_REF_NAME" = "master" ]; then
             SAGEBOX_VERSION="$TAG" docker compose -f docker-compose.yml publish --resolve-image-digests -y "$COMPOSE_ARTIFACT:latest"
