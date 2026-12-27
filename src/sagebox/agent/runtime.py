@@ -36,6 +36,8 @@ log = logging.getLogger(__name__)
 RUN_TIMEOUT = 600.0
 #: Environment variables the runtime must not inherit, because it would sign in with them instead of the token the user gave.
 _SCRUBBED_ENV = frozenset({"GH_TOKEN", "GITHUB_TOKEN", "COPILOT_GITHUB_TOKEN", "GH_ENTERPRISE_TOKEN", "GITHUB_ENTERPRISE_TOKEN"})
+#: SageBox's own settings (in server mode the paths of the password and key files) are none of the runtime's business.
+_OWN_ENV_PREFIX = "SAGEBOX_"
 #: With more tools than this the runtime defers the ones marked ``defer="auto"`` behind its tool search.
 DEFER_TOOLS_ABOVE = 24
 _HISTORY_MESSAGES = 20
@@ -207,7 +209,7 @@ class CopilotRuntime:
         existing = self._clients.get(github_token)
         if existing is not None:
             return existing
-        env = {k: v for k, v in os.environ.items() if k not in _SCRUBBED_ENV}
+        env = {k: v for k, v in os.environ.items() if k not in _SCRUBBED_ENV and not k.startswith(_OWN_ENV_PREFIX)}
         env["COPILOT_TELEMETRY_DISABLED"] = "true"
         env.setdefault("COPILOT_CLI_EXTRACT_DIR", str(paths.runtime_cache_dir()))
         client = CopilotClient(
