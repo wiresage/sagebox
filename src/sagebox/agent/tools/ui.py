@@ -45,7 +45,7 @@ def ui_tools() -> list[AgentTool]:
     return [
         AgentTool(
             "render_ui",
-            "Show the person a view instead of describing it: a live traffic chart, a table of a router's rows that they can edit, a form, all of it optionally in a modal. "
+            "Draw a view on the person's screen: a live traffic chart, a table of a router's rows that they can edit, the properties of one object, a form, all of it optionally in a modal. "
             "Give a title, the flat list of components, and optionally the data model they bind to.\n"
             + DESCRIPTION
             + "\nActions a Button may name:\n"

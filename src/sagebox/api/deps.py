@@ -8,6 +8,7 @@ from fastapi import Depends, FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from sagebox.agent.chat import ChatBusy, ChatNotFound
+from sagebox.agent.instructions import PromptNotFound, PromptRefused
 from sagebox.changes import ChangeError, ChangeNotFound
 from sagebox.inventory import DuplicateTitle, RouterNotFound
 from sagebox.routeros.errors import (
@@ -61,6 +62,14 @@ def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(ChatBusy)
     async def _chat_busy(_: Request, exc: ChatBusy) -> JSONResponse:
         return problem(409, "chat_busy", str(exc))
+
+    @app.exception_handler(PromptNotFound)
+    async def _prompt_not_found(_: Request, exc: PromptNotFound) -> JSONResponse:
+        return problem(404, "prompt_not_found", str(exc))
+
+    @app.exception_handler(PromptRefused)
+    async def _prompt_refused(_: Request, exc: PromptRefused) -> JSONResponse:
+        return problem(422, "prompt_refused", str(exc))
 
     @app.exception_handler(UnknownView)
     async def _unknown_view(_: Request, exc: UnknownView) -> JSONResponse:

@@ -88,6 +88,8 @@ class RunRequest:
     #: Earlier ``(role, text)`` messages of the chat, oldest first. Used only when the runtime has neither a live nor a saved session
     #: for the chat.
     history: list[tuple[str, str]] = field(default_factory=list)
+    #: The owner's pre-prompts, given once: with the first message of a session that starts from nothing.
+    preamble: str = ""
 
 
 class AgentRuntime(Protocol):
@@ -416,9 +418,12 @@ def _result_text(data: Any) -> str:
 
 
 def _prompt_with_history(request: RunRequest) -> str:
-    """A new session gets the earlier messages of the chat as text, so a chat survives a restart."""
+    """The first message of a new session: the owner's pre-prompts, then the earlier messages of the chat as text (so a chat
+    survives a restart without a saved session), then the new one."""
+    parts = [request.preamble] if request.preamble else []
     if not request.history:
-        return request.prompt
+        parts.append(request.prompt)
+        return "\n\n".join(parts)
     lines: list[str] = []
     used = 0
     for role, text in reversed(request.history[-_HISTORY_MESSAGES:]):
@@ -428,7 +433,9 @@ def _prompt_with_history(request: RunRequest) -> str:
         lines.append(line)
         used += len(line)
     earlier = "\n\n".join(reversed(lines))
-    return f"This chat continues an earlier conversation. Earlier messages, oldest first:\n\n{earlier}\n\nNew message from the person:\n{request.prompt}"
+    parts.append(f"This chat continues an earlier conversation. Earlier messages, oldest first:\n\n{earlier}")
+    parts.append(f"New message from the person:\n{request.prompt}")
+    return "\n\n".join(parts)
 
 
 # Claude Code ------------------------------------------------------------------------------------------------------------
@@ -448,7 +455,7 @@ class RoutingRuntime:
             return
         async for event in self._claude.run(
             request.chat_id,
-            _prompt_with_history(request),
+            _prompt_with_history(request),  # every turn of Claude Code is a new session
             request.system_prompt,
             request.tools,
             request.provider.model,
