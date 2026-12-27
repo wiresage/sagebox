@@ -8,6 +8,7 @@ import { AssistantPage, ChatPanel } from './components/ChatPanel'
 import { Icon, type IconName } from './components/Icon'
 import { RouterGate } from './components/RouterGate'
 import { SearchPalette, type PaletteAction } from './components/SearchPalette'
+import { useSignOut } from './components/useSignOut'
 import { clampChatWidth, readChatWidth, writeChatWidth } from './lib/chatWidth'
 import { href, routerIdOf, type Route } from './lib/route'
 import { needsDecision } from './lib/changes'
@@ -60,6 +61,7 @@ function Sidebar({
   specs: TableSpec[]
   waiting: number
 }) {
+  const signOut = useSignOut()
   const active = (kind: Route['kind'], name?: string) =>
     route.kind === kind && (name === undefined || (route.kind === 'table' && route.name === name)) ? 'active' : undefined
   return (
@@ -126,6 +128,11 @@ function Sidebar({
       <a className={active('settings')} href={href.settings()}>
         <Icon name="settings" /> Settings
       </a>
+      {signOut ? (
+        <button type="button" className="nav-button" onClick={() => void signOut()}>
+          <Icon name="signout" /> Sign out
+        </button>
+      ) : null}
     </nav>
   )
 }

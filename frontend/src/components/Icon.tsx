@@ -21,6 +21,7 @@ const PATHS = {
   list: 'M8 6h13 M8 12h13 M8 18h13 M3 6h.01 M3 12h.01 M3 18h.01',
   copy: 'M9 9h11v11H9z M5 15V4h11',
   rewind: 'M9 14L4 9l5-5 M4 9h10a6 6 0 010 12h-3',
+  signout: 'M10 4H5v16h5 M16 8l4 4-4 4 M20 12H9',
   radar: 'M12 12m-9 0a9 9 0 1018 0 9 9 0 10-18 0 M12 12l6-4 M12 12m-4 0a4 4 0 108 0 4 4 0 10-8 0',
 } as const
 

@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { history } from '../lib/history'
 import { api } from './client'
 import type {
+  AuthStatus,
   Change,
   Component,
   ChangeCardData,
@@ -32,6 +33,15 @@ export const keys = {
   dashboard: (id: string) => ['dashboard', id] as const,
   table: (id: string, name: string) => ['table', id, name] as const,
   menu: (id: string, path: string) => ['menu', id, path] as const,
+}
+
+export function useAuthStatus() {
+  return useQuery({ queryKey: ['auth'], queryFn: () => api.get<AuthStatus>('/api/auth/status'), retry: 1, staleTime: Infinity })
+}
+
+/** Where a saved secret ends up, in words: the desktop has the OS keychain, a server its own encrypted store. */
+export function useSecretPlace(): string {
+  return useSession().data?.mode === 'server' ? 'encrypted on the server' : 'in the OS keychain'
 }
 
 export function useSession() {

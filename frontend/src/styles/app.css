@@ -1944,3 +1944,39 @@ table.data th[aria-label='Actions'] {
 .gu-table .table-wrap {
   min-width: 0;
 }
+
+/* sign-in of a server */
+.sign-in {
+  display: grid;
+  place-items: center;
+  min-height: 100%;
+  padding: 16px;
+}
+
+.sign-in form {
+  width: min(360px, 100%);
+  padding: 24px;
+}
+
+.sign-in h1 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sign-in button {
+  justify-content: center;
+}
+
+.sidebar .nav-button {
+  justify-content: flex-start;
+  gap: 9px;
+  padding: 7px 10px;
+  border: none;
+  background: transparent;
+  color: inherit;
+}
+
+.sidebar .nav-button:hover {
+  background: var(--sidebar-active);
+}

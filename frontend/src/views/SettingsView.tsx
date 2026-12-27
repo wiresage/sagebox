@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 
 import { api, describeError } from '../api/client'
-import { useComponents, useSession, useSettings } from '../api/hooks'
+import { useComponents, useSecretPlace, useSession, useSettings } from '../api/hooks'
 import type { Settings } from '../api/types'
 import { AssistantSettings } from '../components/AssistantSettings'
 import { useToast } from '../components/toast-context'
@@ -113,8 +113,14 @@ function About() {
         <dd>{session.data.version}</dd>
         <dt>System</dt>
         <dd>{session.data.platform}</dd>
-        <dt>OS keychain</dt>
-        <dd>{session.data.keychain ? 'available' : 'not available: SageBox cannot save passwords'}</dd>
+        <dt>Passwords and keys</dt>
+        <dd>
+          {session.data.mode === 'server'
+            ? 'encrypted on the server'
+            : session.data.keychain
+              ? 'in the OS keychain'
+              : 'no OS keychain: SageBox cannot save passwords'}
+        </dd>
         <dt>Mode</dt>
         <dd>{session.data.demo ? 'demo (fake routers, nothing is saved)' : 'normal'}</dd>
         <dt>Links</dt>
@@ -130,13 +136,14 @@ function About() {
 
 export function SettingsView({ section }: { section: SettingsSection }) {
   const settings = useSettings()
+  const place = useSecretPlace()
   const form = (render: (initial: Settings) => ReactNode) => (settings.data ? render(settings.data) : <p className="muted">Loading...</p>)
   return (
     <section className="page">
       <header className="page-head">
         <div>
           <h1>Settings</h1>
-          <p className="muted">Stored on this computer. Passwords and keys are in the OS keychain, never here.</p>
+          <p className="muted">Stored by SageBox. Passwords and keys are kept {place}, never in plain text.</p>
         </div>
       </header>
       <div className="settings">

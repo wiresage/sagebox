@@ -14,6 +14,9 @@ export class ApiError extends Error {
   }
 }
 
+/** Fired on the window when the server says the request is not signed in. */
+export const UNAUTHORIZED = 'sagebox:unauthorized'
+
 type ErrorBody = { code?: string; message?: string; detail?: unknown }
 
 function messageFrom(body: ErrorBody, status: number): string {
@@ -46,6 +49,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     // not JSON: leave data null and report the status
   }
   if (!response.ok) {
+    if (response.status === 401 && !path.startsWith('/api/auth/')) window.dispatchEvent(new Event(UNAUTHORIZED))
     const bodyObject = (data && typeof data === 'object' ? data : {}) as ErrorBody & Record<string, unknown>
     throw new ApiError(response.status, bodyObject.code ?? 'http_error', messageFrom(bodyObject, response.status), bodyObject)
   }
