@@ -3,10 +3,11 @@
 | Section | What is in it |
 |---|---|
 | Assistant | The provider, its key or sign-in, and for a Claude plan the Claude Code version and its update |
+| Instructions | Your system prompts and pre-prompts, the shipped defaults, and SageBox's own rules, read only |
 | Appearance | Theme |
 | Safety | When an applied change reverts by itself, and whether script warnings block a change |
 | Components | The version of mikrotik-mcp, routeros-skills and routeros-lsp in this copy |
-| About | Version, system, keychain, mode and links |
+| About | Version, system, where secrets are kept, mode and links |
 
 ## Where the component versions come from
 
