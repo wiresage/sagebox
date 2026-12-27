@@ -563,10 +563,13 @@ function Conversation({
       ) : null}
       {outdated ? (
         <div className="chat-banner" role="status">
-          This chat still uses the instructions it started with. <a href={href.settings('instructions')}>Instructions</a>{' '}
-          <button type="button" className="link-button" onClick={onNew}>
-            Start a new chat to use yours
-          </button>
+          This chat still uses the instructions it started with.
+          <span className="banner-actions">
+            <a href={href.settings('instructions')}>See the instructions</a>
+            <button type="button" className="link-button" onClick={onNew}>
+              Start a new chat with today's
+            </button>
+          </span>
         </div>
       ) : null}
       <ChatLoader key={view.epoch} chatId={view.chatId} fresh={view.fresh} routerId={routerId} ready={!problem} welcome={welcome} onCreated={onCreated} onNew={onNew} />
