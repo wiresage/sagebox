@@ -1,7 +1,8 @@
 """Chats: stored in SQLite, run through the agent runtime, streamed as AG-UI events.
 
 The service owns what the runtime must not: which provider and key a run uses, redaction of everything that goes to or comes back
-from a model, the tools a run may call, and the stored history. The runtime only turns a ``RunRequest`` into events.
+from a model, the tools a run may call, the owner's prompts a chat started with, and the stored history. The runtime only turns a
+``RunRequest`` into events.
 """
 
 from __future__ import annotations
@@ -18,7 +19,8 @@ from ag_ui.core import BaseEvent
 
 from sagebox.agent.config import AgentConfig
 from sagebox.agent.events import AgentEvent, Custom, RunFailed, TextDelta, TextDone, ToolFinished, ToolStarted, WireEncoder
-from sagebox.agent.prompt import system_prompt
+from sagebox.agent.instructions import Instructions
+from sagebox.agent.prompt import preamble, system_prompt
 from sagebox.agent.providers import ProviderNotReady, SessionProvider, get_provider
 from sagebox.agent.runtime import AgentRuntime, RunRequest
 from sagebox.agent.tools.base import AgentTool, ToolOutput, limit_text
@@ -64,6 +66,7 @@ class ChatService:
         tools: ToolSource,
         router_title: Callable[[str], str | None] = lambda _id: None,
         needs_provider: bool = True,
+        instructions: Callable[[], Instructions] = Instructions,
     ) -> None:
         self._db = db
         self._redactor = redactor
@@ -71,6 +74,8 @@ class ChatService:
         self._runtime = runtime
         self._tools = tools
         self._router_title = router_title
+        #: The owner's prompts as they are now.
+        self._instructions = instructions
         #: False for the demo assistant, which runs no model and so needs no key.
         self._needs_provider = needs_provider
         self._running: set[str] = set()
@@ -97,8 +102,9 @@ class ChatService:
 
     def summaries(self) -> list[dict[str, Any]]:
         with self._db.connect() as conn:
-            rows = conn.execute("SELECT * FROM chat_sessions ORDER BY updated_at DESC, rowid DESC").fetchall()
-        return [dict(row) for row in rows]
+            rows = conn.execute("SELECT id FROM chat_sessions ORDER BY updated_at DESC, rowid DESC").fetchall()
+        current = self._current()
+        return [self._summary(row["id"], current) for row in rows]
 
     def get(self, chat_id: str) -> dict[str, Any]:
         summary = self._summary(chat_id)
@@ -163,6 +169,7 @@ class ChatService:
         provider = get_provider(provider_id)
         chosen = self._config.settings(provider_id)
         history = self._history(chat_id)
+        instructions = self._instructions_of(chat_id, started=bool(history))
         self._add_message(chat_id, "user", text)
         self._touch(chat_id, provider_id, chosen.model, title_from=text)
         secret = self._config.secret(provider_id)
@@ -190,8 +197,9 @@ class ChatService:
             prompt=self._with_context(text, router_id),
             provider=session_provider,
             tools=tools,
-            system_prompt=system_prompt({tool.name for tool in tools}),
+            system_prompt=system_prompt({tool.name for tool in tools}, instructions.system),
             history=history,
+            preamble=preamble(instructions.pre),
         )
         calls: dict[str, dict[str, Any]] = {}
         async for event in self._runtime.run(request):
@@ -290,9 +298,35 @@ class ChatService:
                 (title, provider_id, model, utcnow_precise(), chat_id),
             )
 
-    def _summary(self, chat_id: str) -> dict[str, Any]:
+    def _summary(self, chat_id: str, current: Instructions | None = None) -> dict[str, Any]:
         with self._db.connect() as conn:
-            row = conn.execute("SELECT * FROM chat_sessions WHERE id = ?", (chat_id,)).fetchone()
+            row = conn.execute(
+                "SELECT s.*, EXISTS (SELECT 1 FROM chat_messages m WHERE m.session_id = s.id AND m.role IN ('user', 'assistant')) "
+                "AS started FROM chat_sessions s WHERE s.id = ?",
+                (chat_id,),
+            ).fetchone()
         if row is None:
             raise ChatNotFound(f"There is no chat {chat_id!r}.")
-        return dict(row)
+        summary = dict(row)
+        stored, started = summary.pop("instructions"), summary.pop("started")
+        #: The chat goes on with the prompts it started with; the page says so when they are not today's.
+        summary["instructions_changed"] = bool(
+            stored and started and Instructions.from_json(stored) != (current or self._current())
+        )
+        return summary
+
+    def _current(self) -> Instructions:
+        """The owner's prompts now, masked like everything else that goes to a model."""
+        now = self._instructions()
+        return Instructions(tuple(map(self._redactor.text, now.system)), tuple(map(self._redactor.text, now.pre)))
+
+    def _instructions_of(self, chat_id: str, *, started: bool) -> Instructions:
+        """The prompts this chat runs with: those it started with. A chat that has not started takes today's."""
+        with self._db.connect() as conn:
+            stored = conn.execute("SELECT instructions FROM chat_sessions WHERE id = ?", (chat_id,)).fetchone()["instructions"]
+        if stored and started:
+            return Instructions.from_json(stored)
+        current = self._current()
+        with self._db.transaction() as conn:
+            conn.execute("UPDATE chat_sessions SET instructions = ? WHERE id = ?", (current.to_json(), chat_id))
+        return current

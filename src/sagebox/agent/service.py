@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 from sagebox.agent.chat import ChatService, ToolBox
 from sagebox.agent.config import AgentConfig
 from sagebox.agent.demo import demo_script
+from sagebox.agent.instructions import PromptService
 from sagebox.agent.mcp_bridge import McpBridge
 from sagebox.agent.runtime import AgentRuntime, RoutingRuntime, ScriptedRuntime
 from sagebox.inventory import RouterNotFound
@@ -31,6 +32,7 @@ class AgentService:
     chats: ChatService
     runtime: AgentRuntime
     bridge: McpBridge | None
+    prompts: PromptService
 
     async def aclose(self) -> None:
         """Stop the runtime and the router tool process. Called on the event loop that started them."""
@@ -50,6 +52,7 @@ def build_agent_service(state: AppState, *, runtime: AgentRuntime | None = None,
     demo_assistant = runtime is None and state.demo
     runtime = runtime or (ScriptedRuntime(demo_script) if state.demo else RoutingRuntime())
     config = AgentConfig(state.db, state.secrets, {"claude-code": CLAUDE_ON_SERVER} if state.auth is not None else None)
+    prompts = PromptService(state.db)
 
     async def tools(chat_id: str) -> ToolBox:
         native = [*native_tools(state), *ui_tools()]
@@ -82,5 +85,6 @@ def build_agent_service(state: AppState, *, runtime: AgentRuntime | None = None,
         tools=tools,
         router_title=router_title,
         needs_provider=not demo_assistant,
+        instructions=prompts.current,
     )
-    return AgentService(config=config, chats=chats, runtime=runtime, bridge=bridge)
+    return AgentService(config=config, chats=chats, runtime=runtime, bridge=bridge, prompts=prompts)

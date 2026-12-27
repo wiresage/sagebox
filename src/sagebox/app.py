@@ -17,6 +17,7 @@ from sagebox.api import auth as auth_routes
 from sagebox.api import changes as change_routes
 from sagebox.api import extras
 from sagebox.api import genui as genui_routes
+from sagebox.api import prompts as prompt_routes
 from sagebox.api import routers as router_routes
 from sagebox.api.deps import State, install_error_handlers
 from sagebox.secrets import keychain_available
@@ -73,6 +74,7 @@ def create_app(
     app.include_router(agent_routes.router)
     app.include_router(change_routes.router)
     app.include_router(genui_routes.router)
+    app.include_router(prompt_routes.router)
 
     web = web_dir()
     if (web / "index.html").is_file():
