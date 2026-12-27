@@ -27,7 +27,7 @@ You need the dependencies of the `desktop` extra and the `packaging` group, the 
 uv sync --frozen --extra desktop --group packaging
 (cd frontend && npm ci && npm run build)
 uv run python scripts/sync_skills.py
-uv run python packaging/make_icons.py          # draws the icons into packaging/icons (not committed)
+uv run --extra desktop --group packaging python packaging/make_icons.py   # renders src/sagebox/desktop/icon.svg into packaging/icons
 uv run pyinstaller packaging/sagebox.spec --noconfirm --distpath dist --workpath build/pyi
 dist/SageBox/sagebox-cli self-test             # Windows: dist\SageBox\sagebox-cli.exe self-test
 ```
