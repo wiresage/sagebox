@@ -12,7 +12,7 @@ import { formatWhen, fullWhen } from '../lib/when'
 import { ApprovalCard } from './ApprovalCard'
 import { Dialog } from './Dialog'
 import { Icon } from './Icon'
-import { Markdown } from './Markdown'
+import { LazyMarkdown } from './LazyMarkdown'
 import { ModelBar } from './ModelBar'
 
 // The A2UI renderer and the component catalog are large and only a generated view needs them.
@@ -92,7 +92,7 @@ function Message({ item, handlers }: { item: Said; handlers: MessageHandlers }) 
         <div className="msg user">{item.text}</div>
       ) : item.text ? (
         <div className="msg assistant">
-          <Markdown text={item.text} />
+          <LazyMarkdown text={item.text} />
         </div>
       ) : null}
       {item.at ? (

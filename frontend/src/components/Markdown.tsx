@@ -1,46 +1,9 @@
-import { Fragment } from 'react'
+import { Component, isValidElement, memo, type ReactNode } from 'react'
+import ReactMarkdown, { type Components } from 'react-markdown'
+import remarkGfm from 'remark-gfm'
 
-import { parseBlocks, parseInline } from '../lib/markdown'
+import { externalLink } from '../lib/links'
 import { useToast } from './toast-context'
-
-function Inline({ text }: { text: string }) {
-  return (
-    <>
-      {parseInline(text).map((part, index) => {
-        switch (part.kind) {
-          case 'code':
-            return <code key={index}>{part.text}</code>
-          case 'strong':
-            return <strong key={index}>{part.text}</strong>
-          case 'em':
-            return <em key={index}>{part.text}</em>
-          case 'link':
-            return (
-              <a key={index} href={part.href} rel="noopener noreferrer">
-                {part.text}
-              </a>
-            )
-          default:
-            return <Fragment key={index}>{part.text}</Fragment>
-        }
-      })}
-    </>
-  )
-}
-
-function Lines({ text }: { text: string }) {
-  const lines = text.split('\n')
-  return (
-    <>
-      {lines.map((line, index) => (
-        <Fragment key={index}>
-          {index > 0 ? <br /> : null}
-          <Inline text={line} />
-        </Fragment>
-      ))}
-    </>
-  )
-}
 
 function CodeBlock({ text, language }: { text: string; language: string }) {
   const toast = useToast()
@@ -65,42 +28,67 @@ function CodeBlock({ text, language }: { text: string; language: string }) {
   )
 }
 
-/** An answer as formatted text. Only elements built here are shown; no HTML from the text is ever interpreted. */
-export function Markdown({ text }: { text: string }) {
+/** Only web links become links. Any other scheme (javascript, data, file) leaves its words as plain text. */
+const webOnly = (url: string): string => (/^https?:\/\//i.test(url) ? url : '')
+
+const heading: Components['h1'] = ({ children }) => <p className="md-heading">{children}</p>
+
+const components: Components = {
+  a: ({ href, children }) =>
+    href ? (
+      <a href={href} {...externalLink()}>
+        {children}
+      </a>
+    ) : (
+      <>{children}</>
+    ),
+  // An answer must not make the page fetch anything: an image is only its description.
+  img: ({ alt }) => <>{alt}</>,
+  table: ({ children }) => (
+    <div className="md-table">
+      <table>{children}</table>
+    </div>
+  ),
+  pre: ({ children }) => {
+    const code = isValidElement<{ className?: string; children?: ReactNode }>(children) ? children.props : {}
+    const text = String(code.children ?? '').replace(/\n$/, '')
+    return <CodeBlock text={text} language={/language-([\w+-]+)/.exec(code.className ?? '')?.[1] ?? ''} />
+  },
+  h1: heading,
+  h2: heading,
+  h3: heading,
+  h4: heading,
+  h5: heading,
+  h6: heading,
+}
+
+const plugins = [remarkGfm]
+
+/** Text a parser cannot take (quotes nested thousands deep) is shown as it is instead of taking the chat down. */
+class AsWritten extends Component<{ text: string; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false }
+
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+
+  render() {
+    return this.state.failed ? <pre className="md-raw">{this.props.text}</pre> : this.props.children
+  }
+}
+
+/**
+ * An answer as formatted text (CommonMark with GitHub's tables, strikethrough, task lists and bare links). The parser builds React
+ * elements and raw HTML stays off, so nothing a model writes can become markup, a script or a fetched resource.
+ */
+export const Markdown = memo(function Markdown({ text }: { text: string }) {
   return (
     <div className="markdown">
-      {parseBlocks(text).map((block, index) => {
-        switch (block.kind) {
-          case 'heading':
-            return (
-              <p key={index} className="md-heading">
-                <Inline text={block.text} />
-              </p>
-            )
-          case 'list': {
-            const items = block.items.map((item, i) => (
-              <li key={i}>
-                <Inline text={item} />
-              </li>
-            ))
-            return block.ordered ? <ol key={index}>{items}</ol> : <ul key={index}>{items}</ul>
-          }
-          case 'code':
-            return <CodeBlock key={index} text={block.text} language={block.language} />
-          case 'quote':
-            return (
-              <blockquote key={index}>
-                <Lines text={block.text} />
-              </blockquote>
-            )
-          default:
-            return (
-              <p key={index}>
-                <Lines text={block.text} />
-              </p>
-            )
-        }
-      })}
+      <AsWritten text={text} key={text.length}>
+        <ReactMarkdown remarkPlugins={plugins} components={components} urlTransform={webOnly}>
+          {text}
+        </ReactMarkdown>
+      </AsWritten>
     </div>
   )
-}
+})

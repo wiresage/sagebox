@@ -7,6 +7,7 @@ import type { Settings } from '../api/types'
 import { AssistantSettings } from '../components/AssistantSettings'
 import { PromptSettings } from '../components/PromptSettings'
 import { useToast } from '../components/toast-context'
+import { externalLink } from '../lib/links'
 import { href, SETTINGS_SECTIONS, type SettingsSection } from '../lib/route'
 
 const TITLES: Record<SettingsSection, string> = {
@@ -95,7 +96,9 @@ function Components() {
       {(components.data ?? []).map((part) => (
         <li key={part.name} className="card">
           <div>
-            <a href={part.url}>{part.name}</a>
+            <a href={part.url} {...externalLink()}>
+              {part.name}
+            </a>
             <p className="muted">{part.detail}</p>
           </div>
           <span className="chip mono">{part.version ?? 'not installed'}</span>
@@ -127,9 +130,11 @@ function About() {
         <dd>{session.data.demo ? 'demo (fake routers, nothing is saved)' : 'normal'}</dd>
         <dt>Links</dt>
         <dd className="links">
-          <a href="https://sagebox.dev">sagebox.dev</a>
-          <a href="https://wiresage.dev">wiresage.dev</a>
-          <a href="https://mikrotik-mcp.com">mikrotik-mcp.com</a>
+          {['sagebox.dev', 'wiresage.dev', 'mikrotik-mcp.com'].map((site) => (
+            <a key={site} href={`https://${site}`} {...externalLink()}>
+              {site}
+            </a>
+          ))}
         </dd>
       </dl>
     </div>
