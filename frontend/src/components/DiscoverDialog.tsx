@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 
 import { api, describeError } from '../api/client'
-import { useNeighbors } from '../api/hooks'
+import { useNeighbors, useSession } from '../api/hooks'
 import type { Neighbor } from '../api/types'
 import { Dialog } from './Dialog'
 import { Icon } from './Icon'
@@ -18,6 +18,7 @@ function uptime(seconds: number | null): string {
 export function DiscoverDialog({ onPick, onClose }: { onPick: (neighbor: Neighbor) => void; onClose: () => void }) {
   const client = useQueryClient()
   const neighbors = useNeighbors()
+  const server = useSession().data?.mode === 'server'
 
   return (
     <Dialog title="Routers on your network" onClose={onClose} wide>
@@ -32,6 +33,7 @@ export function DiscoverDialog({ onPick, onClose }: { onPick: (neighbor: Neighbo
         </button>
         <span className="muted">Uses MikroTik Neighbor Discovery (UDP 5678). Only routers on the same network answer.</span>
       </div>
+      {server ? <p className="muted">In a container, discovery only works with host networking. The README says how.</p> : null}
       {neighbors.isError ? <p className="error-text">{describeError(neighbors.error)}</p> : null}
       {neighbors.data?.error ? <p className="error-text">{neighbors.data.error}</p> : null}
       {neighbors.data && neighbors.data.neighbors.length === 0 && !neighbors.data.error ? (

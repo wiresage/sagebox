@@ -44,8 +44,11 @@ export type SessionInfo = {
   version: string
   demo: boolean
   keychain: boolean
+  mode: 'local' | 'server'
   platform: string
 }
+
+export type AuthStatus = { mode: 'local' | 'server'; authenticated: boolean }
 
 export type ColumnKind = 'text' | 'mono' | 'number' | 'bytes' | 'flag' | 'status' | 'list' | 'time'
 
@@ -118,6 +121,8 @@ export type ProviderStatus = {
   help_url: string
   key_label: string
   note: string
+  /** False when this kind of installation cannot offer the provider; `problem` then says why. */
+  available: boolean
   model: string
   /** "" is the model's own default; otherwise low, medium, high, xhigh or max. */
   effort: string

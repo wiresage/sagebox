@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 
 import { describeError } from '../api/client'
-import { useDeleteRouter, useRouters, useSaveRouter } from '../api/hooks'
+import { useDeleteRouter, useRouters, useSaveRouter, useSecretPlace } from '../api/hooks'
 import type { Router, RouterInput } from '../api/types'
 import { Dialog } from '../components/Dialog'
 import { DiscoverDialog } from '../components/DiscoverDialog'
@@ -31,6 +31,7 @@ function RouterForm({ router, prefill, onDone }: { router: Router | null; prefil
   const [draft, setDraft] = useState<Draft>(() => draftOf(router, prefill))
   const save = useSaveRouter()
   const toast = useToast()
+  const place = useSecretPlace()
   const set = (key: keyof Draft) => (event: { target: { value: string } }) => setDraft((d) => ({ ...d, [key]: event.target.value }))
 
   function submit(event: FormEvent) {
@@ -87,7 +88,7 @@ function RouterForm({ router, prefill, onDone }: { router: Router | null; prefil
               value={draft.password}
               onChange={set('password')}
               autoComplete="new-password"
-              placeholder={router?.has_password ? 'unchanged (stored in the OS keychain)' : 'stored in the OS keychain'}
+              placeholder={router?.has_password ? `unchanged (stored ${place})` : `stored ${place}`}
             />
           </label>
         </div>
@@ -123,6 +124,7 @@ export function RoutersView() {
   const routers = useRouters()
   const remove = useDeleteRouter()
   const toast = useToast()
+  const place = useSecretPlace()
   const [editing, setEditing] = useState<Router | null | 'new'>(null)
   const [discovering, setDiscovering] = useState(false)
   const [prefill, setPrefill] = useState<Partial<Draft>>({})
@@ -132,7 +134,7 @@ export function RoutersView() {
       <header className="page-head">
         <div>
           <h1>Routers</h1>
-          <p className="muted">Saved routers. Passwords live in the OS keychain, never in the database.</p>
+          <p className="muted">Saved routers. Passwords are kept {place}, never in plain text.</p>
         </div>
         <div className="actions">
           <button type="button" onClick={() => setDiscovering(true)}>
@@ -195,7 +197,7 @@ export function RoutersView() {
                 className="danger"
                 aria-label={`Delete ${router.title}`}
                 onClick={() => {
-                  if (window.confirm(`Delete ${router.title}? Its saved password is removed from the keychain.`)) {
+                  if (window.confirm(`Delete ${router.title}? Its saved password is removed as well.`)) {
                     remove.mutate(router.id, { onSuccess: () => toast.show(`${router.title} deleted.`, 'success') })
                   }
                 }}

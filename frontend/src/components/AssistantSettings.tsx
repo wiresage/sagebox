@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
 import { describeError } from '../api/client'
-import { useClaudeAccount, useClaudeLogin, useClaudeUpdate, useClearProviderKey, useProviders, useSaveProvider, useSetActiveProvider, useTestProvider } from '../api/hooks'
+import { useClaudeAccount, useClaudeLogin, useClaudeUpdate, useClearProviderKey, useProviders, useSaveProvider, useSecretPlace, useSetActiveProvider, useTestProvider } from '../api/hooks'
 import type { ProviderStatus } from '../api/types'
 import { useToast } from './toast-context'
 
@@ -54,6 +54,7 @@ function ProviderForm({ provider }: { provider: ProviderStatus }) {
   const save = useSaveProvider()
   const clear = useClearProviderKey()
   const test = useTestProvider()
+  const place = useSecretPlace()
   const [apiKey, setApiKey] = useState('')
   const [baseUrl, setBaseUrl] = useState(provider.base_url)
   const typed = apiKey.trim()
@@ -103,7 +104,7 @@ function ProviderForm({ provider }: { provider: ProviderStatus }) {
           autoComplete="off"
           spellCheck={false}
           value={apiKey}
-          placeholder={provider.has_key ? 'Saved in the OS keychain. Type to replace it.' : ''}
+          placeholder={provider.has_key ? `Saved ${place}. Type to replace it.` : ''}
           onChange={(event) => {
             setApiKey(event.target.value)
             test.reset()
@@ -156,6 +157,7 @@ function ProviderForm({ provider }: { provider: ProviderStatus }) {
 export function AssistantSettings() {
   const providers = useProviders()
   const setActive = useSetActiveProvider()
+  const place = useSecretPlace()
   const data = providers.data
   if (!data) return <p className="muted">{providers.isError ? describeError(providers.error) : 'Loading...'}</p>
   const current = data.providers.find((p) => p.id === data.active) ?? data.providers[0]
@@ -164,7 +166,7 @@ export function AssistantSettings() {
     <div className="card assistant-settings">
       <h2>Assistant</h2>
       <p className="muted">
-        Where the assistant gets its model. Keys and tokens are saved in the OS keychain, never in a file. What you ask, and what the assistant reads
+        Where the assistant gets its model. Keys and tokens are saved {place}, never in plain text. What you ask, and what the assistant reads
         from a router (with secrets masked), goes to the provider you pick here.
       </p>
       <label>
@@ -173,12 +175,20 @@ export function AssistantSettings() {
           {data.providers.map((p) => (
             <option key={p.id} value={p.id}>
               {p.label}
-              {p.ready ? '' : ' (not set up)'}
+              {p.available ? (p.ready ? '' : ' (not set up)') : ' (not available here)'}
             </option>
           ))}
         </select>
       </label>
-      {current.id === 'claude-code' ? <ClaudePlan provider={current} /> : <ProviderForm key={current.id} provider={current} />}
+      {!current.available ? (
+        <p className="muted" role="status">
+          {current.problem}
+        </p>
+      ) : current.id === 'claude-code' ? (
+        <ClaudePlan provider={current} />
+      ) : (
+        <ProviderForm key={current.id} provider={current} />
+      )}
     </div>
   )
 }
