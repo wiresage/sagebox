@@ -31,7 +31,9 @@ export function ModelBar() {
   const session = useSession()
   const save = useSaveProvider()
   const active = providers.data?.providers.find((p) => p.id === providers.data?.active)
-  const models = useProviderModels(active?.id ?? '', Boolean(active?.ready) && !session.data?.demo)
+  // A server of your own has no default model: the menu is where one is picked.
+  const usable = Boolean(active?.ready || active?.needs_model)
+  const models = useProviderModels(active?.id ?? '', usable && !session.data?.demo)
   const [open, setOpen] = useState(false)
   const [side, setSide] = useState<Side | null>(null)
   const [flip, setFlip] = useState(false)
@@ -50,6 +52,7 @@ export function ModelBar() {
   if (!active || session.data?.demo) return null
 
   const current = active.model || active.default_model
+  const prompt = active.needs_model ? 'Pick a model' : 'Default'
   const listed = modelChoices(models.data?.models ?? [], models.data?.details, current)
   const choices: ModelDetail[] = active.id === 'copilot' ? [{ id: '', name: 'Default', description: '', efforts: ['low', 'medium', 'high', 'xhigh', 'max'], recommended: false, more: false }, ...listed] : listed
   const main = choices.filter((m) => !m.more)
@@ -101,8 +104,8 @@ export function ModelBar() {
         }
       }}
     >
-      <button type="button" className="picker-button" aria-haspopup="menu" aria-expanded={open} aria-label="Model and effort" title={note} disabled={!active.ready} onClick={toggle}>
-        {chosen?.name ?? (current || 'Default')}
+      <button type="button" className="picker-button" aria-haspopup="menu" aria-expanded={open} aria-label="Model and effort" title={note} disabled={!usable} onClick={toggle}>
+        {chosen?.name ?? (current || prompt)}
         {active.effort ? <span className="muted">{effortLabel(active.effort)}</span> : null}
         <span aria-hidden="true">▾</span>
       </button>

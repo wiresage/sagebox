@@ -123,6 +123,8 @@ export type ProviderStatus = {
   note: string
   /** False when this kind of installation cannot offer the provider; `problem` then says why. */
   available: boolean
+  /** Only a model is missing: the model menu works although the provider is not ready. */
+  needs_model?: boolean
   model: string
   /** "" is the model's own default; otherwise low, medium, high, xhigh or max. */
   effort: string

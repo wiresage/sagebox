@@ -6,8 +6,10 @@ The choices (active provider, model, base URL) live in the ``settings`` table. A
 
 from __future__ import annotations
 
+import contextlib
 import json
 from collections.abc import Mapping
+from dataclasses import replace
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -117,14 +119,22 @@ class AgentConfig:
         provider = get_provider(provider_id)
         chosen = self.settings(provider_id)
         has_key = bool(self.secret(provider_id))
+        secret = self.secret(provider_id)
         try:
-            self.session_provider(provider_id, chosen, self.secret(provider_id))
+            self.session_provider(provider_id, chosen, secret)
             problem = None
         except ProviderNotReady as exc:
             problem = str(exc)
+        needs_model = False
+        if problem and not chosen.model:
+            with contextlib.suppress(ProviderNotReady):
+                self.session_provider(provider_id, replace(chosen, model="any"), secret)
+                needs_model = True
         return {
             **provider.info.to_dict(),
             "available": self.unavailable(provider_id) is None,
+            #: Everything is set up but the model, so the model menu has to work although the provider is not ready.
+            "needs_model": needs_model,
             "model": chosen.model,
             "effort": chosen.effort,
             "base_url": chosen.base_url or ("" if provider.info.needs_base_url else provider.info.default_base_url),
