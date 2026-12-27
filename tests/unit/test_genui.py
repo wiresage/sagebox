@@ -493,3 +493,18 @@ def test_an_edit_from_a_table_becomes_a_change_that_waits_for_approval(client: T
     assert change["status"] == "pending" and change["commands"] == "/ip address add address=10.9.9.1/24 interface=ether1\n"
     refused = client.post("/api/genui/actions", json={**ask, "context": {**ask["context"], "values": {"address": "nope"}}})
     assert refused.status_code == 422 and refused.json()["code"] == "invalid_action_inputs"
+
+
+def test_details_shows_one_objects_properties_and_takes_nothing_else() -> None:
+    items = [{"label": "MTU", "value": 1500}, {"label": "Running", "value": True}, {"label": "Comment", "value": {"path": "/c"}}]
+    view = build_view("ether1", [{"id": "root", "component": "Details", "title": "ether1", "items": items}], {"c": "uplink"})
+    assert view.messages[1]["updateComponents"]["components"][0]["items"] == items
+    for bad in (
+        {"items": []},
+        {"items": [{"label": "x", "value": "y", "style": "color:red"}]},
+        {"items": [{"label": "x", "value": {"call": "openUrl"}}]},
+        {"items": [{"label": "x", "value": ["y"]}]},
+        {"items": [{"label": "x", "value": "y"}] * 61},
+    ):
+        with pytest.raises(InvalidView):
+            build_view("x", [{"id": "root", "component": "Details", **bad}])

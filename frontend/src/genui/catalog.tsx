@@ -7,6 +7,7 @@
 
 import { createComponentImplementation, type ReactComponentImplementation } from '@a2ui/react/v0_9'
 import { Catalog } from '@a2ui/web_core/v0_9'
+import { Fragment } from 'react'
 
 import { Markdown } from '../components/Markdown'
 import { apis, CATALOG_ID } from './apis'
@@ -98,6 +99,19 @@ const implementations: ReactComponentImplementation[] = [
   )),
   createComponentImplementation(apis.DataTable, ({ props }) => (
     <LiveTable title={props.title} source={props.source} columns={props.columns} rows={props.rows} editable={props.editable === true} />
+  )),
+  createComponentImplementation(apis.Details, ({ props }) => (
+    <section className="gu-details">
+      {props.title ? <h3 className="gu-card-title">{props.title}</h3> : null}
+      <dl className="facts">
+        {(props.items ?? []).map((item, index) => (
+          <Fragment key={index}>
+            <dt>{item.label}</dt>
+            <dd>{str(item.value)}</dd>
+          </Fragment>
+        ))}
+      </dl>
+    </section>
   )),
   createComponentImplementation(apis.CodeBlock, ({ props }) => (
     <pre className="commands" aria-label="Code">

@@ -394,6 +394,107 @@
       "title": "DataTable",
       "type": "object"
     },
+    "Details": {
+      "$defs": {
+        "Detail": {
+          "additionalProperties": false,
+          "properties": {
+            "label": {
+              "maxLength": 200,
+              "title": "Label",
+              "type": "string"
+            },
+            "value": {
+              "anyOf": [
+                {
+                  "maxLength": 4000,
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "$ref": "#/$defs/Path"
+                }
+              ],
+              "title": "Value"
+            }
+          },
+          "required": [
+            "label",
+            "value"
+          ],
+          "title": "Detail",
+          "type": "object"
+        },
+        "Path": {
+          "additionalProperties": false,
+          "description": "A value read from the data model instead of written into the component.",
+          "properties": {
+            "path": {
+              "maxLength": 120,
+              "pattern": "^(/([^~/]|~[01])*)+$",
+              "title": "Path",
+              "type": "string"
+            }
+          },
+          "required": [
+            "path"
+          ],
+          "title": "Path",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "description": "The properties of one object as label and value pairs, for example everything about one interface.",
+      "properties": {
+        "component": {
+          "const": "Details",
+          "title": "Component",
+          "type": "string"
+        },
+        "id": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,39}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/Detail"
+          },
+          "maxItems": 60,
+          "minItems": 1,
+          "title": "Items",
+          "type": "array"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title"
+        }
+      },
+      "required": [
+        "id",
+        "component",
+        "items"
+      ],
+      "title": "Details",
+      "type": "object"
+    },
     "Divider": {
       "additionalProperties": false,
       "properties": {

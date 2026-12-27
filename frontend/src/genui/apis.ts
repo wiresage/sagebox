@@ -95,6 +95,15 @@ export const apis = {
       })
       .strict(),
   },
+  Details: {
+    name: 'Details',
+    schema: z
+      .object({
+        title: z.string().optional(),
+        items: z.array(z.object({ label: z.string(), value: C.DynamicValue.describe('REF:#/$defs/DynamicValue|The value.') }).strict()).min(1).max(60),
+      })
+      .strict(),
+  },
   CodeBlock: {
     name: 'CodeBlock',
     schema: z.object({ code: z.string(), language: z.enum(['routeros', 'text']).default('routeros').optional() }).strict(),
