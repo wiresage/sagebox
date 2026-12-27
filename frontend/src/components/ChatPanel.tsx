@@ -1,8 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { lazy, Suspense, useEffect, useReducer, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useReducer, useRef, useState, type ReactNode } from 'react'
 
 import { api, ApiError, describeError } from '../api/client'
-import { agentKeys, useChat, useChats, useDeleteChat, useProviders, useSession } from '../api/hooks'
+import { agentKeys, useChat, useChats, useDeleteChat, useProviders, useRouters, useSession } from '../api/hooks'
 import type { ChatDetail, ChatSummary } from '../api/types'
 import { chatReducer, initialChatState, itemsFromStored, surfaceIdOf, toolTitle, type ChatItem, type ToolItem } from '../lib/chat'
 import { CHAT_DEFAULT_WIDTH, CHAT_MIN_WIDTH, clampChatWidth } from '../lib/chatWidth'
@@ -150,6 +150,7 @@ function ChatSession({
   initial,
   routerId,
   ready,
+  welcome,
   onCreated,
   onNew,
 }: {
@@ -157,6 +158,8 @@ function ChatSession({
   initial: ChatItem[]
   routerId: string | null
   ready: boolean
+  /** Before the first message: a greeting with the input box under it, instead of an empty log. */
+  welcome: ReactNode
   onCreated: (id: string) => void
   onNew: () => void
 }) {
@@ -335,11 +338,15 @@ function ChatSession({
     busy: state.running,
   }
 
+  const greeting = welcome !== null && state.items.length === 0
+
   return (
-    <>
+    <div className={greeting ? 'convo welcome' : 'convo'}>
       <div className="chat-log" ref={log}>
         <div className="chat-log-inner" aria-live="polite">
-          {state.items.length === 0 ? (
+          {greeting ? (
+            <h1 className="welcome-title">Welcome!</h1>
+          ) : state.items.length === 0 ? (
             <div className="chat-empty">
               <p>Ask about your routers. The assistant reads them with read-only tools and the RouterOS knowledge bundled with SageBox. Type / for commands.</p>
               <div className="chips">
@@ -385,7 +392,8 @@ function ChatSession({
           <textarea
             ref={input}
             value={draft}
-            rows={2}
+            rows={greeting ? 3 : 2}
+            autoFocus={welcome !== null}
             aria-label="Message"
             placeholder={ready ? 'Ask about your routers, or type / for commands' : 'Set up a provider first'}
             disabled={!ready}
@@ -444,7 +452,8 @@ function ChatSession({
           </button>
         </div>
       ) : null}
-    </>
+      {greeting ? welcome : null}
+    </div>
   )
 }
 
@@ -453,6 +462,7 @@ function ChatLoader({
   fresh,
   routerId,
   ready,
+  welcome,
   onCreated,
   onNew,
 }: {
@@ -460,6 +470,7 @@ function ChatLoader({
   fresh: boolean
   routerId: string | null
   ready: boolean
+  welcome: ReactNode
   onCreated: (id: string) => void
   onNew: () => void
 }) {
@@ -488,6 +499,7 @@ function ChatLoader({
       initial={history.data ? itemsFromStored(history.data.messages) : []}
       routerId={routerId}
       ready={ready}
+      welcome={welcome}
       onCreated={onCreated}
       onNew={onNew}
     />
@@ -495,21 +507,26 @@ function ChatLoader({
 }
 
 /** Which chat is open, the list of chats and the provider problem, shared by the side panel and the assistant page. */
-function useChatWorkspace() {
+function useChatWorkspace(initial: () => string | null = readLastChat) {
   const providers = useProviders()
   const session = useSession()
   const chats = useChats()
   const remove = useDeleteChat()
-  const [view, setView] = useState({ chatId: readLastChat(), epoch: 0, fresh: false })
+  const [view, setView] = useState(() => ({ chatId: initial(), epoch: 0, fresh: false }))
   const [confirming, setConfirming] = useState(false)
 
   const active = providers.data?.providers.find((p) => p.id === providers.data?.active)
   const problem = active && !active.ready && !session.data?.demo ? active.problem : null
   const known = chats.data?.some((c) => c.id === view.chatId) ?? false
 
+  /** Draw another chat, or a new one for null. */
+  function show(chatId: string | null) {
+    setView((current) => ({ chatId, epoch: current.epoch + 1, fresh: false }))
+  }
+
   function select(chatId: string | null) {
     rememberChat(chatId)
-    setView((current) => ({ chatId, epoch: current.epoch + 1, fresh: false }))
+    show(chatId)
   }
 
   function created(chatId: string) {
@@ -517,17 +534,29 @@ function useChatWorkspace() {
     setView((current) => ({ ...current, chatId, fresh: true }))
   }
 
-  return { chats: chats.data ?? [], view, known, problem, confirming, setConfirming, remove, select, created }
+  return { chats: chats.data ?? [], view, known, problem, confirming, setConfirming, remove, show, select, created }
 }
 
 type Workspace = ReturnType<typeof useChatWorkspace>
 
-function Conversation({ workspace, routerId }: { workspace: Workspace; routerId: string | null }) {
-  const { chats, view, problem, select, created, confirming, setConfirming, remove } = workspace
+function Conversation({
+  workspace,
+  routerId,
+  welcome = null,
+  onNew,
+  onCreated,
+}: {
+  workspace: Workspace
+  routerId: string | null
+  welcome?: ReactNode
+  onNew: () => void
+  onCreated: (id: string) => void
+}) {
+  const { chats, view, problem, confirming, setConfirming, remove } = workspace
   const outdated = chats.some((chat) => chat.id === view.chatId && chat.instructions_changed)
   return (
     <>
-      {problem ? (
+      {problem && welcome === null ? (
         <div className="chat-banner">
           {problem} <a href={href.settings()}>Open settings</a>
         </div>
@@ -535,23 +564,15 @@ function Conversation({ workspace, routerId }: { workspace: Workspace; routerId:
       {outdated ? (
         <div className="chat-banner" role="status">
           This chat still uses the instructions it started with. <a href={href.settings('instructions')}>Instructions</a>{' '}
-          <button type="button" className="link-button" onClick={() => select(null)}>
+          <button type="button" className="link-button" onClick={onNew}>
             Start a new chat to use yours
           </button>
         </div>
       ) : null}
-      <ChatLoader
-        key={view.epoch}
-        chatId={view.chatId}
-        fresh={view.fresh}
-        routerId={routerId}
-        ready={!problem}
-        onCreated={created}
-        onNew={() => select(null)}
-      />
+      <ChatLoader key={view.epoch} chatId={view.chatId} fresh={view.fresh} routerId={routerId} ready={!problem} welcome={welcome} onCreated={onCreated} onNew={onNew} />
       {confirming && view.chatId ? (
         <Dialog title="Delete this chat?" onClose={() => setConfirming(false)}>
-          <p>The messages of this chat are removed from this computer. Changes that were applied to routers stay in the history.</p>
+          <p>The messages of this chat are removed. Changes that were applied to routers stay in the history.</p>
           <div className="actions end">
             <button type="button" onClick={() => setConfirming(false)}>
               Cancel
@@ -562,7 +583,7 @@ function Conversation({ workspace, routerId }: { workspace: Workspace; routerId:
               onClick={() => {
                 const id = view.chatId
                 setConfirming(false)
-                if (id) remove.mutate(id, { onSuccess: () => select(null) })
+                if (id) remove.mutate(id, { onSuccess: onNew })
               }}
             >
               Delete
@@ -622,7 +643,7 @@ export function ChatPanel({
   onClose: () => void
 }) {
   const workspace = useChatWorkspace()
-  const { chats, view, known, select, setConfirming } = workspace
+  const { chats, view, known, select, created, setConfirming } = workspace
   return (
     <aside className="chat" aria-label="Assistant">
       <Resizer width={width} onResize={onResize} />
@@ -655,49 +676,99 @@ export function ChatPanel({
           <Icon name="x" />
         </button>
       </header>
-      <Conversation workspace={workspace} routerId={routerId} />
+      <Conversation workspace={workspace} routerId={routerId} onNew={() => select(null)} onCreated={created} />
     </aside>
   )
 }
 
-/** The assistant on a page of its own: the chats on the left, the conversation as wide as the window allows. */
-export function AssistantPage({ routerId }: { routerId: string | null }) {
-  const workspace = useChatWorkspace()
-  const { chats, view, select, setConfirming } = workspace
+/** What the welcome screen says under the input box when the assistant cannot work yet. */
+function WelcomeNotes({ problem, noRouters }: { problem: string | null; noRouters: boolean }) {
   return (
-    <section className="assistant-page" aria-label="Assistant">
-      <nav className="chat-list" aria-label="Chats">
-        <button type="button" className="primary" onClick={() => select(null)}>
-          <Icon name="plus" size={16} /> New chat
-        </button>
-        <ul>
-          {chats.map((chat) => (
-            <li key={chat.id}>
-              <button type="button" className={chat.id === view.chatId ? 'active' : undefined} onClick={() => select(chat.id)} title={fullWhen(chat.updated_at)}>
-                <span className="chat-list-title">{chat.title}</span>
-                <span className="muted">{formatWhen(chat.updated_at)}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-        {chats.length === 0 ? <p className="muted">Your chats show up here.</p> : null}
-      </nav>
-      <div className="assistant-main">
-        <header className="chat-head">
-          <h2>{chats.find((chat) => chat.id === view.chatId)?.title ?? 'New chat'}</h2>
-          <span className="spacer" />
-          <button
-            type="button"
-            className="icon-button"
-            aria-label="Delete this chat"
-            title="Delete this chat"
-            disabled={view.chatId === null}
-            onClick={() => setConfirming(true)}
-          >
-            <Icon name="trash" />
+    <div className="welcome-notes">
+      {problem ? (
+        <p className="notice" role="status">
+          {problem} <a href={href.settings('assistant')}>Set up the assistant</a>
+        </p>
+      ) : null}
+      {noRouters ? (
+        <p className="notice" role="status">
+          No router is saved yet. <a href={href.routers()}>Add a router</a>
+        </p>
+      ) : null}
+    </div>
+  )
+}
+
+/**
+ * The assistant on a page of its own. On the welcome screen (`home`) it is a greeting with one input box; once a chat exists it is
+ * the chats on the left and the conversation as wide as the window allows. The address says which chat: the page follows it.
+ */
+export function AssistantPage({ routerId, home, chatId }: { routerId: string | null; home: boolean; chatId?: string }) {
+  const address = home ? 'home' : (chatId ?? 'last')
+  const wanted = () => (home ? null : (chatId ?? readLastChat()))
+  const workspace = useChatWorkspace(wanted)
+  const routers = useRouters()
+  const { chats, view, problem, show, created, setConfirming } = workspace
+
+  // Adjusted while rendering, as React advises for state that follows a prop. A chat just created here is already shown.
+  const [followed, setFollowed] = useState(address)
+  if (followed !== address) {
+    setFollowed(address)
+    const target = wanted()
+    if (target !== view.chatId) show(target)
+  }
+  useEffect(() => {
+    if (chatId) rememberChat(chatId)
+  }, [chatId])
+
+  function newChat() {
+    rememberChat(null)
+    if (home) show(null)
+    else window.location.assign(href.home())
+  }
+
+  function onCreated(id: string) {
+    created(id)
+    window.location.replace(href.assistant(id)) // the welcome screen becomes the chat it started
+  }
+
+  return (
+    <section className={home ? 'assistant-page home' : 'assistant-page'} aria-label="Assistant">
+      {home ? null : (
+        <nav className="chat-list" aria-label="Chats">
+          <button type="button" className="primary" onClick={newChat}>
+            <Icon name="plus" size={16} /> New chat
           </button>
-        </header>
-        <Conversation workspace={workspace} routerId={routerId} />
+          <ul>
+            {chats.map((chat) => (
+              <li key={chat.id}>
+                <a className={chat.id === view.chatId ? 'active' : undefined} href={href.assistant(chat.id)} title={fullWhen(chat.updated_at)}>
+                  <span className="chat-list-title">{chat.title}</span>
+                  <span className="muted">{formatWhen(chat.updated_at)}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+          {chats.length === 0 ? <p className="muted">Your chats show up here.</p> : null}
+        </nav>
+      )}
+      <div className="assistant-main">
+        {home ? null : (
+          <header className="chat-head">
+            <h2>{chats.find((chat) => chat.id === view.chatId)?.title ?? 'New chat'}</h2>
+            <span className="spacer" />
+            <button type="button" className="icon-button" aria-label="Delete this chat" title="Delete this chat" disabled={view.chatId === null} onClick={() => setConfirming(true)}>
+              <Icon name="trash" />
+            </button>
+          </header>
+        )}
+        <Conversation
+          workspace={workspace}
+          routerId={routerId}
+          welcome={home ? <WelcomeNotes problem={problem} noRouters={routers.data?.length === 0} /> : null}
+          onNew={newChat}
+          onCreated={onCreated}
+        />
       </div>
     </section>
   )

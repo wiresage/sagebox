@@ -1,10 +1,9 @@
 import { href, parseHash, routerIdOf } from './route'
 
 describe('parseHash', () => {
-  it('defaults to the router list', () => {
-    expect(parseHash('')).toEqual({ kind: 'routers' })
+  it('opens on the welcome screen', () => {
+    for (const hash of ['', '#', '#/', '#/nonsense']) expect(parseHash(hash)).toEqual({ kind: 'home' })
     expect(parseHash('#/routers')).toEqual({ kind: 'routers' })
-    expect(parseHash('#/nonsense')).toEqual({ kind: 'routers' })
   })
 
   it('parses router views', () => {
@@ -24,6 +23,7 @@ describe('parseHash', () => {
     expect(parseHash('#/settings')).toEqual({ kind: 'settings', section: 'assistant' })
     expect(parseHash('#/settings/components')).toEqual({ kind: 'settings', section: 'components' })
     expect(parseHash('#/assistant')).toEqual({ kind: 'assistant' })
+    expect(parseHash(href.assistant('ab12'))).toEqual({ kind: 'assistant', chatId: 'ab12' })
     expect(routerIdOf(parseHash('#/assistant'))).toBeNull()
     expect(parseHash('#/changes')).toEqual({ kind: 'changes' })
   })

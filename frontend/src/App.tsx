@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { lazy, Suspense, useEffect, useState } from 'react'
 
 import { api, ApiError } from './api/client'
-import { useChanges, useRouters, useSession, useSettings, useTableSpecs } from './api/hooks'
+import { useChanges, useChats, useRouters, useSession, useSettings, useTableSpecs } from './api/hooks'
 import type { Router, Settings, TableSpec } from './api/types'
 import { AssistantPage, ChatPanel } from './components/ChatPanel'
 import { Icon, type IconName } from './components/Icon'
@@ -42,6 +42,9 @@ function writeFlag(key: string, value: boolean) {
 // xterm.js is large and only the terminal needs it.
 const TerminalView = lazy(() => import('./views/TerminalView').then((module) => ({ default: module.TerminalView })))
 
+/** How many earlier chats the sidebar lists; the assistant page has them all. */
+const RECENT_CHATS = 8
+
 const GROUP_ICONS: Record<string, IconName> = { Interfaces: 'network', IP: 'network', Firewall: 'shield', System: 'clock' }
 
 function groupSpecs(specs: TableSpec[]): [string, TableSpec[]][] {
@@ -50,26 +53,61 @@ function groupSpecs(specs: TableSpec[]): [string, TableSpec[]][] {
   return [...groups.entries()]
 }
 
+function RecentChats({ route }: { route: Route }) {
+  const chats = useChats().data ?? []
+  if (chats.length === 0) return null
+  const open = route.kind === 'assistant' ? route.chatId : undefined
+  return (
+    <div className="nav-group" aria-label="Recent chats" role="group">
+      <div className="nav-sub">Chats</div>
+      {chats.slice(0, RECENT_CHATS).map((chat) => (
+        <a key={chat.id} className={chat.id === open ? 'active chat-link' : 'chat-link'} href={href.assistant(chat.id)} title={chat.title}>
+          <span>{chat.title}</span>
+        </a>
+      ))}
+      {chats.length > RECENT_CHATS ? (
+        <a className="chat-link" href={href.assistant()}>
+          <span>All chats</span>
+        </a>
+      ) : null}
+    </div>
+  )
+}
+
 function Sidebar({
   route,
   selected,
   specs,
   waiting,
+  open,
+  onNavigate,
 }: {
   route: Route
   selected: Router | null
   specs: TableSpec[]
   waiting: number
+  /** Narrow screens keep the sidebar in a drawer. */
+  open: boolean
+  onNavigate: () => void
 }) {
   const signOut = useSignOut()
   const active = (kind: Route['kind'], name?: string) =>
     route.kind === kind && (name === undefined || (route.kind === 'table' && route.name === name)) ? 'active' : undefined
   return (
-    <nav className="sidebar" aria-label="Main">
-      <a className="brand" href={href.routers()}>
+    <nav
+      className={open ? 'sidebar open' : 'sidebar'}
+      aria-label="Main"
+      onClick={(event) => {
+        if ((event.target as HTMLElement).closest('a')) onNavigate()
+      }}
+    >
+      <a className="brand" href={href.home()}>
         <img src="/icon.svg" alt="" width={24} height={24} /> SageBox
       </a>
 
+      <a className={active('home')} href={href.home()}>
+        <Icon name="plus" /> New chat
+      </a>
       <a className={active('routers')} href={href.routers()}>
         <Icon name="router" /> Routers
       </a>
@@ -115,6 +153,7 @@ function Sidebar({
           <Icon name="chat" /> Assistant
         </a>
       </div>
+      <RecentChats route={route} />
 
       <div className="nav-spacer" />
       <a className={active('changes')} href={href.changes()}>
@@ -141,7 +180,10 @@ function Content({ route, routers, assistantRouterId }: { route: Route; routers:
   if (route.kind === 'routers') return <RoutersView />
   if (route.kind === 'changes') return <ChangesView />
   if (route.kind === 'settings') return <SettingsView section={route.section} />
-  if (route.kind === 'assistant') return <AssistantPage routerId={assistantRouterId} />
+  // One element for both, so that the welcome screen turns into the chat it starts without losing it.
+  if (route.kind === 'home' || route.kind === 'assistant') {
+    return <AssistantPage routerId={assistantRouterId} home={route.kind === 'home'} chatId={route.kind === 'assistant' ? route.chatId : undefined} />
+  }
 
   const router = routers.find((r) => r.id === route.routerId)
   if (!router) {
@@ -176,6 +218,7 @@ export default function App() {
   const settings = useSettings()
   const changes = useChanges()
   const [searching, setSearching] = useState(false)
+  const [navOpen, setNavOpen] = useState(false)
   const [chatOpen, setChatOpen] = useState(() => readFlag(CHAT_OPEN))
   const [chatWidth, setChatWidth] = useState(readChatWidth)
   const [remembered] = useState(() => {
@@ -252,13 +295,15 @@ export default function App() {
   }
 
   const actions: PaletteAction[] = [
+    { title: 'New chat', run: () => window.location.assign(href.home()) },
     { title: 'Toggle the assistant panel', hint: 'Ctrl J', run: () => toggleChat() },
     { title: 'Theme: follow the system', run: () => setTheme('system') },
     { title: 'Theme: light', run: () => setTheme('light') },
     { title: 'Theme: dark', run: () => setTheme('dark') },
   ]
 
-  const showPanel = chatOpen && route.kind !== 'assistant' // the assistant page is the same chat, in full
+  const onAssistant = route.kind === 'home' || route.kind === 'assistant'
+  const showPanel = chatOpen && !onAssistant // the assistant page is the same chat, in full
 
   if (routers.isError && routers.error instanceof ApiError && routers.error.status === 401) {
     return (
@@ -276,14 +321,20 @@ export default function App() {
         selected={selected}
         specs={specs.data ?? []}
         waiting={(changes.data ?? []).filter(needsDecision).length}
+        open={navOpen}
+        onNavigate={() => setNavOpen(false)}
       />
+      {navOpen ? <div className="nav-backdrop" onClick={() => setNavOpen(false)} /> : null}
       <header className="topbar">
-        <span className="muted">{selected && routeRouterId ? selected.title : 'All routers'}</span>
+        <button type="button" className="icon-button nav-toggle" aria-label="Menu" aria-expanded={navOpen} onClick={() => setNavOpen((value) => !value)}>
+          <Icon name="list" />
+        </button>
+        <span className="muted">{selected && routeRouterId ? selected.title : onAssistant ? '' : 'All routers'}</span>
         <span className="spacer" />
         <button type="button" className="search-button" onClick={() => setSearching(true)} aria-label="Search">
           <Icon name="search" size={15} /> Search <kbd>Ctrl K</kbd>
         </button>
-        {route.kind === 'assistant' ? null : (
+        {onAssistant ? null : (
           <button type="button" className={chatOpen ? 'search-button active' : 'search-button'} onClick={() => toggleChat()} aria-pressed={chatOpen}>
             <Icon name="chat" size={15} /> Assistant <kbd>Ctrl J</kbd>
           </button>
@@ -291,7 +342,7 @@ export default function App() {
         {session.data?.demo ? <span className="badge">demo mode: fake routers</span> : null}
         {session.data && !session.data.keychain ? <span className="badge bad">no OS keychain: passwords cannot be saved</span> : null}
       </header>
-      <main className={route.kind === 'assistant' ? 'content flush' : 'content'}>
+      <main className={onAssistant ? 'content flush' : 'content'}>
         <Content route={route} routers={routerList} assistantRouterId={selected?.connected ? selected.id : null} />
       </main>
       {showPanel ? (
