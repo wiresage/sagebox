@@ -14,6 +14,8 @@ import type {
   ModelList,
   NeighborsResponse,
   ProviderTest,
+  PromptKind,
+  PromptsResponse,
   ProvidersResponse,
   ProviderStatus,
   Router,
@@ -334,4 +336,28 @@ export function useClaudeAccount(enabled: boolean, watching: boolean) {
 
 export function useClaudeLogin() {
   return useMutation({ mutationFn: () => api.post<{ started: boolean }>('/api/agent/claude-code/login', {}) })
+}
+
+// the owner's prompts ---------------------------------------------------------------------------------------------------
+
+export function usePrompts() {
+  return useQuery({ queryKey: ['prompts'], queryFn: () => api.get<PromptsResponse>('/api/prompts'), retry: false })
+}
+
+export function usePromptActions() {
+  const client = useQueryClient()
+  const changed = () => {
+    void client.invalidateQueries({ queryKey: ['prompts'] })
+    void client.invalidateQueries({ queryKey: agentKeys.chats }) // older chats say their instructions are not today's
+  }
+  return {
+    add: useMutation({ mutationFn: (body: { kind: PromptKind; title: string; body: string }) => api.post('/api/prompts', body), onSuccess: changed }),
+    update: useMutation({
+      mutationFn: ({ id, patch }: { id: string; patch: { title?: string; body?: string; enabled?: boolean } }) => api.patch(`/api/prompts/${id}`, patch),
+      onSuccess: changed,
+    }),
+    reset: useMutation({ mutationFn: (id: string) => api.post(`/api/prompts/${id}/reset`), onSuccess: changed }),
+    remove: useMutation({ mutationFn: (id: string) => api.del(`/api/prompts/${id}`), onSuccess: changed }),
+    order: useMutation({ mutationFn: (body: { kind: PromptKind; ids: string[] }) => api.put('/api/prompts/order', body), onSuccess: changed }),
+  }
 }

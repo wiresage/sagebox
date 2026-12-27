@@ -5,11 +5,13 @@ import { api, describeError } from '../api/client'
 import { useComponents, useSecretPlace, useSession, useSettings } from '../api/hooks'
 import type { Settings } from '../api/types'
 import { AssistantSettings } from '../components/AssistantSettings'
+import { PromptSettings } from '../components/PromptSettings'
 import { useToast } from '../components/toast-context'
 import { href, SETTINGS_SECTIONS, type SettingsSection } from '../lib/route'
 
 const TITLES: Record<SettingsSection, string> = {
   assistant: 'Assistant',
+  instructions: 'Instructions',
   appearance: 'Appearance',
   safety: 'Safety',
   components: 'Components',
@@ -156,6 +158,7 @@ export function SettingsView({ section }: { section: SettingsSection }) {
         </nav>
         <div className="settings-body">
           {section === 'assistant' ? <AssistantSettings /> : null}
+          {section === 'instructions' ? <PromptSettings /> : null}
           {section === 'appearance' ? form((initial) => <Appearance initial={initial} />) : null}
           {section === 'safety' ? form((initial) => <Safety initial={initial} />) : null}
           {section === 'components' ? <Components /> : null}

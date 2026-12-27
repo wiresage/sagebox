@@ -1,6 +1,6 @@
 /** Hash routes: #/routers, #/r/<id>/dashboard, #/r/<id>/table/<name>, #/r/<id>/menu?path=/ip/pool, #/r/<id>/terminal, #/settings */
 
-export const SETTINGS_SECTIONS = ['assistant', 'appearance', 'safety', 'components', 'about'] as const
+export const SETTINGS_SECTIONS = ['assistant', 'instructions', 'appearance', 'safety', 'components', 'about'] as const
 
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number]
 
