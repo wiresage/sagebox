@@ -1,0 +1,155 @@
+name: Container
+
+# The image of server mode (docs/getting-started/docker.md). Pull requests build and try it and publish nothing. Pushes to master and
+# to feat/web-app and version tags publish ghcr.io/wiresage/sagebox (amd64 and arm64) and, next to it, the compose file as the OCI
+# artifact ghcr.io/wiresage/sagebox-compose, then start exactly what was published and sign in to it.
+#
+# Actions are pinned by commit; Dependabot raises them.
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master, feat/web-app]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: container-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+env:
+  IMAGE: ghcr.io/wiresage/sagebox
+  COMPOSE_ARTIFACT: ghcr.io/wiresage/sagebox-compose
+
+jobs:
+  build:
+    name: Build and try
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: The newest RouterOS skills
+        id: skills
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "commit=$(gh api repos/wiresage/routeros-skills/commits/HEAD --jq .sha)" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          load: true
+          tags: sagebox:ci
+          build-args: SKILLS_COMMIT=${{ steps.skills.outputs.commit }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Start it with compose and sign in
+        run: |
+          printf 'services:\n  sagebox:\n    image: sagebox:ci\n    pull_policy: never\n' > "$RUNNER_TEMP/local.yml"
+          python3 scripts/smoke_container.py -f docker-compose.yml -f "$RUNNER_TEMP/local.yml"
+
+  publish:
+    name: Publish the image
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      tag: ${{ steps.meta.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Tags and labels
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=ref,event=branch
+            type=semver,pattern={{version}}
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=sha
+
+      - name: The newest RouterOS skills and the version shown in the app
+        id: build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "skills=$(gh api repos/wiresage/routeros-skills/commits/HEAD --jq .sha)" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            # PEP 440 for the Python metadata: 0.1.0-alpha.1 -> 0.1.0a1
+            version="$(printf '%s' "${GITHUB_REF_NAME#v}" | sed -E 's/-alpha\.([0-9]+)/a\1/; s/-beta\.([0-9]+)/b\1/; s/-rc\.([0-9]+)/rc\1/; s/-dev\.([0-9]+)/.dev\1/')"
+          else
+            version="0.0.0+g${GITHUB_SHA::7}"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            SKILLS_COMMIT=${{ steps.build.outputs.skills }}
+            VERSION=${{ steps.build.outputs.version }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  compose:
+    name: Publish the compose file and try what was published
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    env:
+      TAG: ${{ needs.publish.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish the compose file, pinned to the image just pushed
+        run: |
+          docker compose version
+          SAGEBOX_VERSION="$TAG" docker compose -f docker-compose.yml publish --resolve-image-digests -y "$COMPOSE_ARTIFACT:$TAG"
+          if [ "$GITHUB_REF_NAME" = "master" ]; then
+            SAGEBOX_VERSION="$TAG" docker compose -f docker-compose.yml publish --resolve-image-digests -y "$COMPOSE_ARTIFACT:latest"
+          fi
+
+      - name: Start the published compose artifact and image, and sign in
+        run: python3 scripts/smoke_container.py -f "oci://$COMPOSE_ARTIFACT:$TAG"
+
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+
+      - name: The arm64 image starts and its native libraries load
+        run: |
+          docker run --rm --platform linux/arm64 "$IMAGE:$TAG" --version
+          docker run --rm --platform linux/arm64 --entrypoint python "$IMAGE:$TAG" -c "import platform, cryptography.hazmat.primitives.ciphers.aead, nacl.bindings, copilot, sagebox.server; print(platform.machine())"
