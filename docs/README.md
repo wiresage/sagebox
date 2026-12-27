@@ -4,7 +4,8 @@ Complete documentation for SageBox.
 
 ## Getting Started
 
-- **[Installation](getting-started/installation.md)** - Install SageBox or run it from source
+- **[Docker](getting-started/docker.md)** - Run SageBox as a web app, with HTTPS, discovery and backups
+- **[Installation](getting-started/installation.md)** - Install the desktop app or run it from source
 - **[Development](getting-started/development.md)** - Build, run and test
 
 ## Reference
