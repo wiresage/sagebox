@@ -32,7 +32,7 @@ def _sse(payload: dict[str, Any]) -> bytes:
 
 
 class MockLLM:
-    def __init__(self, responses: list[Response], models: tuple[str, ...] = ("mock-model",)) -> None:
+    def __init__(self, responses: list[Response], models: tuple[str, ...] = ("mock-model",), port: int = 0) -> None:
         self.responses = list(responses)
         self.models = models
         self.requests: list[dict[str, Any]] = []
@@ -93,7 +93,7 @@ class MockLLM:
                 self.wfile.write(b"data: [DONE]\n\n")
                 self.wfile.flush()
 
-        self._server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self._server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
         self.url = f"http://127.0.0.1:{self._server.server_address[1]}/v1"
         self._thread = threading.Thread(target=self._server.serve_forever, daemon=True)
 
