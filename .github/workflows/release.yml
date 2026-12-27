@@ -124,6 +124,9 @@ jobs:
           npm run build
 
       - name: Bundle the RouterOS knowledge
+        env:
+          # Asking for the newest commit without a token shares a small rate limit with everyone on the runner's address.
+          GITHUB_TOKEN: ${{ github.token }}
         run: uv run --no-sync python scripts/sync_skills.py
 
       - name: Draw the icons
