@@ -1,9 +1,40 @@
 import { useState } from 'react'
 
 import { describeError } from '../api/client'
-import { useClearProviderKey, useProviders, useSaveProvider, useSetActiveProvider, useTestProvider } from '../api/hooks'
+import { useClaudeAccount, useClaudeLogin, useClearProviderKey, useProviders, useSaveProvider, useSetActiveProvider, useTestProvider } from '../api/hooks'
 import type { ProviderStatus } from '../api/types'
 import { useToast } from './toast-context'
+
+/** A Claude plan has no key to type: the person signs in to their own Claude Code, on Anthropic's page. */
+function ClaudePlan({ provider }: { provider: ProviderStatus }) {
+  const login = useClaudeLogin()
+  const account = useClaudeAccount(true, login.isSuccess)
+  const data = account.data
+  return (
+    <div className="form">
+      <p className="muted">{provider.note}</p>
+      {account.isError ? <p className="error-text">{describeError(account.error)}</p> : null}
+      {data ? <p className={data.signed_in ? 'ok-text' : 'error-text'}>{data.message}</p> : <p className="muted">Checking Claude Code...</p>}
+      {data && !data.installed ? (
+        <p className="muted">
+          <a href={provider.help_url}>How to install Claude Code</a>
+        </p>
+      ) : null}
+      {login.isSuccess && !data?.signed_in ? <p className="muted">Finish signing in in the browser window that opened.</p> : null}
+      {login.isError ? <p className="error-text">{describeError(login.error)}</p> : null}
+      <div className="actions">
+        {data?.installed && !data.signed_in ? (
+          <button type="button" className="primary" disabled={login.isPending} onClick={() => login.mutate()}>
+            Sign in with Claude
+          </button>
+        ) : null}
+        <button type="button" disabled={account.isFetching} onClick={() => void account.refetch()}>
+          Check again
+        </button>
+      </div>
+    </div>
+  )
+}
 
 function ProviderForm({ provider }: { provider: ProviderStatus }) {
   const toast = useToast()
@@ -134,7 +165,7 @@ export function AssistantSettings() {
           ))}
         </select>
       </label>
-      <ProviderForm key={current.id} provider={current} />
+      {current.id === 'claude-code' ? <ClaudePlan provider={current} /> : <ProviderForm key={current.id} provider={current} />}
     </div>
   )
 }

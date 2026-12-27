@@ -56,10 +56,10 @@ def conversation(ws: Any, text: str, **extra: Any) -> list[dict[str, Any]]:
 def test_the_providers_are_listed_with_what_each_needs(client: TestClient) -> None:
     body = client.get("/api/providers").json()
     assert body["active"] == "copilot"
-    assert [p["id"] for p in body["providers"]] == ["copilot", "openai", "anthropic", "compatible"]
+    assert [p["id"] for p in body["providers"]] == ["copilot", "openai", "anthropic", "claude-code", "compatible"]
     copilot = body["providers"][0]
     assert copilot["auth"] == "github_token" and copilot["ready"] is False and "GitHub token" in copilot["problem"]
-    assert body["providers"][3]["needs_base_url"] is True
+    assert body["providers"][4]["needs_base_url"] is True
 
 
 def test_a_key_is_stored_in_the_keychain_and_never_returned(client: TestClient, state: AppState) -> None:

@@ -12,6 +12,7 @@ import httpx
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field
 
+from sagebox.agent import claude_code
 from sagebox.agent.chat import ChatBusy, ChatNotFound
 from sagebox.agent.config import check_base_url
 from sagebox.agent.events import dump
@@ -127,7 +128,7 @@ async def _models(
     try:
         if try_url and provider.info.needs_base_url:
             chosen = replace(chosen, base_url=check_base_url(try_url))
-        if provider_id == "copilot":
+        if provider_id in ("copilot", "claude-code"):
             models = await agent.runtime.list_models(provider.session_provider(chosen, secret))
         else:
             provider.session_provider(
@@ -157,6 +158,9 @@ async def provider_models(provider_id: str, state: State) -> Any:
 @router.post("/api/providers/{provider_id}/test", response_model=None)
 async def test_provider(provider_id: str, state: State, body: ProviderTry | None = None) -> Any:
     """Try a key without saving it: list the models it can use. The models come back so the person can see what it unlocks."""
+    if provider_id == "claude-code" and not state.demo:
+        found = await claude_code.account()
+        return {"ok": found["signed_in"], "message": found["message"], "models": claude_code.MODELS if found["signed_in"] else []}
     try:
         models, live, note = await _models(state, provider_id, body.api_key if body else None, body.base_url if body else None)
     except KeyError as exc:
@@ -164,6 +168,24 @@ async def test_provider(provider_id: str, state: State, body: ProviderTry | None
     if live:
         return {"ok": True, "message": f"Connected. {len(models)} models available.", "models": models}
     return {"ok": False, "message": note or "The service returned no models.", "models": []}
+
+
+@router.get("/api/agent/claude-code")
+async def claude_account(state: State) -> dict[str, Any]:
+    if state.demo:
+        return {"installed": False, "signed_in": False, "plan": None, "message": "Demo mode: Claude Code is not contacted."}
+    return await claude_code.account()
+
+
+@router.post("/api/agent/claude-code/login", status_code=202, response_model=None)
+async def claude_login(state: State) -> Any:
+    if state.demo:
+        return problem(400, "demo_mode", "Demo mode: Claude Code is not contacted.")
+    try:
+        await claude_code.start_login()
+    except OSError as exc:
+        return problem(400, "claude_code_unavailable", str(exc))
+    return {"started": True}
 
 
 # Chats ------------------------------------------------------------------------------------------------------------------

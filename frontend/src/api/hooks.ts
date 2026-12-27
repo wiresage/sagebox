@@ -6,7 +6,7 @@ import type {
   Change,
   ChangeCardData,
   ChatDetail,
-  ChatSummary,
+  ChatSummary, ClaudeAccount,
   MenuData,
   ModelList,
   NeighborsResponse,
@@ -278,4 +278,18 @@ export function useChangeAction(id: string, action: 'approve' | 'reject' | 'keep
       void client.invalidateQueries({ queryKey: changeKeys.list })
     },
   })
+}
+
+export function useClaudeAccount(enabled: boolean, watching: boolean) {
+  return useQuery({
+    queryKey: ['claude-account'],
+    queryFn: () => api.get<ClaudeAccount>('/api/agent/claude-code'),
+    enabled,
+    // While the browser sign-in is open, look again until it lands.
+    refetchInterval: (query) => (watching && !query.state.data?.signed_in ? 3000 : false),
+  })
+}
+
+export function useClaudeLogin() {
+  return useMutation({ mutationFn: () => api.post<{ started: boolean }>('/api/agent/claude-code/login', {}) })
 }

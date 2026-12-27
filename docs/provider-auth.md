@@ -1,6 +1,6 @@
 # Provider authentication
 
-How SageBox signs in to each AI provider, what the providers' terms allow for a third-party desktop app, and what the PoC does. Checked on 2026-11-02. Provider terms change, so each row says when to look again.
+How SageBox signs in to each AI provider, what the providers' terms allow for a third-party desktop app, and what the PoC does. Checked on 2026-11-02; the Anthropic section again on 2026-12-27. Provider terms change, so each row says when to look again.
 
 ## Rules SageBox follows
 
@@ -14,7 +14,7 @@ How SageBox signs in to each AI provider, what the providers' terms allow for a 
 |---|---|---|---|
 | GitHub Copilot | Not applicable (a GitHub token is the credential) | Yes, officially, through the Copilot SDK | Token pasted in Settings; "Sign in with GitHub" is the next step |
 | OpenAI | Yes (BYOK) | Possible for open-source and locally hosted apps (preview); not for paid or hosted apps without OpenAI's approval | API key only; ChatGPT sign-in documented as a next step |
-| Anthropic | Yes (BYOK) | No. Anthropic bars third-party apps from offering it | API key only |
+| Anthropic | Yes (BYOK) | No own claude.ai login. The person's own Claude Code can be used (see below) | API key, or the person's own Claude Code |
 
 ## GitHub Copilot
 
@@ -42,10 +42,17 @@ Sources: [overview](https://developers.openai.com/siwc), [request a client ID](h
 
 ## Anthropic
 
-- **API key only.** Anthropic's legal page for Claude Code ("Authentication and credential use") says that developers who build products or services on Claude, including with the Agent SDK, should use API key authentication through the Claude Console or a supported cloud provider. It says Anthropic does not permit third-party developers to offer Claude.ai login in their own apps or to route requests through Free, Pro, Max or Ultra plan credentials for their users, and that developers may not collect, store or intermediate Claude.ai credentials or session tokens.
-- The page does allow an end user to sign in to the unmodified Claude Code binary with their own subscription. That is a different product from SageBox and is not used.
-- **PoC:** BYOK with `type: "anthropic"` and `https://api.anthropic.com`, key in the keychain. Amazon Bedrock, Google Cloud and Microsoft Foundry credentials are the supported alternatives for later.
-- Source: [Legal and compliance](https://code.claude.com/docs/en/legal-and-compliance).
+Two ways, listed as two providers.
+
+**API key (BYOK)** with `type: "anthropic"` and `https://api.anthropic.com`, key in the keychain. This is what Anthropic tells developers to use. Amazon Bedrock, Google Cloud and Microsoft Foundry credentials are the supported alternatives for later.
+
+**Claude plan (through Claude Code)**, added 2026-12-27. SageBox runs the unmodified `claude` program the person installed, one `claude -p` process per chat turn, and the turn counts against the plan that program is signed in with.
+
+- What the terms say (checked 2026-12-27): third-party developers may not offer claude.ai login in their apps, route requests through plan credentials on behalf of users, or collect, store or intermediate credentials or session tokens. The same page says none of this prevents an end user from signing in to the unmodified Claude Code binary with their own subscription, including where a platform hosts it, if the binary is unmodified, its sign-in methods are left alone and each user authenticates for themselves. Sources: [legal and compliance](https://code.claude.com/docs/en/legal-and-compliance), [Agent SDK overview](https://code.claude.com/docs/en/agent-sdk/overview).
+- What SageBox does to stay inside that: no login screen of its own (the Settings button runs `claude auth login`, which opens Anthropic's page), no `setup-token` field, no reading of `~/.claude` credentials, no change to the binary. It reads only `claude auth status` to say whether there is a sign-in and which plan.
+- **What is not settled.** The Agent SDK page also says Anthropic does not allow third-party developers to offer "claude.ai login or rate limits for their products" without approval, and no page says whether an app that drives the person's own CLI counts as that. Treat this provider as fine for the owner's own use of this private PoC and **ask Anthropic before SageBox is distributed to other people**, or remove the provider from that build.
+- How the turn is fenced in: built-in tools off (`--tools ToolSearch`), only `mcp__sagebox__*` allowed with `--permission-mode dontAsk`, no user or project settings, hooks, plugins or MCP servers (`--setting-sources ""`, `--strict-mcp-config`), nothing saved to disk (`--no-session-persistence`, so earlier messages go along as text), and `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` and `ANTHROPIC_BASE_URL` removed from its environment so it cannot silently bill a key. Router tools reach it through a loopback MCP server with a fresh token per turn (`agent/mcp_http.py`).
+- Checked live on 2026-12-27 with Claude Code 2.1.341 and a Pro plan: sign-in status, a tool call, a deferred tool. The sign-in button was not tried (the machine was already signed in).
 
 ## Other endpoints
 

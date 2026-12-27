@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import Any, Protocol
 
 from sagebox import paths
+from sagebox.agent.claude_code import MODELS, ClaudeCodeTurns
 from sagebox.agent.events import AgentEvent, Custom, RunFailed, TextDelta, TextDone, ToolFinished, ToolStarted
 from sagebox.agent.prompt import IDENTITY, TONE
 from sagebox.agent.providers.base import SessionProvider
@@ -429,6 +430,49 @@ def _prompt_with_history(request: RunRequest) -> str:
     return f"This chat continues an earlier conversation. Earlier messages, oldest first:\n\n{earlier}\n\nNew message from the person:\n{request.prompt}"
 
 
+# Claude Code ------------------------------------------------------------------------------------------------------------
+
+
+class RoutingRuntime:
+    """The Copilot SDK for every provider except the Claude plan, which runs on the person's own Claude Code."""
+
+    def __init__(self, copilot: AgentRuntime | None = None) -> None:
+        self._copilot = copilot or CopilotRuntime()
+        self._claude = ClaudeCodeTurns()
+
+    async def run(self, request: RunRequest) -> AsyncIterator[AgentEvent]:
+        if not _is_claude(request.provider):
+            async for event in self._copilot.run(request):
+                yield event
+            return
+        async for event in self._claude.run(
+            request.chat_id,
+            _prompt_with_history(request),
+            request.system_prompt,
+            request.tools,
+            request.provider.model,
+            request.provider.effort,
+        ):
+            yield event
+
+    async def cancel(self, chat_id: str) -> None:
+        await self._claude.cancel(chat_id)
+        await self._copilot.cancel(chat_id)
+
+    async def forget(self, chat_id: str) -> None:
+        await self._copilot.forget(chat_id)  # Claude Code saves nothing, so only the Copilot runtime has files of a chat
+
+    async def list_models(self, provider: SessionProvider) -> list[str]:
+        return list(MODELS) if _is_claude(provider) else await self._copilot.list_models(provider)
+
+    async def close(self) -> None:
+        await self._copilot.close()
+
+
+def _is_claude(provider: SessionProvider) -> bool:
+    return provider.extra.get("runtime") == "claude-code"
+
+
 # Scripted runtime --------------------------------------------------------------------------------------------------------
 
 
@@ -509,6 +553,7 @@ __all__ = [
     "Call",
     "CopilotRuntime",
     "Fail",
+    "RoutingRuntime",
     "RunRequest",
     "Say",
     "ScriptedRuntime",

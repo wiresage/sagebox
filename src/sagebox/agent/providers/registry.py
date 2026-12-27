@@ -3,10 +3,16 @@
 from __future__ import annotations
 
 from sagebox.agent.providers.base import Provider
-from sagebox.agent.providers.builtin import AnthropicProvider, CompatibleProvider, CopilotProvider, OpenAIProvider
+from sagebox.agent.providers.builtin import (
+    AnthropicProvider,
+    ClaudeCodeProvider,
+    CompatibleProvider,
+    CopilotProvider,
+    OpenAIProvider,
+)
 
 PROVIDERS: dict[str, Provider] = {
-    p.info.id: p for p in (CopilotProvider(), OpenAIProvider(), AnthropicProvider(), CompatibleProvider())
+    p.info.id: p for p in (CopilotProvider(), OpenAIProvider(), AnthropicProvider(), ClaudeCodeProvider(), CompatibleProvider())
 }
 
 

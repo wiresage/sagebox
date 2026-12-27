@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from sagebox.agent.claude_code import find_cli
 from sagebox.agent.providers.base import ProviderInfo, ProviderNotReady, ProviderSettings, SessionProvider
 
 GITHUB_TOKEN_PREFIXES = ("github_pat_", "gho_", "ghu_")
@@ -87,6 +88,30 @@ class AnthropicProvider:
             model=settings.model or self.info.default_model,
             provider={"type": "anthropic", "base_url": settings.base_url or self.info.default_base_url, "api_key": secret},
             effort=settings.effort or None,
+        )
+
+
+class ClaudeCodeProvider:
+    """A Claude plan, through the person's own Claude Code. SageBox holds no credential (docs/provider-auth.md)."""
+
+    info = ProviderInfo(
+        id="claude-code",
+        label="Claude plan (through Claude Code)",
+        auth="none",
+        default_model="sonnet",
+        help_url="https://code.claude.com/docs/en/setup",
+        note=(
+            "Uses the Claude Code installed on this computer and the plan it is signed in with, so no API key is needed. "
+            "Signing in happens on Anthropic's own page; SageBox never sees your password or token."
+        ),
+        refusal_hint="Sign in again with the button in Settings, and check that the plan includes the model.",
+    )
+
+    def session_provider(self, settings: ProviderSettings, secret: str | None) -> SessionProvider:
+        if find_cli() is None:
+            raise ProviderNotReady("Claude Code is not installed on this computer. Settings says where to get it.")
+        return SessionProvider(
+            model=settings.model or self.info.default_model, effort=settings.effort or None, extra={"runtime": "claude-code"}
         )
 
 

@@ -131,6 +131,8 @@ export type ProvidersResponse = { active: string; providers: ProviderStatus[] }
 
 export type ModelList = { models: string[]; live: boolean; message: string | null }
 
+export type ClaudeAccount = { installed: boolean; signed_in: boolean; plan: string | null; message: string }
+
 export type ProviderTest = { ok: boolean; message: string; models: string[] }
 
 export type ChatSummary = { id: string; title: string; provider: string; model: string; created_at: string; updated_at: string }

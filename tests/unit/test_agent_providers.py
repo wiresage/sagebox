@@ -10,8 +10,8 @@ from sagebox.db import Database
 from sagebox.secrets import MemorySecretStore
 
 
-def test_the_registry_has_the_four_providers() -> None:
-    assert list(PROVIDERS) == ["copilot", "openai", "anthropic", "compatible"]
+def test_the_registry_has_the_providers() -> None:
+    assert list(PROVIDERS) == ["copilot", "openai", "anthropic", "claude-code", "compatible"]
     with pytest.raises(KeyError, match="Known providers"):
         get_provider("nope")
 
