@@ -152,7 +152,10 @@ async def provider_models(provider_id: str, state: State) -> Any:
         models, live, note = await _models(state, provider_id)
     except KeyError as exc:
         return problem(404, "provider_not_found", exc.args[0])
-    return {"models": models, "live": live, "message": note}
+    details = None
+    if provider_id == "claude-code" and live:
+        details = await claude_code.models()  # cached: the call above just filled it
+    return {"models": models, "live": live, "message": note, "details": details}
 
 
 @router.post("/api/providers/{provider_id}/test", response_model=None)
@@ -160,7 +163,8 @@ async def test_provider(provider_id: str, state: State, body: ProviderTry | None
     """Try a key without saving it: list the models it can use. The models come back so the person can see what it unlocks."""
     if provider_id == "claude-code" and not state.demo:
         found = await claude_code.account()
-        return {"ok": found["signed_in"], "message": found["message"], "models": claude_code.MODELS if found["signed_in"] else []}
+        listed = (await _models(state, provider_id))[0] if found["signed_in"] else []
+        return {"ok": found["signed_in"], "message": found["message"], "models": listed}
     try:
         models, live, note = await _models(state, provider_id, body.api_key if body else None, body.base_url if body else None)
     except KeyError as exc:
@@ -174,7 +178,15 @@ async def test_provider(provider_id: str, state: State, body: ProviderTry | None
 async def claude_account(state: State) -> dict[str, Any]:
     if state.demo:
         return {"installed": False, "signed_in": False, "plan": None, "message": "Demo mode: Claude Code is not contacted."}
-    return await claude_code.account()
+    return {**await claude_code.account(), "version": await claude_code.version()}
+
+
+@router.post("/api/agent/claude-code/update", response_model=None)
+async def claude_update(state: State) -> Any:
+    if state.demo:
+        return problem(400, "demo_mode", "Demo mode: Claude Code is not contacted.")
+    ok, message = await claude_code.update()
+    return {"ok": ok, "message": message, "version": await claude_code.version()}
 
 
 @router.post("/api/agent/claude-code/login", status_code=202, response_model=None)

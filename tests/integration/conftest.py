@@ -1,4 +1,4 @@
-"""Fixtures for tests that need the RouterOS lab (two CHR containers, see docs/development.md).
+"""Fixtures for tests that need the RouterOS lab (two CHR containers, see docs/getting-started/development.md).
 
 The lab is configured with environment variables and the tests skip themselves without them::
 

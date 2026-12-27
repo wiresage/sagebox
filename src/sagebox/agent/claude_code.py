@@ -16,6 +16,7 @@ import os
 import secrets
 import shutil
 import tempfile
+import time
 from collections import deque
 from collections.abc import AsyncIterator
 from pathlib import Path
@@ -33,8 +34,9 @@ RUN_TIMEOUT = 600.0
 _STATUS_TIMEOUT = 20.0
 _LOGIN_TIMEOUT = 300.0
 _PREFIX = f"mcp__{SERVER_NAME}__"
-#: The aliases the CLI resolves to the newest model of each family that the plan includes.
-MODELS = ["sonnet", "opus", "haiku"]
+_MODELS_TIMEOUT = 30.0
+_UPDATE_TIMEOUT = 300.0
+_MODELS_TTL = 600.0
 #: With these set the CLI would bill an API key or talk to another server instead of using the person's plan.
 _SCRUBBED_ENV = frozenset(
     {"ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL", "CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT"}
@@ -58,6 +60,113 @@ def _environment() -> dict[str, str]:
     env = {k: v for k, v in os.environ.items() if k not in _SCRUBBED_ENV}
     env["CLAUDE_CODE_DISABLE_AUTO_MEMORY"] = "1"
     return env
+
+
+_models_cache: tuple[tuple[str, float], float, list[dict[str, Any]]] | None = None
+
+
+def parse_models(listed: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The CLI's model list as the picker shows it. Its "default" entry is not a model of its own: it marks the recommended one."""
+    default = next((m.get("resolvedModel") for m in listed if m.get("value") == "default"), None)
+    return [
+        {
+            "id": str(m["value"]),
+            "name": str(m.get("displayName") or m["value"]),
+            "description": str(m.get("description") or ""),
+            "efforts": [str(e) for e in m.get("supportedEffortLevels") or []],
+            "recommended": bool(default) and m.get("resolvedModel") == default,
+            "more": bool(m.get("overflow")),
+        }
+        for m in listed
+        if m.get("value") and m.get("value") != "default"
+    ]
+
+
+async def models() -> list[dict[str, Any]]:
+    """The models of the signed in plan, as the installed CLI reports them. A newer CLI knows newer models. No model is called."""
+    global _models_cache
+    cli = find_cli()
+    if cli is None:
+        raise FileNotFoundError(_MISSING)
+    key = (cli, os.path.getmtime(cli))
+    if _models_cache and _models_cache[0] == key and time.monotonic() - _models_cache[1] < _MODELS_TTL:
+        return _models_cache[2]
+    workdir = paths.data_dir() / "claude-code"
+    workdir.mkdir(parents=True, exist_ok=True)
+    process = await asyncio.create_subprocess_exec(
+        cli,
+        "-p",
+        "--input-format",
+        "stream-json",
+        "--output-format",
+        "stream-json",
+        "--verbose",
+        "--no-session-persistence",
+        "--setting-sources",
+        "",
+        "--strict-mcp-config",
+        stdin=asyncio.subprocess.PIPE,
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.DEVNULL,
+        cwd=workdir,
+        env=_environment(),
+    )
+    request = {"type": "control_request", "request_id": "models", "request": {"subtype": "initialize"}}
+    try:
+        output, _ = await asyncio.wait_for(process.communicate(json.dumps(request).encode() + b"\n"), _MODELS_TIMEOUT)
+    finally:
+        if process.returncode is None:
+            process.kill()
+    for raw in output.splitlines():
+        try:
+            line = json.loads(raw)
+        except ValueError:
+            continue
+        if line.get("type") == "control_response":
+            # The answer also names the account; only the models are read.
+            found = parse_models(((line.get("response") or {}).get("response") or {}).get("models") or [])
+            if found:
+                _models_cache = (key, time.monotonic(), found)
+            return found
+    return []
+
+
+async def _output(cli: str, *arguments: str, timeout: float) -> tuple[int, str]:
+    process = await asyncio.create_subprocess_exec(
+        cli, *arguments, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT, env=_environment()
+    )
+    try:
+        output, _ = await asyncio.wait_for(process.communicate(), timeout)
+    finally:
+        if process.returncode is None:
+            process.kill()
+    return process.returncode or 0, output.decode(errors="replace").strip()
+
+
+async def version() -> str | None:
+    cli = find_cli()
+    if cli is None:
+        return None
+    try:
+        code, text = await _output(cli, "--version", timeout=_STATUS_TIMEOUT)
+    except (OSError, TimeoutError):
+        return None
+    return text.split()[0] if code == 0 and text else None
+
+
+async def update() -> tuple[bool, str]:
+    """Run the CLI's own updater, when the person asks for it: a newer CLI lists newer models."""
+    global _models_cache
+    cli = find_cli()
+    if cli is None:
+        return False, _MISSING
+    try:
+        code, text = await _output(cli, "update", timeout=_UPDATE_TIMEOUT)
+    except (OSError, TimeoutError) as exc:
+        return False, f"The update did not finish ({type(exc).__name__})."
+    _models_cache = None
+    last = " ".join(text.splitlines()[-2:])[-300:]
+    return code == 0, last or ("Claude Code is up to date." if code == 0 else "The update failed.")
 
 
 async def account() -> dict[str, Any]:

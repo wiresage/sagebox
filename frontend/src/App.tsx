@@ -1,12 +1,13 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { lazy, Suspense, useEffect, useState } from 'react'
 
-import { ApiError } from './api/client'
+import { api, ApiError } from './api/client'
 import { useChanges, useRouters, useSession, useSettings, useTableSpecs } from './api/hooks'
-import type { Router, TableSpec } from './api/types'
+import type { Router, Settings, TableSpec } from './api/types'
 import { AssistantPage, ChatPanel } from './components/ChatPanel'
 import { Icon, type IconName } from './components/Icon'
 import { RouterGate } from './components/RouterGate'
-import { SearchPalette } from './components/SearchPalette'
+import { SearchPalette, type PaletteAction } from './components/SearchPalette'
 import { clampChatWidth, readChatWidth, writeChatWidth } from './lib/chatWidth'
 import { href, routerIdOf, type Route } from './lib/route'
 import { needsDecision } from './lib/changes'
@@ -132,7 +133,7 @@ function Sidebar({
 function Content({ route, routers, assistantRouterId }: { route: Route; routers: Router[]; assistantRouterId: string | null }) {
   if (route.kind === 'routers') return <RoutersView />
   if (route.kind === 'changes') return <ChangesView />
-  if (route.kind === 'settings') return <SettingsView />
+  if (route.kind === 'settings') return <SettingsView section={route.section} />
   if (route.kind === 'assistant') return <AssistantPage routerId={assistantRouterId} />
 
   const router = routers.find((r) => r.id === route.routerId)
@@ -179,6 +180,7 @@ export default function App() {
   })
 
   const routerList = routers.data ?? []
+  const client = useQueryClient()
   const routeRouterId = routerIdOf(route)
   const selectedId = routeRouterId ?? remembered ?? routerList[0]?.id ?? null
   const selected = routerList.find((r) => r.id === selectedId) ?? null
@@ -238,6 +240,17 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
+  function setTheme(next: Settings['theme']) {
+    void api.put<Settings>('/api/settings', { theme: next }).then((saved) => client.setQueryData(['settings'], saved))
+  }
+
+  const actions: PaletteAction[] = [
+    { title: 'Toggle the assistant panel', hint: 'Ctrl J', run: () => toggleChat() },
+    { title: 'Theme: follow the system', run: () => setTheme('system') },
+    { title: 'Theme: light', run: () => setTheme('light') },
+    { title: 'Theme: dark', run: () => setTheme('dark') },
+  ]
+
   const showPanel = chatOpen && route.kind !== 'assistant' // the assistant page is the same chat, in full
 
   if (routers.isError && routers.error instanceof ApiError && routers.error.status === 401) {
@@ -277,7 +290,9 @@ export default function App() {
       {showPanel ? (
         <ChatPanel routerId={routeRouterId ?? selected?.id ?? null} width={chatWidth} onResize={resizeChat} onClose={() => toggleChat(false)} />
       ) : null}
-      {searching ? <SearchPalette routerId={routeRouterId ?? selected?.id ?? null} onClose={() => setSearching(false)} /> : null}
+      {searching ? (
+        <SearchPalette routerId={routeRouterId ?? selected?.id ?? null} routers={routerList} specs={specs.data ?? []} actions={actions} onClose={() => setSearching(false)} />
+      ) : null}
     </div>
   )
 }

@@ -129,9 +129,24 @@ export type ProviderStatus = {
 
 export type ProvidersResponse = { active: string; providers: ProviderStatus[] }
 
-export type ModelList = { models: string[]; live: boolean; message: string | null }
+export type ModelDetail = { id: string; name: string; description: string; efforts: string[]; recommended: boolean; more: boolean }
 
-export type ClaudeAccount = { installed: boolean; signed_in: boolean; plan: string | null; message: string }
+export type ModelList = { models: string[]; live: boolean; message: string | null; details?: ModelDetail[] | null }
+
+export type ClaudeAccount = { installed: boolean; signed_in: boolean; plan: string | null; message: string; version?: string | null }
+
+export type Component = { name: string; version: string | null; detail: string; url: string }
+
+export type Metrics = {
+  cpu_frequency: number | null
+  bad_blocks: string | null
+  written_sectors: number | null
+  cpus: { name: string; load: number; irq: number; disk: number }[]
+  health: { name: string; value: string; unit: string }[]
+  connections: number | null
+  max_connections: number | null
+  interfaces: { name: string; rx: number; tx: number; errors: number; drops: number }[]
+}
 
 export type ProviderTest = { ok: boolean; message: string; models: string[] }
 

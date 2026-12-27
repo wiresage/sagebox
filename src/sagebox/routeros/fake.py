@@ -273,6 +273,10 @@ class FakeRouter:
         limit: int | None = None,
         tail: bool = False,
     ) -> RowsResult:
+        if menu == "/system/resource/cpu":
+            load = self.info().cpu_load
+            cores = [{"cpu": f"cpu{n}", "load": max(load + 3 * n - 2, 0), "irq": 0, "disk": 0} for n in range(2)]
+            return RowsResult(total=len(cores), rows=cores)
         with self._lock:
             if menu not in self.tables:
                 raise CommandFailed(f"bad command name {menu.strip('/').split('/')[-1]} (line 1 column 1)")
@@ -300,8 +304,23 @@ class FakeRouter:
                 "free-memory": info.free_memory,
                 "total-hdd-space": info.total_disk,
                 "free-hdd-space": info.free_disk,
+                "cpu-frequency": 1400,
+                "bad-blocks": 0,
+                "write-sect-total": 12_408,
             }
+        if menu == "/ip/firewall/connection/tracking":
+            return {"total-entries": 128, "max-entries": 65_536}
         raise CommandFailed(f"bad command name {menu.strip('/').split('/')[-1]} (line 1 column 1)")
+
+    def read_plain(self, menu: str) -> list[dict[str, Any]]:
+        if menu == "/system/health":
+            return [{"name": "cpu-temperature", "value": 46, "type": "C"}, {"name": "voltage", "value": 24, "type": "V"}]
+        return [self.read_single(menu)]
+
+    def monitor_all_traffic(self) -> list[dict[str, Any]]:
+        with self._lock:
+            names = [r["name"] for r in self.tables["/interface"] if r.get("running")]
+        return [self.monitor_traffic(name) for name in names]
 
     def monitor_traffic(self, interface: str) -> dict[str, Any]:
         with self._lock:

@@ -150,6 +150,16 @@ class RouterSession:
             raise CommandFailed("Unexpected answer from the router.")
         return data
 
+    def read_plain(self, menu: str) -> list[dict[str, Any]]:
+        data = self.run_json(commands.read_plain(menu))
+        items = data if isinstance(data, list) else [data]
+        return [item for item in items if isinstance(item, dict)]
+
+    def monitor_all_traffic(self) -> list[dict[str, Any]]:
+        data = self.run_json(commands.monitor_all_traffic())
+        items = data if isinstance(data, list) else [data]
+        return [item for item in items if isinstance(item, dict)]
+
     def monitor_traffic(self, interface: str) -> dict[str, Any]:
         data = self.run_json(commands.monitor_traffic(interface))
         if isinstance(data, list):

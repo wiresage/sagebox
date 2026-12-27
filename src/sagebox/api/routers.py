@@ -11,6 +11,7 @@ from pydantic import BaseModel
 from sagebox.api.deps import State
 from sagebox.inventory import Router, RouterCreate, RouterUpdate
 from sagebox.routeros.errors import RouterOSError
+from sagebox.routeros.metrics import read_metrics
 from sagebox.routeros.transport import note
 from sagebox.routeros.views import TABLES, menu_for_browser, table
 from sagebox.secrets.redaction import redact_data
@@ -93,6 +94,11 @@ def disconnect(router_id: str, state: State) -> None:
 def dashboard(router_id: str, state: State) -> dict[str, Any]:
     api = state.connections.get(router_id)
     return {"info": api.info().to_dict(), "fetched_at": time.time()}
+
+
+@router.get("/routers/{router_id}/metrics")
+def metrics(router_id: str, state: State) -> dict[str, Any]:
+    return {"metrics": read_metrics(state.connections.get(router_id)), "fetched_at": time.time()}
 
 
 @router.get("/tables")

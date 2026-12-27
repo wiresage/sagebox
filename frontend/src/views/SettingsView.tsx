@@ -1,18 +1,27 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 
 import { api, describeError } from '../api/client'
-import { useSession, useSettings } from '../api/hooks'
+import { useComponents, useSession, useSettings } from '../api/hooks'
 import type { Settings } from '../api/types'
 import { AssistantSettings } from '../components/AssistantSettings'
 import { useToast } from '../components/toast-context'
+import { href, SETTINGS_SECTIONS, type SettingsSection } from '../lib/route'
 
-function SettingsForm({ initial }: { initial: Settings }) {
+const TITLES: Record<SettingsSection, string> = {
+  assistant: 'Assistant',
+  appearance: 'Appearance',
+  safety: 'Safety',
+  components: 'Components',
+  about: 'About',
+}
+
+function SettingsForm({ initial, fields, children }: { initial: Settings; fields: (keyof Settings)[]; children: (draft: Settings, set: (patch: Partial<Settings>) => void) => ReactNode }) {
   const client = useQueryClient()
   const toast = useToast()
   const [draft, setDraft] = useState<Settings>(initial)
   const save = useMutation({
-    mutationFn: (settings: Settings) => api.put<Settings>('/api/settings', settings),
+    mutationFn: (patch: Partial<Settings>) => api.put<Settings>('/api/settings', patch),
     onSuccess: (saved) => {
       client.setQueryData(['settings'], saved)
       toast.show('Settings saved.', 'success')
@@ -24,51 +33,104 @@ function SettingsForm({ initial }: { initial: Settings }) {
       className="form settings-form"
       onSubmit={(event) => {
         event.preventDefault()
-        save.mutate(draft)
+        save.mutate(Object.fromEntries(fields.map((key) => [key, draft[key]])))
       }}
     >
-      <h2>Appearance</h2>
-      <label>
-        Theme
-        <select value={draft.theme} onChange={(event) => setDraft({ ...draft, theme: event.target.value as Settings['theme'] })}>
-          <option value="system">Follow the system</option>
-          <option value="light">Light</option>
-          <option value="dark">Dark</option>
-        </select>
-      </label>
-
-      <h2>Safety</h2>
-      <label>
-        Revert an applied change automatically after (seconds)
-        <input
-          type="number"
-          min={30}
-          max={900}
-          value={draft.safe_mode_seconds}
-          onChange={(event) => setDraft({ ...draft, safe_mode_seconds: Number(event.target.value) })}
-        />
-      </label>
-      <p className="muted">
-        A change is applied inside RouterOS Safe Mode. If nobody keeps or reverts it within this time, it is reverted. If SageBox closes or crashes, RouterOS reverts it as well.
-      </p>
-      <label className="check">
-        <input type="checkbox" checked={draft.strict_script_check} onChange={(event) => setDraft({ ...draft, strict_script_check: event.target.checked })} />
-        Refuse to apply a script when the script check has warnings (not only errors)
-      </label>
-
+      {children(draft, (patch) => setDraft((current) => ({ ...current, ...patch })))}
       {save.isError ? <p className="error-text">{describeError(save.error)}</p> : null}
       <div className="actions">
         <button type="submit" className="primary" disabled={save.isPending}>
-          Save settings
+          Save
         </button>
       </div>
     </form>
   )
 }
 
-export function SettingsView() {
-  const settings = useSettings()
+function Appearance({ initial }: { initial: Settings }) {
+  return (
+    <SettingsForm initial={initial} fields={['theme']}>
+      {(draft, set) => (
+        <label>
+          Theme
+          <select value={draft.theme} onChange={(event) => set({ theme: event.target.value as Settings['theme'] })}>
+            <option value="system">Follow the system</option>
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+          </select>
+        </label>
+      )}
+    </SettingsForm>
+  )
+}
+
+function Safety({ initial }: { initial: Settings }) {
+  return (
+    <SettingsForm initial={initial} fields={['safe_mode_seconds', 'strict_script_check']}>
+      {(draft, set) => (
+        <>
+          <label>
+            Revert an applied change automatically after (seconds)
+            <input type="number" min={30} max={900} value={draft.safe_mode_seconds} onChange={(event) => set({ safe_mode_seconds: Number(event.target.value) })} />
+          </label>
+          <p className="muted">A change is applied inside RouterOS Safe Mode. If nobody keeps or reverts it within this time, it is reverted. If SageBox closes or crashes, RouterOS reverts it as well.</p>
+          <label className="check">
+            <input type="checkbox" checked={draft.strict_script_check} onChange={(event) => set({ strict_script_check: event.target.checked })} />
+            Refuse to apply a script when the script check has warnings (not only errors)
+          </label>
+        </>
+      )}
+    </SettingsForm>
+  )
+}
+
+function Components() {
+  const components = useComponents()
+  if (components.isError) return <p className="error-text">{describeError(components.error)}</p>
+  return (
+    <ul className="component-list">
+      <li className="muted">The WireSage projects built into this copy of SageBox, and the version of each.</li>
+      {(components.data ?? []).map((part) => (
+        <li key={part.name} className="card">
+          <div>
+            <a href={part.url}>{part.name}</a>
+            <p className="muted">{part.detail}</p>
+          </div>
+          <span className="chip mono">{part.version ?? 'not installed'}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function About() {
   const session = useSession()
+  if (!session.data) return <p className="muted">Loading...</p>
+  return (
+    <div className="card about">
+      <dl className="facts">
+        <dt>Version</dt>
+        <dd>{session.data.version}</dd>
+        <dt>System</dt>
+        <dd>{session.data.platform}</dd>
+        <dt>OS keychain</dt>
+        <dd>{session.data.keychain ? 'available' : 'not available: SageBox cannot save passwords'}</dd>
+        <dt>Mode</dt>
+        <dd>{session.data.demo ? 'demo (fake routers, nothing is saved)' : 'normal'}</dd>
+        <dt>Links</dt>
+        <dd className="links">
+          <a href="https://sagebox.dev">sagebox.dev</a>
+          <a href="https://wiresage.dev">wiresage.dev</a>
+          <a href="https://mikrotik-mcp.com">mikrotik-mcp.com</a>
+        </dd>
+      </dl>
+    </div>
+  )
+}
+
+export function SettingsView({ section }: { section: SettingsSection }) {
+  const settings = useSettings()
+  const form = (render: (initial: Settings) => ReactNode) => (settings.data ? render(settings.data) : <p className="muted">Loading...</p>)
   return (
     <section className="page">
       <header className="page-head">
@@ -77,29 +139,22 @@ export function SettingsView() {
           <p className="muted">Stored on this computer. Passwords and keys are in the OS keychain, never here.</p>
         </div>
       </header>
-      <AssistantSettings />
-      {settings.data ? <SettingsForm initial={settings.data} /> : <p className="muted">Loading...</p>}
-      {session.data ? (
-        <div className="card about">
-          <h2>About</h2>
-          <dl className="facts">
-            <dt>Version</dt>
-            <dd>{session.data.version}</dd>
-            <dt>System</dt>
-            <dd>{session.data.platform}</dd>
-            <dt>OS keychain</dt>
-            <dd>{session.data.keychain ? 'available' : 'not available: SageBox cannot save passwords'}</dd>
-            <dt>Mode</dt>
-            <dd>{session.data.demo ? 'demo (fake routers, nothing is saved)' : 'normal'}</dd>
-            <dt>Links</dt>
-            <dd className="links">
-              <a href="https://sagebox.dev">sagebox.dev</a>
-              <a href="https://wiresage.dev">wiresage.dev</a>
-              <a href="https://mikrotik-mcp.com">mikrotik-mcp.com</a>
-            </dd>
-          </dl>
+      <div className="settings">
+        <nav className="settings-nav" aria-label="Settings sections">
+          {SETTINGS_SECTIONS.map((id) => (
+            <a key={id} href={href.settings(id)} className={id === section ? 'active' : undefined} aria-current={id === section ? 'page' : undefined}>
+              {TITLES[id]}
+            </a>
+          ))}
+        </nav>
+        <div className="settings-body">
+          {section === 'assistant' ? <AssistantSettings /> : null}
+          {section === 'appearance' ? form((initial) => <Appearance initial={initial} />) : null}
+          {section === 'safety' ? form((initial) => <Safety initial={initial} />) : null}
+          {section === 'components' ? <Components /> : null}
+          {section === 'about' ? <About /> : null}
         </div>
-      ) : null}
+      </div>
     </section>
   )
 }

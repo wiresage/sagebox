@@ -22,7 +22,8 @@ from pathlib import Path
 from typing import Any, Protocol
 
 from sagebox import paths
-from sagebox.agent.claude_code import MODELS, ClaudeCodeTurns
+from sagebox.agent import claude_code
+from sagebox.agent.claude_code import ClaudeCodeTurns
 from sagebox.agent.events import AgentEvent, Custom, RunFailed, TextDelta, TextDone, ToolFinished, ToolStarted
 from sagebox.agent.prompt import IDENTITY, TONE
 from sagebox.agent.providers.base import SessionProvider
@@ -463,7 +464,9 @@ class RoutingRuntime:
         await self._copilot.forget(chat_id)  # Claude Code saves nothing, so only the Copilot runtime has files of a chat
 
     async def list_models(self, provider: SessionProvider) -> list[str]:
-        return list(MODELS) if _is_claude(provider) else await self._copilot.list_models(provider)
+        if _is_claude(provider):
+            return [m["id"] for m in await claude_code.models()]
+        return await self._copilot.list_models(provider)
 
     async def close(self) -> None:
         await self._copilot.close()

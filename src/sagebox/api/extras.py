@@ -11,6 +11,7 @@ from fastapi import APIRouter, Query, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, ValidationError
 
 from sagebox.api.deps import State, problem
+from sagebox.components import components
 from sagebox.routeros.errors import RouterOSError
 from sagebox.routeros.views import TABLES
 from sagebox.search import search_views
@@ -42,6 +43,11 @@ def put_settings(patch: SettingsPatch, state: State) -> Any:
     except ValidationError as exc:
         first = exc.errors()[0]
         return problem(422, "invalid_setting", f"{'.'.join(str(p) for p in first['loc'])}: {first['msg']}")
+
+
+@router.get("/api/components")
+def bundled_components() -> list[dict[str, str | None]]:
+    return components()
 
 
 # discovery --------------------------------------------------------------------------------------------------------------

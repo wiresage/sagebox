@@ -188,6 +188,6 @@ async def test_models_come_from_the_model_service(agent: tuple[AppState, ChatSer
     client = TestClient(create_app(state, token="t", port=8765), base_url="http://127.0.0.1:8765", headers={TOKEN_HEADER: "t"})
     state.demo = False  # the model list is not faked outside demo mode
     body = client.get("/api/providers/compatible/models").json()
-    assert body == {"models": ["mock-model"], "live": True, "message": None}
+    assert body == {"models": ["mock-model"], "live": True, "message": None, "details": None}
     assert client.post("/api/providers/compatible/test").json()["ok"] is True
     assert any(p.startswith("GET") and p.endswith("/models") for p in mock.paths)

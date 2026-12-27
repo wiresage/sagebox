@@ -1,5 +1,9 @@
 /** Hash routes: #/routers, #/r/<id>/dashboard, #/r/<id>/table/<name>, #/r/<id>/menu?path=/ip/pool, #/r/<id>/terminal, #/settings */
 
+export const SETTINGS_SECTIONS = ['assistant', 'appearance', 'safety', 'components', 'about'] as const
+
+export type SettingsSection = (typeof SETTINGS_SECTIONS)[number]
+
 export type Route =
   | { kind: 'routers' }
   | { kind: 'dashboard'; routerId: string }
@@ -8,12 +12,12 @@ export type Route =
   | { kind: 'terminal'; routerId: string }
   | { kind: 'changes' }
   | { kind: 'assistant' }
-  | { kind: 'settings' }
+  | { kind: 'settings'; section: SettingsSection }
 
 export function parseHash(hash: string): Route {
   const [pathPart = '', queryPart = ''] = hash.replace(/^#/, '').split('?')
   const parts = pathPart.split('/').filter(Boolean).map(decodeURIComponent)
-  if (parts[0] === 'settings') return { kind: 'settings' }
+  if (parts[0] === 'settings') return { kind: 'settings', section: SETTINGS_SECTIONS.find((s) => s === parts[1]) ?? 'assistant' }
   if (parts[0] === 'changes') return { kind: 'changes' }
   if (parts[0] === 'assistant') return { kind: 'assistant' }
   if (parts[0] === 'r' && parts[1]) {
@@ -43,7 +47,7 @@ export const href = {
   terminal: (routerId: string) => `#/r/${encodeURIComponent(routerId)}/terminal`,
   changes: () => '#/changes',
   assistant: () => '#/assistant',
-  settings: () => '#/settings',
+  settings: (section?: SettingsSection) => (section ? `#/settings/${section}` : '#/settings'),
 }
 
 export function routerIdOf(route: Route): string | null {

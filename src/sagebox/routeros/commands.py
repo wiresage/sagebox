@@ -68,6 +68,17 @@ def read_single(menu: str) -> str:
     return f":put [{_SERIALIZE} [{menu} print as-value]]"
 
 
+def read_plain(menu: str) -> str:
+    """``print as-value`` without ``detail``, for menus that refuse it (``/system/health``)."""
+    valid_menu_path(menu)
+    return f":put [{_SERIALIZE} [{menu} print as-value]]"
+
+
+def monitor_all_traffic() -> str:
+    """One sample of the traffic of every interface at once."""
+    return f":put [{_SERIALIZE} [/interface monitor-traffic [find] once as-value]]"
+
+
 def monitor_traffic(interface: str) -> str:
     """One sample of the traffic of an interface (``rx-bits-per-second`` and friends) as a JSON object."""
     return f":put [{_SERIALIZE} [/interface monitor-traffic {ros_string(valid_name(interface))} once as-value]]"

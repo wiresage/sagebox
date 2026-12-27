@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
 import { describeError } from '../api/client'
-import { useClaudeAccount, useClaudeLogin, useClearProviderKey, useProviders, useSaveProvider, useSetActiveProvider, useTestProvider } from '../api/hooks'
+import { useClaudeAccount, useClaudeLogin, useClaudeUpdate, useClearProviderKey, useProviders, useSaveProvider, useSetActiveProvider, useTestProvider } from '../api/hooks'
 import type { ProviderStatus } from '../api/types'
 import { useToast } from './toast-context'
 
@@ -9,6 +9,7 @@ import { useToast } from './toast-context'
 function ClaudePlan({ provider }: { provider: ProviderStatus }) {
   const login = useClaudeLogin()
   const account = useClaudeAccount(true, login.isSuccess)
+  const update = useClaudeUpdate()
   const data = account.data
   return (
     <div className="form">
@@ -22,7 +23,19 @@ function ClaudePlan({ provider }: { provider: ProviderStatus }) {
       ) : null}
       {login.isSuccess && !data?.signed_in ? <p className="muted">Finish signing in in the browser window that opened.</p> : null}
       {login.isError ? <p className="error-text">{describeError(login.error)}</p> : null}
+      {data?.version ? (
+        <p className="muted">
+          Claude Code {data.version}. The models in the assistant come from it, so update it when a new model is missing.
+        </p>
+      ) : null}
+      {update.data ? <p className={update.data.ok ? 'muted' : 'error-text'}>{update.data.message}</p> : null}
+      {update.isError ? <p className="error-text">{describeError(update.error)}</p> : null}
       <div className="actions">
+        {data?.installed ? (
+          <button type="button" disabled={update.isPending} onClick={() => update.mutate()}>
+            {update.isPending ? 'Updating...' : 'Update Claude Code'}
+          </button>
+        ) : null}
         {data?.installed && !data.signed_in ? (
           <button type="button" className="primary" disabled={login.isPending} onClick={() => login.mutate()}>
             Sign in with Claude

@@ -4,10 +4,12 @@ import { history } from '../lib/history'
 import { api } from './client'
 import type {
   Change,
+  Component,
   ChangeCardData,
   ChatDetail,
   ChatSummary, ClaudeAccount,
   MenuData,
+  Metrics,
   ModelList,
   NeighborsResponse,
   ProviderTest,
@@ -100,6 +102,36 @@ export function useDashboard(routerId: string) {
     },
     refetchInterval: 2000,
     retry: false,
+  })
+}
+
+export function useMetrics(routerId: string) {
+  return useQuery({
+    queryKey: ['metrics', routerId],
+    queryFn: async () => {
+      const data = await api.get<{ metrics: Metrics; fetched_at: number }>(`/api/routers/${routerId}/metrics`)
+      const sum = (key: 'rx' | 'tx') => data.metrics.interfaces.filter((i) => i.name !== 'lo').reduce((n, i) => n + i[key], 0)
+      history.push(`${routerId}:total:rx`, sum('rx'))
+      history.push(`${routerId}:total:tx`, sum('tx'))
+      return data
+    },
+    refetchInterval: 3000,
+    retry: false,
+  })
+}
+
+export function useComponents() {
+  return useQuery({ queryKey: ['components'], queryFn: () => api.get<Component[]>('/api/components'), staleTime: Infinity, retry: false })
+}
+
+export function useClaudeUpdate() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: () => api.post<{ ok: boolean; message: string; version: string | null }>('/api/agent/claude-code/update', {}),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ['claude-account'] })
+      void client.invalidateQueries({ queryKey: agentKeys.models('claude-code') })
+    },
   })
 }
 
