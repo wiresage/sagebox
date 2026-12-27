@@ -24,7 +24,7 @@ if not (ROOT / "src" / "sagebox" / "web" / "index.html").is_file():
 if not (ROOT / "src" / "sagebox" / "knowledge" / "skills").is_dir():
     raise SystemExit("The skills are not bundled yet. Run: uv run python scripts/sync_skills.py")
 if not ICON.is_file():
-    raise SystemExit("The icons are missing. Run: uv run --group packaging python packaging/make_icons.py")
+    raise SystemExit("The icons are missing. Run: uv run --extra desktop --group packaging python packaging/make_icons.py")
 
 # Data files that live next to the code: the web UI, migrations, prompts, skills, the catalog, the command database.
 datas = collect_data_files("sagebox") + collect_data_files("routeros_lsp") + collect_data_files("copilot")

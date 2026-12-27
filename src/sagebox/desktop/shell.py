@@ -17,7 +17,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from PySide6.QtCore import QLockFile, QSettings, Qt, QUrl
-from PySide6.QtGui import QAction, QCloseEvent, QKeySequence
+from PySide6.QtGui import QAction, QCloseEvent, QGuiApplication, QIcon, QKeySequence
 from PySide6.QtWebEngineCore import QWebEnginePage, QWebEngineProfile, QWebEngineSettings
 from PySide6.QtWebEngineWidgets import QWebEngineView
 from PySide6.QtWidgets import QApplication, QMainWindow, QMessageBox
@@ -124,6 +124,9 @@ def run_desktop(*, demo: bool = False) -> int:
     app.setApplicationName("SageBox")
     app.setOrganizationName("WireSage")
     app.setApplicationVersion(__version__)
+    # On Wayland the dock takes the icon from the desktop entry with this name; elsewhere the window icon is used.
+    QGuiApplication.setDesktopFileName("sagebox")
+    QGuiApplication.setWindowIcon(QIcon(str(Path(__file__).with_name("icon.svg"))))
     app.setAttribute(Qt.ApplicationAttribute.AA_DontCreateNativeWidgetSiblings, True)
 
     lock = None if demo else acquire_single_instance()

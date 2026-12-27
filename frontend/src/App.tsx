@@ -64,7 +64,7 @@ function Sidebar({
   return (
     <nav className="sidebar" aria-label="Main">
       <a className="brand" href={href.routers()}>
-        <Icon name="shield" size={20} /> SageBox
+        <img src="/icon.svg" alt="" width={24} height={24} /> SageBox
       </a>
 
       <a className={active('routers')} href={href.routers()}>

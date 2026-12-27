@@ -7,4 +7,4 @@ Exec=sagebox
 Icon=sagebox
 Terminal=false
 Categories=Network;RemoteAccess;
-StartupWMClass=SageBox
+StartupWMClass=sagebox
