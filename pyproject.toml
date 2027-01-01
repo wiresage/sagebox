@@ -26,7 +26,7 @@ classifiers = [
     "Topic :: System :: Networking",
 ]
 dependencies = [
-    "fastapi>=0.162",
+    "fastapi>=0.170.3",
     "uvicorn>=0.54",
     "websockets>=15",
     "pydantic>=2.11",
