@@ -33,7 +33,7 @@ dependencies = [
     "paramiko>=3.5.1",
     "keyring>=25.6",
     "platformdirs>=4.3",
-    "httpx>=0.28",
+    "httpx>=0.29.0",
     # The agent stack. A2UI is 0.x and changes fast, so it is pinned exactly (docs/adr/0003).
     "github-copilot-sdk==1.0.28",
     "mcp>=2.3,<3",
